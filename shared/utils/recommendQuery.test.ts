@@ -85,6 +85,12 @@ describe('buildRecommendQuery', () => {
     expect(buildRecommendQuery(DEFAULT_INPUTS, SEGMENT_RIDE).laps).toBeUndefined()
   })
 
+  it('says so only when the lead-in is left out, so the clean query stays the one crawlers see', () => {
+    expect(buildRecommendQuery(DEFAULT_INPUTS, { ...ROUTE_RIDE, includeLeadIn: true }).includeLeadIn).toBeUndefined()
+    expect(buildRecommendQuery(DEFAULT_INPUTS, ROUTE_RIDE).includeLeadIn).toBeUndefined()
+    expect(buildRecommendQuery(DEFAULT_INPUTS, { ...ROUTE_RIDE, includeLeadIn: false }).includeLeadIn).toBe('false')
+  })
+
   it('sends the garage as levels by frame id and a key list of wheels', () => {
     const query = buildRecommendQuery({ ...DEFAULT_INPUTS, owned: { 12: 3 }, ownedWheels: { zipp808: true } }, ROUTE_RIDE)
     expect(query.owned).toBe('{"12":3}')

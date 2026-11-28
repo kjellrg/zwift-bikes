@@ -9,7 +9,17 @@ const slug = computed(() => route.params.slug as string)
 const { showUpcomingRaces } = usePreferences()
 
 const laps = ref(1)
-const ride = computed<Ride>(() => ({ course: { kind: 'route', slug: slug.value }, laps: laps.value }))
+// The lead-in is ridden unless the rider leaves it out, and it is the page's
+// own: a different route starts from the default again.
+const includeLeadIn = ref(true)
+watch(slug, () => {
+  includeLeadIn.value = true
+})
+const ride = computed<Ride>(() => ({
+  course: { kind: 'route', slug: slug.value },
+  laps: laps.value,
+  ...(includeLeadIn.value ? {} : { includeLeadIn: false })
+}))
 
 // The route the rider has selected, which the Ride statement, the Fact row
 // and the Course hero describe. The same lookup the ranking makes for its
@@ -53,9 +63,15 @@ watch(lapOptions, (options) => {
   if (laps.value > options.length) laps.value = 1
 })
 
-// `?laps=3&bike=tarmac&category=tt&draft=ttt` - see `useSharedView`. Laps
-// count from one, so `?laps=1` is the clean URL this page's link keeps.
-useSharedView({ bikeSearch, bikeSearchDebounced }, { key: 'laps', value: laps, min: 1, max: () => lapOptions.value.length })
+// `?laps=3&leadin=off&bike=tarmac&category=tt&draft=ttt` - see `useSharedView`.
+// Laps count from one, so `?laps=1` is the clean URL this page's link keeps,
+// and so is no `leadin` at all.
+const leadInKm = computed(() => routeData.value?.leadInDistance ?? 0)
+useSharedView(
+  { bikeSearch, bikeSearchDebounced },
+  { key: 'laps', value: laps, min: 1, max: () => lapOptions.value.length },
+  { value: includeLeadIn, offered: () => leadInKm.value > 0 }
+)
 
 // The head quotes one lap with the lead-in once, as the share card does, so
 // the SERP snippet and the card always quote the same numbers. The
@@ -142,10 +158,12 @@ onMounted(() => {
       <template #rider="card">
         <RiderCard
           v-model:laps="laps"
+          v-model:include-lead-in="includeLeadIn"
           :rider="card.rider"
           :refreshing="card.refreshing"
           :has-long-climb="card.hasLongClimb"
           :lap-options="routeData.lap ? lapOptions : undefined"
+          :lead-in-km="leadInKm"
           :applied-laps="card.appliedLaps"
         />
       </template>

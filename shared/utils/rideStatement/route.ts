@@ -35,7 +35,9 @@ export interface RouteStatement extends RideStatementBase {
 export function routeStatement({ ride, siteUrl, answer }: RouteStatementInputs): RouteStatement {
   const { route, laps, totals } = ride
   const { name, worldName: world } = route
-  const oneLap = computeRouteTotals(route, 1)
+  // The head and the share card describe the clean link, so they never lose
+  // the lead-in a rider has left out of this Ride.
+  const oneLap = computeRouteTotals(ride.catalogRoute, 1)
   const climbs = climbCountFact(namedClimbCounts(route.terrain))
   return {
     kind: 'route',

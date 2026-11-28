@@ -15,7 +15,7 @@ import { raceFormatRules } from '../../../shared/utils/raceRules'
 import { rideForRoute, rideForSegment } from '../../../shared/utils/recommendRide'
 import type { NoticeLink, RunRaceNotice } from '../../../shared/utils/runRaceNotice'
 import { buildRecommendationAnswer } from '../../../shared/utils/recommendationAnswer'
-import { buildRecommendQuery, DEFAULT_RIDER_INPUTS, riderInputsForRide, type AppliedRiderInputs, type Ride } from '../../../shared/utils/recommendQuery'
+import { buildRecommendQuery, DEFAULT_RIDER_INPUTS, LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, riderInputsForRide, type AppliedRiderInputs, type Ride } from '../../../shared/utils/recommendQuery'
 import { raceRide, raceStatement, routeStatement, segmentStatement, type RaceStatement, type RideStatement } from '../../../shared/utils/rideStatement'
 import { maxLapsForRoute } from '../../../shared/utils/routeLaps'
 import { getAllSegmentSummaries, getSegmentSummary, routeWithMetaForSegment } from '../../../shared/utils/routeSegments'
@@ -90,6 +90,12 @@ export interface MarkdownRenderContext {
    * test holds it here rather than the document reading the clock.
    */
   today: string
+  /**
+   * The request's own query string, as a reader of one key. A route's twin
+   * takes the one thing its page's link carries - `?leadin=off`; every other
+   * document ignores it, as it always has.
+   */
+  query?: (key: string) => string | undefined
   /**
    * The request being answered, if any. The module writes its cache entry
    * off the critical path through this request's `waitUntil`, and its
@@ -216,6 +222,7 @@ function answerLine(
     rideRules: raceFormatRules(ride)?.rulesLine,
     rider: riderInputsForRide(restrictions, ride),
     laps: ride.laps,
+    leadInLeftOut: ride.includeLeadIn === false,
     verifiedOnly: restrictions.verifiedOnly,
     includeHaloBikes: restrictions.includeHaloBikes,
     myBikesOnly: restrictions.myBikesOnly,
@@ -419,9 +426,12 @@ async function renderRouteDocument(slug: string, context: MarkdownRenderContext)
   // resolved once, as the page resolves it for its hero and its statement.
   // Its totals add the lead-in, which is ridden once and is the difference
   // between the route's published distance and the distance actually raced.
-  const ride: Ride = { course: { kind: 'route', slug: route.slug }, laps: 1 }
+  // `?leadin=off` leaves the lead-in out, as it does on the page - and does
+  // nothing on a route that has none, where the page offers no switch.
+  const leadInLeftOut = context.query?.(LEAD_IN_LINK_KEY) === LEAD_IN_LINK_OFF && (route.leadInDistance ?? 0) > 0
+  const ride: Ride = { course: { kind: 'route', slug: route.slug }, laps: 1, ...(leadInLeftOut ? { includeLeadIn: false } : {}) }
   const rider = riderInputsForRide(DEFAULT_RIDER_INPUTS, ride)
-  const resolvedRide = rideForRoute(route, 1)
+  const resolvedRide = rideForRoute(route, 1, false, !leadInLeftOut)
   const totals = resolvedRide.totals
   const statement = routeStatement({ ride: resolvedRide, siteUrl })
 
@@ -440,7 +450,7 @@ async function renderRouteDocument(slug: string, context: MarkdownRenderContext)
     ...factRowLines(statement, [statement.coverageNote])
   ]
 
-  lines.push(...rankingSection(ranking, unavailable, rider, ['- One lap, including the lead-in once.'], origin))
+  lines.push(...rankingSection(ranking, unavailable, rider, [leadInLeftOut ? '- One lap, lead-in left out.' : '- One lap, including the lead-in once.'], origin))
 
   lines.push(
     '## The route',

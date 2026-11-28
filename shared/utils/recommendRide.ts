@@ -6,7 +6,7 @@ import { resolveDraft, type Draft } from './physics/draft'
 import { geometryForRouteLaps, geometryForSegment, geometryForWarmup, type RouteLapsGeometry } from './physics/routeGeometry'
 import { computeRouteSurfaceSpeedProfile, type RouteSurfaceSpeedProfile, type SpeedProfileEntry, type SpeedProfileRider, type SpeedProfileSetup } from './physics/routeSurfaceSpeedProfile'
 import { simulateRoute } from './physics/simulator'
-import { clampLaps, computeRouteTotals } from './routeLaps'
+import { clampLaps, computeRouteTotals, routeWithoutLeadIn } from './routeLaps'
 import { climbBoundariesM, climbTimesSec } from './climbTimes'
 import { expandClimbsForLaps, expandSprintsForLaps } from './routeOccurrences'
 import { courseProfile, type CourseProfile, type CourseProfileOptions } from './silhouette'
@@ -96,8 +96,18 @@ export function rideForListedRoute(route: CourseProfileRoute): RecommendRide {
   return rideForRoute(route as RouteWithMeta, 1)
 }
 
-export function rideForRoute(route: RouteWithMeta, requestedLaps?: number, excludeTT = false): RecommendRide {
-  const laps = clampLaps(route, requestedLaps)
+/**
+ * `includeLeadIn` is the rider's choice, and only a route page offers it:
+ * left out, the Ride is the laps alone, on the route with its lead-in taken
+ * away (`routeWithoutLeadIn`). The lap count is clamped against the whole
+ * route first, so what a picker offers does not move with the choice. On a
+ * route with no lead-in the choice does nothing - `leadIn` says so.
+ */
+export function rideForRoute(wholeRoute: RouteWithMeta, requestedLaps?: number, excludeTT = false, includeLeadIn = true): RecommendRide {
+  const laps = clampLaps(wholeRoute, requestedLaps)
+  const hasLeadIn = (wholeRoute.leadInDistance ?? 0) > 0
+  const leadIn: RecommendRide['leadIn'] = !hasLeadIn ? 'none' : includeLeadIn ? 'included' : 'left-out'
+  const route = leadIn === 'left-out' ? routeWithoutLeadIn(wholeRoute) : wholeRoute
   let geometry: RouteLapsGeometry | undefined
   const lapsGeometry = () => geometry ??= geometryForRouteLaps(route, laps)
   const planGeometry = (): RouteGeometry => lapsGeometry()
@@ -113,7 +123,9 @@ export function rideForRoute(route: RouteWithMeta, requestedLaps?: number, exclu
   const boundariesM = climbBoundariesM(climbs)
   return {
     route,
+    catalogRoute: wholeRoute,
     laps,
+    leadIn,
     excludeTT,
     climbs,
     sprints,
@@ -218,7 +230,9 @@ export function rideForSegment(segmentRoute: RouteWithMeta, excludeTT = false, w
   const coverage = courseCoverage(segmentRoute)
   return {
     route: segmentRoute,
+    catalogRoute: segmentRoute,
     laps: 1,
+    leadIn: 'none',
     excludeTT,
     climbs: [],
     sprints: [],

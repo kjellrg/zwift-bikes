@@ -41,14 +41,15 @@ export function rankingPageAnalysisKind(ride: Ride | undefined): 'route' | 'clim
 
 /**
  * The Applied Ride resolved against its course, as the server times it -
- * a route from its lead-in over the laps, a segment on its own geometry.
+ * a route from its lead-in over the laps - or over the laps alone, when the
+ * rider left it out - a segment on its own geometry.
  * Absent until the Applied Ranking's course is known.
  */
 export function resolveRankingPageRide(ride: Ride | undefined, course: RouteWithMeta | undefined): RecommendRide | undefined {
   if (!ride || !course) return undefined
   return ride.course.kind === 'segment'
     ? rideForSegment(course, ride.ttFramesAllowed === false)
-    : rideForRoute(course, rankingPageLaps(ride), ride.ttFramesAllowed === false)
+    : rideForRoute(course, rankingPageLaps(ride), ride.ttFramesAllowed === false, ride.includeLeadIn !== false)
 }
 
 /**
@@ -76,6 +77,8 @@ export interface RankingPageAnswerRide {
   distanceKm: number
   /** The Applied laps where the Ride has laps; absent on a segment, whose answer names its timed scope instead. */
   laps: number | undefined
+  /** Whether the Applied Ride left out a lead-in its route has. */
+  leadInLeftOut: boolean
   /** The Race format rules line, when the Applied Ride was ranked under one - see `raceFormatRules`. */
   rideRules: string | undefined
 }
@@ -95,10 +98,12 @@ export function rankingPageAnswerRide(
 ): RankingPageAnswerRide | undefined {
   if (!ride || !course || rideName === undefined) return undefined
   const laps = rankingPageLaps(ride)
+  const leadInLeftOut = ride.includeLeadIn === false && (course.leadInDistance ?? 0) > 0
   return {
     rideName,
-    distanceKm: computeRouteTotals(course, laps).distanceKm,
+    distanceKm: computeRouteTotals(course, laps, !leadInLeftOut).distanceKm,
     laps: ride.laps,
+    leadInLeftOut,
     rideRules: raceFormatRules(ride)?.rulesLine
   }
 }

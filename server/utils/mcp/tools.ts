@@ -571,11 +571,13 @@ const TOOLS: ToolDefinition[] = [
     description: 'Rank Zwift bike frame + wheelset combinations by predicted finish time on a whole route, for a specific rider. '
       + 'This is the main tool - call it whenever the user asks which bike is fastest, or how much time a bike would save, on a named route. '
       + 'Needs a rider profile: either call set_rider_profile first, or pass weightKg, heightCm and wkg here. '
-      + 'If the ride is a race, pass raceFormat: points races, scratch races and WTRL\'s Race of Truth all bar TT frames, so without it the ranking can recommend a bike the rider cannot start on.',
+      + 'If the ride is a race, pass raceFormat: points races, scratch races and WTRL\'s Race of Truth all bar TT frames, so without it the ranking can recommend a bike the rider cannot start on. '
+      + 'The ride includes the route\'s lead-in (the stretch from the start pen to the start line, ridden once) unless includeLeadIn is false - set that only when the user explicitly asks to leave the lead-in out.',
     inputSchema: {
       type: 'object',
       properties: {
         route: { type: 'string', description: 'Route slug, e.g. "watopia-big-foot-hills". Use list_routes to find it.' },
+        includeLeadIn: { type: 'boolean', description: 'Defaults to true: the ride starts from the start pen, so the route\'s lead-in is ridden once before the first lap. Set to false only when the user explicitly asks to leave the lead-in out, to rank the laps alone; the totals and the finish times then cover the laps only. Does nothing on a route with no lead-in (get_route reports it).' },
         laps: { type: 'number', description: `How many laps to ride, 1-${MAX_LAPS}. Defaults to 1, is forced to 1 on point-to-point routes, and is capped so the total ride stays within ${MAX_TOTAL_DISTANCE_KM} km (get_route reports each route's own maximum).` },
         ...RECOMMEND_FILTER_PROPERTIES
       },
@@ -597,8 +599,14 @@ const TOOLS: ToolDefinition[] = [
       if (!route) return failure(`No route with slug "${slug}". ${suggestRoutes(slug)}`)
 
       const laps = clampLaps(route, Number(args.laps))
-      const totals = computeRouteTotals(route, laps)
-      const parsed = parseRecommendQuery(recommendRouteQuerySchema, { ...recommendQuery(args, resolved.profile, raceFormat.format), laps })
+      const hasLeadIn = (route.leadInDistance ?? 0) > 0
+      const leadInLeftOut = args.includeLeadIn === false && hasLeadIn
+      const totals = computeRouteTotals(route, laps, !leadInLeftOut)
+      const parsed = parseRecommendQuery(recommendRouteQuerySchema, {
+        ...recommendQuery(args, resolved.profile, raceFormat.format),
+        laps,
+        includeLeadIn: args.includeLeadIn === false ? 'false' : undefined
+      })
       if ('failure' in parsed) return parsed.failure
       const { query } = parsed
       const ranked = await rankForTool({ kind: 'route', route }, query, context)
@@ -613,7 +621,7 @@ const TOOLS: ToolDefinition[] = [
       const header = [
         `# Fastest bikes on ${route.name} (${route.worldName})`,
         '',
-        `- ${lapNote}: ${totals.distanceKm.toFixed(1)} km, ${Math.round(totals.elevationM)} m total (lead-in included)`,
+        `- ${lapNote}: ${totals.distanceKm.toFixed(1)} km, ${Math.round(totals.elevationM)} m total (${leadInLeftOut ? 'lead-in left out' : args.includeLeadIn === false ? 'no lead-in' : 'lead-in included'})`,
         `- Surface: ${formatSurface(route.surface)}`,
         formatRaceFormatAssumption(raceFormat.format, args.draftMode),
         verifiedOnly ? '- Verified equipment only' : '- Including heuristic estimates',

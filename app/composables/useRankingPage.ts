@@ -128,6 +128,7 @@ export function useRankingPage<S extends RideStatement>(inputs: RankingPageInput
     distanceKm: () => answerRide.value?.distanceKm,
     rider: () => appliedInputs.value,
     laps: () => answerRide.value?.laps,
+    leadInLeftOut: () => answerRide.value?.leadInLeftOut,
     restrictions: () => appliedRestrictions.value,
     rideRules: () => answerRide.value?.rideRules
   })

@@ -133,6 +133,27 @@ describe('the route document', () => {
     expect(markdown).toContain('**Lead-in** (ridden once): 0.5 km, 1 m')
   })
 
+  describe('with ?leadin=off', () => {
+    const LEFT_OUT = { ...CONTEXT, query: (key: string) => key === 'leadin' ? 'off' : undefined }
+
+    it('rides, counts and says the laps alone, as the page does', async () => {
+      const markdown = (await markdownDocumentFor(ROUTE_PAGE)!(LEFT_OUT)).markdown
+      expect(markdown).toContain('- 9.2 km 1 lap\n')
+      expect(markdown).not.toContain('with the 0.5 km lead-in')
+      expect(markdown).toContain('1 lap, lead-in left out.')
+      expect(markdown).toContain('- One lap, lead-in left out.')
+      // What the route is is not what this Ride rides: its own facts still list the lead-in.
+      expect(markdown).toContain('**Lead-in** (ridden once): 0.5 km, 1 m')
+    })
+
+    it('is the clean document for any other value', async () => {
+      const clean = (await markdownDocumentFor(ROUTE_PAGE)!(CONTEXT)).markdown
+      for (const value of ['on', 'false', 'OFF', '']) {
+        expect((await markdownDocumentFor(ROUTE_PAGE)!({ ...CONTEXT, query: key => key === 'leadin' ? value : undefined })).markdown, value).toBe(clean)
+      }
+    })
+  })
+
   it('still serves the route when the ranking fails, and logs why', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(simulateRoute).mockImplementation(() => {
@@ -252,6 +273,18 @@ describe('a document and its page share one cache entry', () => {
     expect(await askAsTheBrowser(url)).toBe('hit')
     expect(reads.at(-1)).toBe(documentKey)
     expect(store.size).toBe(1)
+  })
+
+  it('a route document with ?leadin=off reaches the entry of the page\'s request with the lead-in left out', async () => {
+    const ride: Ride = { course: { kind: 'route', slug: 'hilly-route' }, laps: 1, includeLeadIn: false }
+    const url = browserUrl('/api/recommend/hilly-route', buildRecommendQuery(DEFAULT_RIDER_INPUTS, ride))
+    expect(url).toContain('&laps=1&includeLeadIn=false')
+
+    const { store, reads } = fakeCaches()
+    await markdownDocumentFor(ROUTE_PAGE)!({ ...CONTEXT, query: key => key === 'leadin' ? 'off' : undefined })
+    expect(store.size).toBe(1)
+    expect(await askAsTheBrowser(url)).toBe('hit')
+    expect(reads.at(-1)).toBe([...store.keys()][0])
   })
 
   it('a race document reaches the entry of the race page\'s request, and ranks a format with no draft solo', async () => {

@@ -47,13 +47,14 @@ function toggleOwned() {
 }
 
 const laps = computed(() => props.ranking.ride?.laps)
+const includeLeadIn = computed(() => props.ranking.ride?.includeLeadIn !== false)
 const distanceKm = computed(() => props.ranking.course
-  ? computeRouteTotals(props.ranking.course, laps.value ?? 1).distanceKm
+  ? computeRouteTotals(props.ranking.course, laps.value ?? 1, includeLeadIn.value).distanceKm
   : undefined)
 /** What the time covers, in a few words: the laps and the lead-in on a route, the timed stretch on a segment. */
 const scope = computed(() => {
   if (laps.value === undefined) return 'the timed segment'
-  const leadIn = (props.ranking.course?.leadInDistance ?? 0) > 0
+  const leadIn = includeLeadIn.value && (props.ranking.course?.leadInDistance ?? 0) > 0
   return `${laps.value} lap${laps.value === 1 ? '' : 's'}${leadIn ? ' with the lead-in' : ''}`
 })
 const botTested = computed(() => isBotTested(props.combo))

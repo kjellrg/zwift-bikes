@@ -66,6 +66,8 @@ export interface RecommendationAnswerInputs {
   rider: AnswerRider
   /** The applied lap count on a route; `undefined` on a segment, which is ridden once from its timed start. */
   laps?: number
+  /** Whether the Ride the ranking applied left its route's lead-in out - only a route page can. */
+  leadInLeftOut?: boolean
   verifiedOnly: boolean
   includeHaloBikes: boolean
   myBikesOnly: boolean
@@ -189,7 +191,7 @@ export function buildRecommendationAnswer(inputs: RecommendationAnswerInputs): R
     ? `TTT paceline (${rider.tttRiders} riders${rider.tttClimbWkg ? `, ${rider.tttClimbWkg.toFixed(1)} W/kg team climb pace` : ''})`
     : rider.draftMode === 'race' ? 'race drafting' : 'solo'
   const scope = inputs.laps !== undefined
-    ? `${inputs.laps} lap${inputs.laps === 1 ? '' : 's'}, including any lead-in once`
+    ? `${inputs.laps} lap${inputs.laps === 1 ? '' : 's'}, ${inputs.leadInLeftOut ? 'lead-in left out' : 'including any lead-in once'}`
     : 'the timed segment, excluding warm-up'
   const category = rider.category === 'all' ? 'all bike categories' : BIKE_CATEGORY_LABELS[rider.category]
   const halo = inputs.includeHaloBikes || search ? 'Halo bikes included' : 'unowned Halo bikes excluded'
