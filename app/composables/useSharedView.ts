@@ -1,10 +1,12 @@
 import type { Ref } from 'vue'
+import { LEAD_IN_LINK_KEY } from '#shared/utils/recommendQuery'
 import { sharedViewFromQuery, sharedViewQueryPatch, type SharedViewSelectionBounds, type SharedViewState } from '../utils/sharedView'
 
 /**
  * What a page ranks by beyond the Ride's identity, where it has such a thing:
  * the lap count on a route, the Category group on a race, the Race format a
- * segment is ridden under. One page has at most one.
+ * segment is ridden under. One page has at most one, and a route page has the
+ * Lead-in switch as well (`SharedViewLeadIn`).
  */
 export type SharedViewSelection<Value extends string = string>
   = | {
@@ -29,6 +31,17 @@ export type SharedViewSelection<Value extends string = string>
     values: readonly Value[]
   }
 
+/**
+ * A route page's Lead-in switch, the page's own selection beside its laps:
+ * `?leadin=off` when it is left out. `offered` is asked when the link is
+ * applied, at mount: a route with no lead-in has nothing to leave out, so
+ * the link's value is quietly ignored there.
+ */
+export interface SharedViewLeadIn {
+  value: Ref<boolean>
+  offered: () => boolean
+}
+
 /** How a selection reads out of a link: its ceiling is asked for here, at mount, not at setup. */
 function selectionBounds<Value extends string>(selection: SharedViewSelection<Value>): SharedViewSelectionBounds {
   return selection.key === 'rules'
@@ -50,7 +63,7 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
 
 /**
  * Carries a ranking page's shared view (see `CONTEXT.md`) in the URL:
- * `?laps=3&bike=tarmac&category=tt&draft=ttt`, or `?group=1&...` on a race.
+ * `?laps=3&leadin=off&bike=tarmac&category=tt&draft=ttt`, or `?group=1&...` on a race.
  * The rules are in `app/utils/sharedView.ts`; this is the Nuxt side of them,
  * and it follows
  * `useUrlState`'s two rules, plus one carry of its own (below the read):
@@ -73,6 +86,9 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  *   refs - the settled search term, not the keystrokes - replaces the query
  *   with what `sharedViewQueryPatch` says is worth carrying.
  *
+ * `leadIn` is the one selection a page may carry alongside its main one
+ * (a route's laps): see `SharedViewLeadIn`.
+ *
  * Reads `bikeCategory` and `draftMode` from their composables itself, the
  * way `useRecommendRequest` reaches the same stored state; the search refs
  * and the selection come from the page because they are the page's own, not
@@ -82,14 +98,15 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  */
 export function useSharedView<Value extends string = string>(
   request: Pick<ReturnType<typeof useRecommendRequest>, 'bikeSearch' | 'bikeSearchDebounced'>,
-  selection?: SharedViewSelection<Value>
+  selection?: SharedViewSelection<Value>,
+  leadIn?: SharedViewLeadIn
 ) {
   const { param, replaceQuery } = useUrlState(useRoute(), useRouter())
   const { bikeCategory, categoryFromLink } = usePreferences()
   const { draftMode, draftModeFromLink } = useRiderProfile()
 
   onMounted(() => {
-    const view = sharedViewFromQuery(param, selection && selectionBounds(selection))
+    const view = sharedViewFromQuery(param, selection && selectionBounds(selection), leadIn?.offered())
     // `sharedViewFromQuery` returns the shape the bounds it was handed ask for
     // - a clamped number for `laps`/`group`, one of `values` for `rules` -
     // which the single `SharedView` type cannot express, so each branch says
@@ -98,6 +115,7 @@ export function useSharedView<Value extends string = string>(
       if (selection.key === 'rules') selection.value.value = view.selection as Value
       else selection.value.value = view.selection as number
     }
+    if (view.includeLeadIn !== undefined && leadIn) leadIn.value.value = view.includeLeadIn
     if (view.bike !== undefined) {
       // Both refs, not just the box: the debounce exists to hold keystrokes
       // back, and a link's term is already settled. Seeding only `bikeSearch`
@@ -124,14 +142,18 @@ export function useSharedView<Value extends string = string>(
     const carry: Record<string, string | undefined> = {}
     if (categoryFromLink.value && param('category') === undefined) carry.category = bikeCategory.value
     if (draftModeFromLink.value && param('draft') === undefined) carry.draft = draftMode.value
+    // A `leadin` the page ignored - on a route with no lead-in, or any word
+    // but `off` - comes out, so the URL says only what the page shows.
+    if (leadIn && view.includeLeadIn === undefined && param(LEAD_IN_LINK_KEY) !== undefined) carry[LEAD_IN_LINK_KEY] = undefined
     if (Object.keys(carry).length) replaceQuery(carry)
   })
 
   watch(
-    [() => selection?.value.value, request.bikeSearchDebounced, bikeCategory, draftMode],
-    ([, bike, category, draft]) => {
+    [() => selection?.value.value, () => leadIn?.value.value, request.bikeSearchDebounced, bikeCategory, draftMode],
+    ([, , bike, category, draft]) => {
       replaceQuery(sharedViewQueryPatch({
         selection: selection && selectionState(selection),
+        includeLeadIn: leadIn?.value.value,
         bike,
         category,
         draft

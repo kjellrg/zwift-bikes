@@ -175,6 +175,11 @@ describe('the assumptions line', () => {
     expect(buildRecommendationAnswer({ ...base, laps: undefined })!.assumptions).toContain('; the timed segment, excluding warm-up.')
   })
 
+  it('says the lead-in is left out once the ranking applied that, and only then', () => {
+    expect(buildRecommendationAnswer({ ...base, laps: 3, leadIn: 'left-out' })!.assumptions).toContain('; 3 laps, lead-in left out.')
+    expect(buildRecommendationAnswer({ ...base, laps: 3, leadIn: 'included' })!.assumptions).toContain('; 3 laps, including any lead-in once.')
+  })
+
   it('reflects the category, verification and Halo restrictions as applied', () => {
     const answer = buildRecommendationAnswer({ ...base, rider: { ...base.rider, category: 'all' }, verifiedOnly: false, includeHaloBikes: true })!
     expect(answer.assumptions).toContain('all bike categories; includes estimates; Halo bikes included.')

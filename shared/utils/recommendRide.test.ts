@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { estimateFinishTimeSec } from './finishTime'
 import { getFrames, getRouteBySlug, getRoutesWithMeta } from './catalog'
 import type { RecommendRide } from '../types/recommendRide'
 import { firstLapOfRide, rideForRoute, rideForSegment } from './recommendRide'
@@ -105,6 +106,71 @@ describe('rideForRoute', () => {
     expect(whole.climbSec).toHaveLength(1)
     expect(whole.climbSec[0]).toBeGreaterThan(20 * 60)
     expect(whole.climbSec[0]).toBeLessThan(whole.finishSec)
+  })
+})
+
+describe('rideForRoute with the lead-in left out', () => {
+  // Lutscher: a 10.8 km lead-in carrying the Innsbruck KOM, then the KOM once a lap.
+  const lutscher = getRouteBySlug('lutscher')!
+  const rider = { weightKg: 75, heightCm: 175, powerW: 225 }
+  const carbon = () => ({
+    frame: getFrames().find(frame => frame.name === 'Zwift Carbon')!,
+    wheelset: getWheelsets().find(wheelset => wheelset.name === 'Zwift 32mm Carbon')!
+  })
+
+  it('rides the laps only: the geometry is the included Ride\'s from the first line on, shifted to the start', () => {
+    const included = rideForRoute(lutscher, 2)
+    const leftOut = rideForRoute(lutscher, 2, false, false)
+    expect(leftOut.leadIn).toBe('left-out')
+    const lapStartM = geometryForRouteLaps(lutscher, 2).lapStartsM[0]!
+    const lapStartElevationM = included.planGeometry().points.find(point => point.distanceM === lapStartM)!.elevationM
+    const expected = included.planGeometry().points
+      .filter(point => point.distanceM >= lapStartM)
+      .map(point => ({ distanceM: point.distanceM - lapStartM, elevationM: point.elevationM - lapStartElevationM }))
+    const actual = leftOut.planGeometry().points
+    expect(actual).toHaveLength(expected.length)
+    actual.forEach((point, index) => {
+      expect(point.distanceM).toBeCloseTo(expected[index]!.distanceM, 6)
+      expect(point.elevationM).toBeCloseTo(expected[index]!.elevationM, 6)
+    })
+  })
+
+  it('takes away the lead-in\'s distance, climbing and passes, and nothing else', () => {
+    const leftOut = rideForRoute(lutscher, 2, false, false)
+    expect(leftOut.totals).toMatchObject({
+      laps: 2,
+      distanceKm: lutscher.distance * 2,
+      elevationM: lutscher.elevation * 2,
+      leadInDistanceKm: 0,
+      leadInElevationM: 0
+    })
+    // The Innsbruck KOM only in the lead-in goes; each lap's pass stays.
+    expect(leftOut.climbs.map(climb => [climb.slug, climb.lapNumber])).toEqual([['innsbruck-kom', 1], ['innsbruck-kom', 2]])
+    expect(leftOut.sprints).toEqual(rideForRoute(lutscher, 2).sprints.filter(sprint => sprint.perLap))
+  })
+
+  it('times faster by the lead-in alone, and the closed-form ranking key agrees', () => {
+    const included = rideForRoute(lutscher, 2)
+    const leftOut = rideForRoute(lutscher, 2, false, false)
+    const time = (ride: RecommendRide) => ride.prepare(simulateRoute, rider).timeCombo!({ ...carbon(), draft: resolveDraft({ mode: 'solo' }, ride.planGeometry(), rider) }).finishSec
+    expect(time(leftOut)).toBeLessThan(time(included))
+    const estimate = (ride: RecommendRide) => estimateFinishTimeSec(ride.route, carbon().frame, carbon().wheelset, rider.weightKg, rider.heightCm, rider.powerW, ride.laps)
+    const lapsOnly = estimateFinishTimeSec({ ...lutscher, leadInDistance: 0, leadInElevation: 0 }, carbon().frame, carbon().wheelset, rider.weightKg, rider.heightCm, rider.powerW, 2)
+    expect(estimate(leftOut)).toBeCloseTo(lapsOnly, 6)
+    expect(estimate(included)).toBeGreaterThan(estimate(leftOut))
+  })
+
+  it('clamps laps against the whole route, so the picker\'s maximum does not move with the switch', () => {
+    const route = { ...lutscher, distance: 60, leadInDistance: 30 }
+    expect(rideForRoute(route, 15, false, false).laps).toBe(rideForRoute(route, 15).laps)
+  })
+
+  it('is a quiet no-op on a route with no lead-in', () => {
+    const route = { ...getRouteBySlug('tempus-fugit')!, lap: true, distance: 10, leadInDistance: 0, leadInElevation: 0 }
+    const ride = rideForRoute(route, 2, false, false)
+    expect(ride.leadIn).toBe('none')
+    expect(ride.planGeometry()).toEqual(rideForRoute(route, 2).planGeometry())
+    expect(rideForRoute(lutscher, 2).leadIn).toBe('included')
   })
 })
 

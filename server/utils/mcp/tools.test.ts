@@ -4,7 +4,7 @@ import { RouteSimulationStallError, simulateRoute } from '../../../shared/utils/
 import { getRoutesWithMeta } from '../../../shared/utils/catalog'
 import { DEFAULT_SITE_FLAGS } from '../../../shared/utils/siteFlags'
 import type { RpcContext } from './protocol'
-import { callTool } from './tools'
+import { callTool, listTools } from './tools'
 
 // The recommend tools rank through the Ride ranking module in process
 // (`server/utils/rankRide.ts`), so these tests run the real ranking against
@@ -77,6 +77,37 @@ describe('a frame sold in two paints', () => {
     const text = textOf(await callTool('recommend_for_route', { route: 'libby-hill-after-party', category: 'standard', ...RIDER }, RUNNING))
     expect(text).toContain('| Canyon Aeroad CFR - CANYON//SRAM (same frame in another paint: Canyon Aeroad CFR Alpecin Premier-Tech) |')
     expect(text).not.toContain('| Canyon Aeroad CFR Alpecin Premier-Tech |')
+  })
+})
+
+describe('leaving a route\'s lead-in out', () => {
+  const ask = (args: Record<string, unknown>) => callTool('recommend_for_route', { route: 'hilly-route', ...RIDER, ...args }, RUNNING).then(textOf)
+  const totalsLine = (text: string) => text.split('\n').find(line => line.includes('m total'))!
+
+  it('rides the lead-in unless the caller says false, and says which', async () => {
+    expect(totalsLine(await ask({}))).toBe('- 1 lap(s): 9.7 km, 110 m total (lead-in included)')
+    expect(totalsLine(await ask({ includeLeadIn: true }))).toBe('- 1 lap(s): 9.7 km, 110 m total (lead-in included)')
+    expect(totalsLine(await ask({ includeLeadIn: false }))).toBe('- 1 lap(s): 9.2 km, 109 m total (lead-in left out)')
+  })
+
+  it('ranks the laps alone, so the fastest time drops by the lead-in\'s', async () => {
+    const fastest = (text: string) => /\| 1 \|[^\n]*?\| (\d+:\d\d) \|/.exec(text)![1]!
+    const toSeconds = (time: string) => Number(time.split(':')[0]) * 60 + Number(time.split(':')[1])
+    expect(toSeconds(fastest(await ask({ includeLeadIn: false })))).toBeLessThan(toSeconds(fastest(await ask({}))))
+  })
+
+  it('says there is no lead-in, rather than that it was left out, on a route with none', async () => {
+    const none = getRoutesWithMeta().find(route => route.slug === 'time-trial')!
+    expect(none.leadInDistance).toBeFalsy()
+    expect(totalsLine(await ask({ route: none.slug, includeLeadIn: false }))).toMatch(/\(no lead-in\)$/)
+    expect(totalsLine(await ask({ route: none.slug }))).toMatch(/\(no lead-in\)$/)
+  })
+
+  it('tells the caller to switch it off only on an explicit request', () => {
+    const tool = listTools().find(candidate => candidate.name === 'recommend_for_route')!
+    const property = (tool.inputSchema.properties as Record<string, { type: string, description: string }>).includeLeadIn!
+    expect(property.type).toBe('boolean')
+    expect(property.description).toMatch(/only when the user explicitly asks/)
   })
 })
 

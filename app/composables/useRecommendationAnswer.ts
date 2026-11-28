@@ -1,4 +1,5 @@
 import type { ComboScore } from '../../shared/types/catalog'
+import type { RecommendRide } from '../../shared/types/recommendRide'
 import { buildRecommendationAnswer, type LeftOutSetup, type RecommendationAnswer } from '#shared/utils/recommendationAnswer'
 import type { AppliedRiderInputs, RiderInputs } from '../utils/recommendRequest'
 
@@ -15,6 +16,8 @@ export interface RecommendationAnswerOptions {
   rider: () => AppliedRiderInputs
   /** The applied lap count where the Ride has laps; omit it, or answer undefined, on a segment, whose answer names its timed scope instead. */
   laps?: () => number | undefined
+  /** Whether the Applied Ride starts with its route's lead-in - see `rideLeadIn`. */
+  leadIn?: () => RecommendRide['leadIn'] | undefined
   restrictions: () => RiderInputs
   /** The Ride's own equipment and drafting rules, ahead of the answer - a race has them, a route does not. */
   rideRules?: () => string | undefined
@@ -42,6 +45,7 @@ export function useRecommendationAnswer(options: RecommendationAnswerOptions) {
       rideName,
       rider: options.rider(),
       laps: options.laps?.(),
+      leadIn: options.leadIn?.(),
       rideRules: options.rideRules?.(),
       verifiedOnly: restrictions.verifiedOnly,
       includeHaloBikes: restrictions.includeHaloBikes,

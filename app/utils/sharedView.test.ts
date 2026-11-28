@@ -61,6 +61,32 @@ describe('sharedViewFromQuery', () => {
   })
 })
 
+describe('a route\'s lead-in in a link', () => {
+  const OFFERED = true
+
+  it('is left out only by ?leadin=off, on a page that offers the switch', () => {
+    expect(sharedViewFromQuery(query({ leadin: 'off' }), LAPS, OFFERED)).toEqual({ includeLeadIn: false })
+    expect(sharedViewFromQuery(query({ leadin: 'off', laps: '3' }), LAPS, OFFERED)).toEqual({ selection: 3, includeLeadIn: false })
+    // Any other value is a view nobody could have chosen: the lead-in stays included.
+    for (const value of ['on', 'false', '0', 'OFF', '']) expect(sharedViewFromQuery(query({ leadin: value }), LAPS, OFFERED)).toEqual({})
+    // A race, a segment: no switch to apply it to.
+    expect(sharedViewFromQuery(query({ leadin: 'off' }), GROUP)).toEqual({})
+    expect(sharedViewFromQuery(query({ leadin: 'off' }))).toEqual({})
+  })
+
+  it('is written only when left out, so a clean link carries nothing, and round-trips', () => {
+    const state = { selection: { key: 'laps', value: 1, min: 1 }, bike: '', category: 'standard', draft: 'solo' } as const
+    expect(sharedViewQueryPatch({ ...state, includeLeadIn: true })).toEqual({ laps: undefined, leadin: undefined, bike: undefined, category: undefined, draft: undefined })
+    const patch = sharedViewQueryPatch({ ...state, includeLeadIn: false })
+    expect(patch.leadin).toBe('off')
+    expect(sharedViewFromQuery(key => patch[key] as string | undefined, LAPS, OFFERED)).toEqual({ includeLeadIn: false })
+  })
+
+  it('leaves the key alone on a page that has no switch', () => {
+    expect(sharedViewQueryPatch({ bike: '', category: 'standard', draft: 'solo' })).not.toHaveProperty('leadin')
+  })
+})
+
 describe('sharedViewQueryPatch', () => {
   it('writes nothing for a default view, so its link stays clean', () => {
     expect(sharedViewQueryPatch({ selection: { key: 'laps', value: 1, min: 1 }, bike: '', category: 'standard', draft: 'solo' }))

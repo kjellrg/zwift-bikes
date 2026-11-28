@@ -66,6 +66,12 @@ describe('tttPlanCoverage', () => {
     expect(coveredSectors([leadInClimb, sector('surface', 1, 2.4)], coverage)).toEqual([leadInClimb])
   })
 
+  it('follows the Ride: a lead-in left out has nothing to disclose', () => {
+    const lappable = route({ leadInKm: 2.8 })
+    expect(tttPlanCoverage(rideForRoute(lappable)).leadIn).toBeDefined()
+    expect(tttPlanCoverage(rideForRoute(lappable, 1, false, false)).caveats).toEqual([])
+  })
+
   it('has nothing to disclose with a measured lead-in, or a lead-in too short for a sector', () => {
     expect(tttPlanCoverage(rideForRoute(route({ leadInKm: 10.8, leadInElevation: 41, leadInSegments: 1 }))).caveats).toEqual([])
     expect(tttPlanCoverage(rideForRoute(route({ leadInKm: 0.2 }))).caveats).toEqual([])

@@ -60,17 +60,42 @@ export interface RouteTotals {
  * Total distance/elevation for riding `laps` laps of `route`, including the
  * one-time lead-in (ridden once before the first lap, not repeated on
  * subsequent laps - see `Route.leadInDistance`/`leadInElevation` from
- * `zwift-data`).
+ * `zwift-data`). A rider who left the lead-in out rides none of it
+ * (`includeLeadIn` false), which is what a caller holding the route as the
+ * catalog has it, rather than a Ride's own, says so with.
  */
-export function computeRouteTotals(route: RouteWithMeta, laps: number): RouteTotals {
+export function computeRouteTotals(route: RouteWithMeta, laps: number, includeLeadIn = true): RouteTotals {
   const effectiveLaps = clampLaps(route, laps)
-  const leadInDistanceKm = route.leadInDistance ?? 0
-  const leadInElevationM = route.leadInElevation ?? 0
+  const leadInDistanceKm = includeLeadIn ? route.leadInDistance ?? 0 : 0
+  const leadInElevationM = includeLeadIn ? route.leadInElevation ?? 0 : 0
   return {
     laps: effectiveLaps,
     distanceKm: leadInDistanceKm + route.distance * effectiveLaps,
     elevationM: leadInElevationM + route.elevation * effectiveLaps,
     leadInDistanceKm,
     leadInElevationM
+  }
+}
+
+/**
+ * The same route with its lead-in taken out: no distance, no climbing, no
+ * measured shape or surfaces, and none of the climbs or sprints that sit
+ * only on it. What is left is the laps, and the first lap starts at the line
+ * exactly as it does after the lead-in - nothing is added in its place.
+ * Everything that times or draws a Ride reads its route, so a Ride that
+ * leaves the lead-in out is simply a Ride on this route.
+ */
+export function routeWithoutLeadIn(route: RouteWithMeta): RouteWithMeta {
+  return {
+    ...route,
+    leadInDistance: 0,
+    leadInElevation: 0,
+    surface: { ...route.surface, leadInSegments: undefined },
+    terrain: {
+      ...route.terrain,
+      leadInElevationProfile: undefined,
+      climbs: route.terrain.climbs.filter(climb => climb.perLap),
+      sprints: route.terrain.sprints.filter(sprint => sprint.perLap)
+    }
   }
 }

@@ -26,6 +26,15 @@ import { DEFAULT_UNOWNED_LEVEL } from './upgradeStage'
  */
 
 /**
+ * How a link leaves a route's Lead-in out: `?leadin=off`, and nothing at all
+ * for the default, so a clean link carries nothing. The one word is read by
+ * the route page (`app/utils/sharedView.ts`) and by the route's markdown
+ * document alike - they must never disagree about what a link means.
+ */
+export const LEAD_IN_LINK_KEY = 'leadin'
+export const LEAD_IN_LINK_OFF = 'off'
+
+/**
  * Which course a Ride is on: a route or a segment, by slug. The Ride NAMES
  * its course rather than describing it (see **Ride** in `CONTEXT.md`) - the
  * geometry is looked up from this, by the page for the course it has
@@ -58,6 +67,12 @@ export interface Ride {
    * it doesn't matter which lap of a host route it falls on.
    */
   laps?: number
+  /**
+   * Whether a route Ride starts with its Lead-in (see `CONTEXT.md`). Absent
+   * means it does: only a route page offers leaving it out, and only when the
+   * rider asks. Absent on a segment, which is ridden with none.
+   */
+  includeLeadIn?: boolean
   /**
    * The Race format this ride is ridden under, where the page has been told
    * one: a race page from its own race, a segment page from `?rules=`. Absent
@@ -128,6 +143,7 @@ export interface RecommendQuery {
   heightCm: number
   powerW: number
   laps?: number
+  includeLeadIn?: 'false'
   excludeTT?: 'true'
   draftMode?: Exclude<DraftMode, 'solo'>
   tttRiders?: number
@@ -266,6 +282,7 @@ export function buildRecommendQuery(inputs: RiderInputs, ride: Ride | undefined)
     heightCm: inputs.heightCm,
     powerW: ridePowerW(inputs, ride),
     laps: ride?.laps,
+    includeLeadIn: ride?.includeLeadIn === false ? 'false' : undefined,
     // A LEGALITY filter, not a display trim, and `category` can't express it:
     // a points race allows road AND gravel frames, just never TT. See
     // `excludeTT` on `recommendRouteQuerySchema`.

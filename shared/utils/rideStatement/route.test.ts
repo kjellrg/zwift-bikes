@@ -61,6 +61,19 @@ describe('routeStatement', () => {
     ])
   })
 
+  it('counts the Fact row without the lead-in when it is left out, and still describes the clean link', () => {
+    const clean = routeStatement({ ride: rideForRoute(hilly, 3), siteUrl: SITE })
+    const leftOut = routeStatement({ ride: rideForRoute(hilly, 3, false, false), siteUrl: SITE })
+    expect(leftOut.facts.slice(0, 2)).toEqual([
+      { value: '27.6 km', label: '3 laps' },
+      { value: '327 m', label: 'of climbing' }
+    ])
+    // The head and the share card are for the clean link, whatever the switch says.
+    expect(leftOut.description).toBe(clean.description)
+    expect(leftOut.ogDescription).toBe(clean.ogDescription)
+    expect(leftOut.shareCard).toEqual(clean.shareCard)
+  })
+
   it('notes surfaces the model has not mapped', () => {
     const curated = { ...hilly, surface: { ...hilly.surface, confidence: 'curated' as const, segments: undefined } }
     expect(routeStatement({ ride: rideForRoute(curated, 1), siteUrl: SITE }).coverageNote).toBe('Curated surface estimate; locations unavailable.')

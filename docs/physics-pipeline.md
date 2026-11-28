@@ -107,6 +107,14 @@ format** in `CONTEXT.md`). The format → rules derivation itself lives only in
 `ttBikesAllowed` / `draftingAllowed`; `excludeTT` is just its result on the
 wire.
 
+A route Ride may leave its lead-in out (`includeLeadIn=false`, see **Lead-in**
+in `CONTEXT.md`). That is decided before any stage runs: `rideForRoute` rides
+the route as `routeWithoutLeadIn` makes it - no lead-in distance, climbing,
+measured shape or surfaces, and none of the climbs or sprints that sit only on
+it - so the estimate, the simulator and the pacing plan all see a route that
+simply has none, and nothing downstream branches on the choice. The lap count is
+clamped against the whole route first, so the cap does not move with it.
+
 Three ordering rules are load-bearing in that diagram, and each one exists
 because breaking it shipped a real bug:
 

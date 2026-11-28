@@ -53,6 +53,15 @@ describe('recommend query defaults', () => {
   })
 })
 
+describe('the lead-in choice', () => {
+  it('is on a route only, included unless the caller says false', () => {
+    expect(recommendRouteQuerySchema.parse({}).includeLeadIn).toBe(true)
+    expect(recommendRouteQuerySchema.parse({ includeLeadIn: 'false' }).includeLeadIn).toBe(false)
+    expect(() => recommendRouteQuerySchema.parse({ includeLeadIn: 'off' })).toThrow()
+    expect(recommendSegmentQuerySchema.parse({ includeLeadIn: 'false' })).not.toHaveProperty('includeLeadIn')
+  })
+})
+
 describe('wrong values reject rather than silently clamp', () => {
   it.each([
     ['unknown category', { category: 'roadster' }],

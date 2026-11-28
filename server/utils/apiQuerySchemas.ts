@@ -282,6 +282,10 @@ export const recommendRouteQuerySchema = z.object({
   // linear in total distance, so the cap is what keeps a long lappable route
   // from multiplying into an arbitrarily expensive request).
   laps: qNumber.pipe(z.number().min(1).max(MAX_LAPS).optional()),
+  // Whether the route's lead-in is ridden. A page or tool sends `false` only
+  // when the rider has explicitly left it out, and a route with no lead-in
+  // ignores it. See **Lead-in** in `CONTEXT.md`.
+  includeLeadIn: qBool(true),
   excludeTT
 }).superRefine(riderProfileComplete)
 

@@ -123,6 +123,16 @@ the times. On Road to Sky, stage 0 puts the Tarmac SL9 on top and stage 5 puts
 the Aethos S-Works there. Pass `upgradeLevel: 0` for bikes as they come out of
 the drop shop.
 
+`recommend_for_route` also takes `includeLeadIn` (boolean, default `true`). A
+route Ride starts from the pen and rides the route's lead-in once before the
+first lap; `includeLeadIn: false` ranks the laps alone, with the lead-in's
+distance, climbing and any climb or sprint on it taken away and nothing else
+changed. Its tool description tells the model to set it only when the user
+explicitly asks to leave the lead-in out. The header's totals then read
+`(lead-in left out)` instead of `(lead-in included)`. A route that has none
+reads `(no lead-in)` whatever the parameter says, since it does nothing there. `get_route` is
+unchanged. The HTTP endpoint takes the same choice as `includeLeadIn=false`.
+
 Both recommend tools also take `draftMode` (`solo` | `ttt` | `race`), `tttRiders`
 (2-8, default 8) and `tttClimbWkg` (optional). The default `solo` is a lone rider
 with no draft - exactly how ZwiftInsider's bot tests ride, and byte-identical

@@ -51,10 +51,26 @@ export interface RidePhysics {
  * the markers, the chart and the finish time describe one ride.
  */
 export interface RecommendRide {
-  /** What `rankCombos` / `estimateFinishTimeSec` / `estimateSurfaceTimePenaltySec` rank against. */
+  /** What `rankCombos` / `estimateFinishTimeSec` / `estimateSurfaceTimePenaltySec` rank against - the route as ridden, without its lead-in when that is left out. */
   route: RouteWithMeta
+  /**
+   * The route as the catalog has it, lead-in and all: what a page's head and
+   * share card describe - the clean link - whatever this Ride leaves out.
+   * `route` itself, which everything times and draws, is the same object
+   * unless the lead-in is left out.
+   */
+  catalogRoute: RouteWithMeta
   /** Clamped laps for a route, 1 for a segment. */
   laps: number
+  /**
+   * Whether the Ride starts with the route's Lead-in (see `CONTEXT.md`):
+   * `left-out` when the rider asked for the laps alone and the route has one
+   * to leave out, `none` when there is none to ride - always so on a segment
+   * - and `included` otherwise. `route` is already the route as ridden, so
+   * nothing that times or draws the Ride has to read this; it is for what
+   * has to *say* so.
+   */
+  leadIn: 'included' | 'left-out' | 'none'
   /** Drop TT frames from the pool entirely; always false for a segment. */
   excludeTT: boolean
   /**

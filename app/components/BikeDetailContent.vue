@@ -215,7 +215,7 @@ const gapSec = computed(() => finishTimeSec.value !== undefined && fastestTimeSe
   ? Math.max(0, finishTimeSec.value - fastestTimeSec.value)
   : undefined)
 const totalDistanceKm = computed(() => record.value.course
-  ? computeRouteTotals(record.value.course, record.value.laps ?? 1).distanceKm
+  ? computeRouteTotals(record.value.course, record.value.laps ?? 1, record.value.includeLeadIn !== false).distanceKm
   : undefined)
 const surfacePenaltyText = computed(() => record.value.course
   ? formatSurfaceTimePenalty(record.value.course.surface, combo.value.surfaceTimePenaltySec)

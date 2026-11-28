@@ -49,11 +49,20 @@ const props = withDefaults(defineProps<{
   lapOptions?: { label: string, value: number }[]
   /** The lap count the Ride fixes and why - a race group's laps, a segment timed once. */
   fixedLaps?: { label: string, reason: string }
+  /** The route's lead-in in km, on a route page: the switch to leave it out is offered only when there is one. */
+  leadInKm?: number
   /** The lap count the times on screen were computed for - `appliedRide.laps`; absent on a segment, ridden once. */
   appliedLaps?: number
 }>(), { hasLongClimb: true, sprintPower: false })
 
 const laps = defineModel<number>('laps')
+/** Whether the Ride starts with the route's lead-in; the rider leaves it out, never the other way round by default. */
+const includeLeadIn = defineModel<boolean>('includeLeadIn', { default: true })
+// Some lead-ins are a few metres to the line, which one decimal of a km would call 0.0.
+const leadInLabel = computed(() => {
+  const km = props.leadInKm ?? 0
+  return `Include ${km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`} lead-in`
+})
 
 const {
   weightKg, heightCm, powerW, sprintPowerW, draftMode, draftModeFromLink, tttRiders, tttClimbWkg, hasStoredProfile,
@@ -317,6 +326,14 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             {{ fixedLaps?.reason ?? 'This route is ridden once' }}
           </p>
         </template>
+        <USwitch
+          v-if="leadInKm && leadInKm > 0"
+          v-model="includeLeadIn"
+          size="xs"
+          :label="leadInLabel"
+          :ui="{ label: 'text-muted' }"
+          class="mt-2"
+        />
       </div>
       <div class="max-sm:col-span-2">
         <div class="flex items-center gap-1.5">

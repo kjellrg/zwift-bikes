@@ -146,7 +146,8 @@ export default defineEventHandler(async (event) => {
   // so a browser journey can ask for the twin of a race run on the pinned
   // day. `import.meta.dev` compiles the pin out of a production build.
   const today = eventsRenderDay(import.meta.dev ? process.env.EVENTS_TODAY : undefined)
-  const { markdown, noindex } = await render({ origin, siteUrl, killSwitches, today, event })
+  const query = new URLSearchParams(event.path.split('?')[1])
+  const { markdown, noindex } = await render({ origin, siteUrl, killSwitches, today, query: key => query.get(key) ?? undefined, event })
 
   setResponseHeaders(event, {
     'Content-Type': MARKDOWN_CONTENT_TYPE,

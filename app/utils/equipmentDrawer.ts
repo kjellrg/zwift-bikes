@@ -21,6 +21,8 @@ export interface EquipmentDrawerRecord {
   /** The course the time was computed over - the km/h and the curve's caption divide this by it. */
   course?: RouteWithMeta
   laps?: number
+  /** Whether the ride left its route's lead-in out; absent means it is ridden. */
+  includeLeadIn?: boolean
   /** The ranking's fastest time as it stood when this record was taken. */
   fastestTimeSec?: number
   /** The request the numbers came out of, which the route upgrade curve is keyed on - see `upgradeCurveKey`. */
@@ -117,6 +119,7 @@ function rideFacts(ranking: AppliedRanking) {
   return {
     course: ranking.course,
     laps: ranking.ride?.laps,
+    includeLeadIn: ranking.ride?.includeLeadIn,
     fastestTimeSec: ranking.fastestTimeSec,
     requestKey: ranking.requestKey,
     loadWheelOptions: ranking.loadWheelOptions

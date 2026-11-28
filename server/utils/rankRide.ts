@@ -51,6 +51,8 @@ export interface RouteRide {
   laps?: number
   /** The TT-frame bar a Race format fixes - a legality filter, not a display trim. */
   excludeTT?: boolean
+  /** Whether the route's lead-in is ridden; absent means it is. Nothing happens on a route that has none. */
+  includeLeadIn?: boolean
 }
 
 /** A segment Ride, resolved against the catalog. */
@@ -237,12 +239,12 @@ function canonical(value: unknown): unknown {
 /**
  * Everything the answer depends on besides the course's slug and the build,
  * as one canonical string. It is the WHOLE input the pipeline sees - the
- * Ride's laps as clamped and its TT bar, the rider, every option - which is
+ * Ride's laps as clamped, whether its lead-in is left out and its TT bar, the rider, every option - which is
  * what makes it complete by construction: a new option is keyed the moment
  * it is added to `RankingOptions`, without anyone remembering to.
  */
 function rankingCacheInput(ride: RecommendRide, request: RankingRequest): string {
-  return JSON.stringify(canonical({ laps: ride.laps, excludeTT: ride.excludeTT, rider: request.rider, options: request.options }))
+  return JSON.stringify(canonical({ laps: ride.laps, leadIn: ride.leadIn === 'left-out' ? 'left-out' : undefined, excludeTT: ride.excludeTT, rider: request.rider, options: request.options }))
 }
 
 /**
@@ -332,7 +334,7 @@ export async function rankRide<R extends RideToRank>(input: RankRideInput<R>): P
 
   const target = input.ride as RideToRank
   const ride = target.kind === 'route'
-    ? rideForRoute(target.route, target.laps, target.excludeTT ?? false)
+    ? rideForRoute(target.route, target.laps, target.excludeTT ?? false, target.includeLeadIn ?? true)
     : rideForSegment(routeWithMetaForSegment(target.segment), target.excludeTT ?? false)
   const slug = target.kind === 'route' ? target.route.slug : target.segment.slug
 
@@ -383,7 +385,7 @@ export type RideForCourse<C extends CourseToRank> = C extends { kind: 'route' } 
  * A parsed recommend query as a caller holds it: the shared keys, the TT bar
  * both endpoints take, and the lap count only a route's schema has.
  */
-export type RecommendQueryToRank = RecommendBaseQuery & { excludeTT: boolean, laps?: number }
+export type RecommendQueryToRank = RecommendBaseQuery & { excludeTT: boolean, laps?: number, includeLeadIn?: boolean }
 
 /**
  * Ranks a course for a query parsed with the recommend endpoints' own schema
@@ -401,7 +403,7 @@ export function rankRideForQuery<C extends CourseToRank>(
 ): Promise<RideRankingOutcome<RankingFor<RideForCourse<C>>>> {
   const target = course as CourseToRank
   const ride: RideToRank = target.kind === 'route'
-    ? { kind: 'route', route: target.route, laps: query.laps, excludeTT: query.excludeTT }
+    ? { kind: 'route', route: target.route, laps: query.laps, excludeTT: query.excludeTT, includeLeadIn: query.includeLeadIn }
     : { kind: 'segment', segment: target.segment, excludeTT: query.excludeTT }
   return rankRide({ ride: ride as RideForCourse<C>, ...rankingRequestFromQuery(query), killSwitches, event })
 }

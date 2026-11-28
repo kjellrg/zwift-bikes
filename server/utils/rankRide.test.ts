@@ -197,6 +197,34 @@ describe('rankRide with the edge cache', () => {
     expect(store.size).toBe(4)
   })
 
+  it('keys a Ride with its lead-in left out apart, and only where there is a lead-in to leave out', async () => {
+    const { caches, store } = fakeCaches()
+    vi.stubGlobal('caches', caches)
+    const withLeadIn = fixtureRoute('lutscher')
+    const ask = (route: RouteWithMeta, includeLeadIn?: boolean) =>
+      rankRide(routeInput({ rider: undefined, ride: { kind: 'route', route, laps: 1, excludeTT: false, includeLeadIn } }))
+
+    await ask(withLeadIn)
+    const leftOut = await ask(withLeadIn, false)
+    expect(leftOut.status === 'answer' && leftOut.cache).toBe('miss')
+    expect(store.size).toBe(2)
+
+    const noLeadInRoute = { ...flatRoute, leadInDistance: 0, leadInElevation: 0 }
+    await ask(noLeadInRoute)
+    const noLeadIn = await ask(noLeadInRoute, false)
+    expect(noLeadIn.status === 'answer' && noLeadIn.cache).toBe('hit')
+    expect(store.size).toBe(3)
+  })
+
+  it('ranks the laps alone when the lead-in is left out', async () => {
+    const lutscher = fixtureRoute('lutscher')
+    const ask = (includeLeadIn: boolean) =>
+      rankRideForQuery({ kind: 'route', route: lutscher }, recommendRouteQuerySchema.parse({ weightKg: '75', heightCm: '175', powerW: '225', limit: '3', includeLeadIn: String(includeLeadIn) }), { killSwitches: KILL_SWITCHES_OFF })
+    const [included, leftOut] = [await ask(true), await ask(false)]
+    if (included.status !== 'answer' || leftOut.status !== 'answer') throw new Error('expected answers')
+    expect(leftOut.ranking.combos[0]!.finishTimeSec!).toBeLessThan(included.ranking.combos[0]!.finishTimeSec!)
+  })
+
   it('never caches a stall', async () => {
     const { caches, store } = fakeCaches()
     vi.stubGlobal('caches', caches)
