@@ -100,6 +100,7 @@ describe('leaving a route\'s lead-in out', () => {
     const none = getRoutesWithMeta().find(route => route.slug === 'time-trial')!
     expect(none.leadInDistance).toBeFalsy()
     expect(totalsLine(await ask({ route: none.slug, includeLeadIn: false }))).toMatch(/\(no lead-in\)$/)
+    expect(totalsLine(await ask({ route: none.slug }))).toMatch(/\(no lead-in\)$/)
   })
 
   it('tells the caller to switch it off only on an explicit request', () => {

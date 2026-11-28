@@ -58,6 +58,11 @@ const props = withDefaults(defineProps<{
 const laps = defineModel<number>('laps')
 /** Whether the Ride starts with the route's lead-in; the rider leaves it out, never the other way round by default. */
 const includeLeadIn = defineModel<boolean>('includeLeadIn', { default: true })
+// Some lead-ins are a few metres to the line, which one decimal of a km would call 0.0.
+const leadInLabel = computed(() => {
+  const km = props.leadInKm ?? 0
+  return `Include ${km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`} lead-in`
+})
 
 const {
   weightKg, heightCm, powerW, sprintPowerW, draftMode, draftModeFromLink, tttRiders, tttClimbWkg, hasStoredProfile,
@@ -325,7 +330,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           v-if="leadInKm && leadInKm > 0"
           v-model="includeLeadIn"
           size="xs"
-          :label="`Include ${leadInKm.toFixed(1)} km lead-in`"
+          :label="leadInLabel"
           :ui="{ label: 'text-muted' }"
           class="mt-2"
         />

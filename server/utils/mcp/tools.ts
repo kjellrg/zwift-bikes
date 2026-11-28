@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import type { ClassifiedBikeFrame, RouteSummary, RouteWithMeta, SegmentSummary, Wheelset } from '../../../shared/types/catalog'
+import type { RecommendRide } from '../../../shared/types/recommendRide'
 import { getRouteBySlug, getRoutesWithMeta } from '../../../shared/utils/catalog'
 import { courseCoverage, type CourseApproximation } from '../../../shared/utils/courseCoverage'
 import type { RaceFormat } from '../../../shared/utils/events'
 import { draftingAllowed, RACE_FORMATS, ttBikesAllowed } from '../../../shared/utils/events'
 import { clampTttClimbWkg, clampTttRiders } from '../../../shared/utils/physics'
 import { RECOMMEND_MAX_LIMIT, RECOMMEND_MAX_OFFSET } from '../../../shared/utils/recommendLimits'
+import { rideLeadIn } from '../../../shared/utils/recommendRide'
 import { clampLaps, computeRouteTotals, MAX_LAPS, MAX_TOTAL_DISTANCE_KM, maxLapsForRoute } from '../../../shared/utils/routeLaps'
 import { getAllSegmentSummaries, getSegmentSummary } from '../../../shared/utils/routeSegments'
 import { DEFAULT_UNOWNED_LEVEL, toUpgradeStage } from '../../../shared/utils/upgradeStage'
@@ -320,6 +322,13 @@ const RECOMMEND_FILTER_PROPERTIES = {
   raceFormat: { type: 'string', enum: [...RACE_FORMATS], description: 'The race format this ride is raced under, when it is a race at all - omit it otherwise, and the whole catalog is ranked. It fixes what may be started on: "points", "scratch" and "rot" (WTRL\'s Race of Truth) all BAR TT frames, so none are ranked, while "ttt" (a team time trial) is the one format where Zwift enables them and gives them draft. "rot" also has no draft at all, so it is always ranked solo and OVERRIDES draftMode - the response header says when that happened. Note "ttt" does NOT imply draftMode "ttt": pass that separately if the rider wants paceline times rather than the solo baseline. Pass this whenever the user says what they are racing, so the ranking only contains bikes they can legally start on.' }
 } as const
 
+/** How `recommend_for_route`'s totals say what they cover, by `RecommendRide.leadIn`. */
+const TOTALS_LEAD_IN: Record<RecommendRide['leadIn'], string> = {
+  'included': 'lead-in included',
+  'left-out': 'lead-in left out',
+  'none': 'no lead-in'
+}
+
 const TOOLS: ToolDefinition[] = [
   {
     name: 'set_rider_profile',
@@ -599,13 +608,12 @@ const TOOLS: ToolDefinition[] = [
       if (!route) return failure(`No route with slug "${slug}". ${suggestRoutes(slug)}`)
 
       const laps = clampLaps(route, Number(args.laps))
-      const hasLeadIn = (route.leadInDistance ?? 0) > 0
-      const leadInLeftOut = args.includeLeadIn === false && hasLeadIn
-      const totals = computeRouteTotals(route, laps, !leadInLeftOut)
+      const leadIn = rideLeadIn(route, args.includeLeadIn !== false)
+      const totals = computeRouteTotals(route, laps, leadIn !== 'left-out')
       const parsed = parseRecommendQuery(recommendRouteQuerySchema, {
         ...recommendQuery(args, resolved.profile, raceFormat.format),
         laps,
-        includeLeadIn: args.includeLeadIn === false ? 'false' : undefined
+        includeLeadIn: leadIn === 'left-out' ? 'false' : undefined
       })
       if ('failure' in parsed) return parsed.failure
       const { query } = parsed
@@ -621,7 +629,7 @@ const TOOLS: ToolDefinition[] = [
       const header = [
         `# Fastest bikes on ${route.name} (${route.worldName})`,
         '',
-        `- ${lapNote}: ${totals.distanceKm.toFixed(1)} km, ${Math.round(totals.elevationM)} m total (${leadInLeftOut ? 'lead-in left out' : args.includeLeadIn === false ? 'no lead-in' : 'lead-in included'})`,
+        `- ${lapNote}: ${totals.distanceKm.toFixed(1)} km, ${Math.round(totals.elevationM)} m total (${TOTALS_LEAD_IN[leadIn]})`,
         `- Surface: ${formatSurface(route.surface)}`,
         formatRaceFormatAssumption(raceFormat.format, args.draftMode),
         verifiedOnly ? '- Verified equipment only' : '- Including heuristic estimates',

@@ -176,8 +176,8 @@ describe('the assumptions line', () => {
   })
 
   it('says the lead-in is left out once the ranking applied that, and only then', () => {
-    expect(buildRecommendationAnswer({ ...base, laps: 3, leadInLeftOut: true })!.assumptions).toContain('; 3 laps, lead-in left out.')
-    expect(buildRecommendationAnswer({ ...base, laps: 3, leadInLeftOut: false })!.assumptions).toContain('; 3 laps, including any lead-in once.')
+    expect(buildRecommendationAnswer({ ...base, laps: 3, leadIn: 'left-out' })!.assumptions).toContain('; 3 laps, lead-in left out.')
+    expect(buildRecommendationAnswer({ ...base, laps: 3, leadIn: 'included' })!.assumptions).toContain('; 3 laps, including any lead-in once.')
   })
 
   it('reflects the category, verification and Halo restrictions as applied', () => {

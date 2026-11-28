@@ -32,23 +32,23 @@ describe('rankingPageAnswerRide', () => {
   const hilly = getRouteBySlug('hilly-route')!
   it('names the Applied course, and times the Applied laps with the lead-in once', () => {
     const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3 }, hilly, 'Watopia Hilly Route in Watopia')
-    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(0.502 + 3 * 9.193, 6), laps: 3, leadInLeftOut: false, rideRules: undefined })
+    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(0.502 + 3 * 9.193, 6), laps: 3, leadIn: 'included', rideRules: undefined })
   })
 
   it('times the Applied laps without the lead-in when the Applied Ride left it out, and says so', () => {
     const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3, includeLeadIn: false }, hilly, 'Watopia Hilly Route in Watopia')
-    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(3 * 9.193, 6), laps: 3, leadInLeftOut: true, rideRules: undefined })
+    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(3 * 9.193, 6), laps: 3, leadIn: 'left-out', rideRules: undefined })
   })
 
   it('does not say it was left out on a route with no lead-in to leave out', () => {
     const noLeadIn = { ...hilly, leadInDistance: 0, leadInElevation: 0 }
-    expect(rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3, includeLeadIn: false }, noLeadIn, 'x')?.leadInLeftOut).toBe(false)
+    expect(rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3, includeLeadIn: false }, noLeadIn, 'x')?.leadIn).toBe('none')
   })
 
   it('states no lap count for a segment, and times the segment\'s own length', () => {
     const segment = { ...flat, slug: 'a-segment', distance: 1.4, leadInDistance: undefined, lap: false }
     const answer = rankingPageAnswerRide({ course: { kind: 'segment', slug: 'a-segment' }, power: 'sprint' }, segment, `${flat.name} in ${flat.worldName}`)
-    expect(answer).toEqual({ rideName: `${flat.name} in ${flat.worldName}`, distanceKm: 1.4, laps: undefined, leadInLeftOut: false, rideRules: undefined })
+    expect(answer).toEqual({ rideName: `${flat.name} in ${flat.worldName}`, distanceKm: 1.4, laps: undefined, leadIn: 'none', rideRules: undefined })
   })
 
   it('leads with the Race format rules line of the Applied Ride', () => {
@@ -150,7 +150,7 @@ describe('a segment\'s Ranking page', () => {
       rideName: 'the Alpe du Zwift climb in Watopia',
       distanceKm: expect.closeTo(12.228, 6),
       laps: undefined,
-      leadInLeftOut: false,
+      leadIn: 'none',
       rideRules: undefined
     })
     expect(rankingPageAnswerRide(sprint, fuego, 'the Fuego Flats sprint in Watopia')).toMatchObject({
@@ -214,7 +214,7 @@ describe('a race\'s Ranking page', () => {
       rideName: 'Innsbruckring in Innsbruck',
       distanceKm: expect.closeTo(0.222 + 3 * 8.799, 6),
       laps: 3,
-      leadInLeftOut: false,
+      leadIn: 'included',
       rideRules: 'Zwift disables TT frames for scratch races.'
     })
   })

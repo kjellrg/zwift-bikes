@@ -47,15 +47,6 @@ export type SharedViewSelectionBounds
   = | { key: 'laps' | 'group', min: number, max: number }
     | { key: 'rules', values: readonly string[] }
 
-/**
- * The page's own selections that are not the one `SharedViewSelectionBounds`
- * describes: a route's Lead-in switch. A page that does not offer it never
- * reads or writes its key.
- */
-export interface SharedViewOffers {
-  leadIn?: boolean
-}
-
 /** First value of a query key as a string, or undefined when absent - `useUrlState.param`'s shape. */
 export type QueryReader = (key: string) => string | undefined
 
@@ -73,14 +64,16 @@ export const SHARED_VIEW_SEARCH_MAX_LENGTH = 100
  * bounds of the page's own selection where it has one (a route's lap picker,
  * whose ceiling is known only once the route has loaded; a race's category
  * groups; a segment's race format); a page without one, or with a different
- * one, ignores every selection key entirely. Unknown enum values are dropped
+ * one, ignores every selection key entirely. `leadInOffered` is whether the
+page offers a route's Lead-in switch; a page that does not never reads its
+key. Unknown enum values are dropped
  * rather than mapped to a neighbour: a link carries what someone saw, and a
  * value nobody could have selected is a typo or a probe, not a view.
  */
-export function sharedViewFromQuery(param: QueryReader, selection?: SharedViewSelectionBounds, offers: SharedViewOffers = {}): SharedView {
+export function sharedViewFromQuery(param: QueryReader, selection?: SharedViewSelectionBounds, leadInOffered = false): SharedView {
   const view: SharedView = {}
   // The one word that leaves it out; anything else is no view anybody saw.
-  if (offers.leadIn && param(LEAD_IN_LINK_KEY) === LEAD_IN_LINK_OFF) view.includeLeadIn = false
+  if (leadInOffered && param(LEAD_IN_LINK_KEY) === LEAD_IN_LINK_OFF) view.includeLeadIn = false
   if (selection && 'values' in selection) {
     // Dropped when unknown, like `category` and `draft` below and unlike the
     // integers in the other branch: a ranking under a format nobody could

@@ -129,8 +129,8 @@ first lap; `includeLeadIn: false` ranks the laps alone, with the lead-in's
 distance, climbing and any climb or sprint on it taken away and nothing else
 changed. Its tool description tells the model to set it only when the user
 explicitly asks to leave the lead-in out. The header's totals then read
-`(lead-in left out)` instead of `(lead-in included)`, or `(no lead-in)` on a
-route that has none, where the parameter does nothing. `get_route` is
+`(lead-in left out)` instead of `(lead-in included)`. A route that has none
+reads `(no lead-in)` whatever the parameter says, since it does nothing there. `get_route` is
 unchanged. The HTTP endpoint takes the same choice as `includeLeadIn=false`.
 
 Both recommend tools also take `draftMode` (`solo` | `ttt` | `race`), `tttRiders`

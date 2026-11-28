@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { expectNoHorizontalOverflow, isListingResponse, rerank, visit } from './support'
+import { expectNoHorizontalOverflow, isListingResponse, ready, rerank, visit } from './support'
 
 /**
  * The route recommendation journey (issues #202, #257): the answer on the
@@ -151,6 +151,43 @@ test.describe('route recommendation', () => {
     await expect(answer(page)).toContainText('2 laps, including any lead-in once')
     expect(new URL(page.url()).searchParams.get('laps')).toBe('2')
     await expect(facts(page)).toContainText('2 laps')
+  })
+
+  test('leaves the lead-in out on request, carries it in the URL, and starts the next route with it again', async ({ page }) => {
+    await visit(page, ROUTE)
+    const leadInSwitch = riderCard(page).getByRole('switch', { name: 'Include 0.5 km lead-in' })
+    await expect(leadInSwitch).toBeChecked()
+    const distanceBefore = Number.parseFloat(await facts(page).locator('li').first().innerText())
+
+    const { query, data } = await rerank(page, () => leadInSwitch.click())
+    await expect(leadInSwitch).not.toBeChecked()
+    expect(query.get('includeLeadIn')).toBe('false')
+    // Hilly Route's 0.5 km lead-in comes off the Fact row's distance.
+    const distanceAfter = Number.parseFloat(await facts(page).locator('li').first().innerText())
+    expect(distanceAfter).toBeCloseTo(distanceBefore - 0.5, 0)
+    await expect(finishTime(page)).toHaveText(formatDuration(data.combos[0]!.finishTimeSec!))
+    await expect(answer(page)).toContainText('1 lap, lead-in left out')
+    expect(new URL(page.url()).searchParams.get('leadin')).toBe('off')
+
+    // A reload reproduces the view from the link alone.
+    await visit(page, page.url())
+    await expect(leadInSwitch).not.toBeChecked()
+
+    // The choice belongs to the page: another route starts with its lead-in.
+    const next = page.locator('section:has(#related-routes-heading) a[href^="/routes/"]').first()
+    const nextPath = await next.getAttribute('href')
+    await next.click()
+    await expect.poll(() => new URL(page.url()).pathname).toBe(nextPath)
+    await ready(page)
+    expect(new URL(page.url()).searchParams.has('leadin')).toBe(false)
+    const nextSwitch = riderCard(page).getByRole('switch', { name: /^Include .* lead-in$/ })
+    if (await nextSwitch.count()) await expect(nextSwitch).toBeChecked()
+  })
+
+  test('offers no lead-in switch on a route without one, and drops a link\'s ?leadin=off there', async ({ page }) => {
+    await visit(page, '/routes/time-trial?leadin=off')
+    await expect(riderCard(page).getByRole('switch', { name: /lead-in/ })).toHaveCount(0)
+    await expect.poll(() => new URL(page.url()).searchParams.has('leadin')).toBe(false)
   })
 
   test('opens one row at a time, by pointer and keyboard, with its wheels fetched through the page\'s request', async ({ page, isMobile }) => {

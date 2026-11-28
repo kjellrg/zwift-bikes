@@ -1,4 +1,5 @@
 import type { Ref } from 'vue'
+import { LEAD_IN_LINK_KEY } from '#shared/utils/recommendQuery'
 import { sharedViewFromQuery, sharedViewQueryPatch, type SharedViewSelectionBounds, type SharedViewState } from '../utils/sharedView'
 
 /**
@@ -105,7 +106,7 @@ export function useSharedView<Value extends string = string>(
   const { draftMode, draftModeFromLink } = useRiderProfile()
 
   onMounted(() => {
-    const view = sharedViewFromQuery(param, selection && selectionBounds(selection), { leadIn: leadIn?.offered() })
+    const view = sharedViewFromQuery(param, selection && selectionBounds(selection), leadIn?.offered())
     // `sharedViewFromQuery` returns the shape the bounds it was handed ask for
     // - a clamped number for `laps`/`group`, one of `values` for `rules` -
     // which the single `SharedView` type cannot express, so each branch says
@@ -141,6 +142,9 @@ export function useSharedView<Value extends string = string>(
     const carry: Record<string, string | undefined> = {}
     if (categoryFromLink.value && param('category') === undefined) carry.category = bikeCategory.value
     if (draftModeFromLink.value && param('draft') === undefined) carry.draft = draftMode.value
+    // A `leadin` the page ignored - on a route with no lead-in, or any word
+    // but `off` - comes out, so the URL says only what the page shows.
+    if (leadIn && view.includeLeadIn === undefined && param(LEAD_IN_LINK_KEY) !== undefined) carry[LEAD_IN_LINK_KEY] = undefined
     if (Object.keys(carry).length) replaceQuery(carry)
   })
 

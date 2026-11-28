@@ -32,8 +32,9 @@ for a 75 kg rider at 225 W, finishing in 17:42 (~32.9 km/h). The Canyon Aeroad
   does (see below); no other twin carries a robots header.
 - **Lead-in:** a route's document takes the same `?leadin=off` as its page,
   and ranks and describes the Ride with the lead-in left out, from the same
-  cache entry the page's request reaches. Any other value, and a route with
-  no lead-in, gives the ordinary document.
+  cache entry the page's request reaches. Any other value gives the ordinary
+  document; on a route with no lead-in the value does nothing and the
+  document says the route has none.
 - **Index:** [`/llms.txt`](https://zwiftbikes.com/llms.txt), the whole route
   and segment catalog with the contract above stated at the top
 - **HTML stays the default.** Only a request that names `text/markdown`

@@ -146,6 +146,14 @@ describe('the route document', () => {
       expect(markdown).toContain('**Lead-in** (ridden once): 0.5 km, 1 m')
     })
 
+    it('quietly does nothing on a route with no lead-in, which says it has none', async () => {
+      const page = markdownDocumentFor('/routes/time-trial')!
+      const clean = (await page(CONTEXT)).markdown
+      expect(clean).toContain('- One lap; this route has no lead-in.')
+      expect(clean).not.toContain('lead-in left out')
+      expect((await page(LEFT_OUT)).markdown).toBe(clean)
+    })
+
     it('is the clean document for any other value', async () => {
       const clean = (await markdownDocumentFor(ROUTE_PAGE)!(CONTEXT)).markdown
       for (const value of ['on', 'false', 'OFF', '']) {

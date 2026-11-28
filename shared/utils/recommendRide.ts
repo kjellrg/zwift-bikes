@@ -97,6 +97,17 @@ export function rideForListedRoute(route: CourseProfileRoute): RecommendRide {
 }
 
 /**
+ * Whether a route Ride starts with its Lead-in (`RecommendRide.leadIn`): the
+ * one place the rider's choice meets the route, so everything that has to
+ * say what was ridden says the same thing. Leaving out a lead-in the route
+ * does not have is a quiet no-op - `none`.
+ */
+export function rideLeadIn(route: Pick<RouteWithMeta, 'leadInDistance'>, includeLeadIn = true): RecommendRide['leadIn'] {
+  if (!((route.leadInDistance ?? 0) > 0)) return 'none'
+  return includeLeadIn ? 'included' : 'left-out'
+}
+
+/**
  * `includeLeadIn` is the rider's choice, and only a route page offers it:
  * left out, the Ride is the laps alone, on the route with its lead-in taken
  * away (`routeWithoutLeadIn`). The lap count is clamped against the whole
@@ -105,8 +116,7 @@ export function rideForListedRoute(route: CourseProfileRoute): RecommendRide {
  */
 export function rideForRoute(wholeRoute: RouteWithMeta, requestedLaps?: number, excludeTT = false, includeLeadIn = true): RecommendRide {
   const laps = clampLaps(wholeRoute, requestedLaps)
-  const hasLeadIn = (wholeRoute.leadInDistance ?? 0) > 0
-  const leadIn: RecommendRide['leadIn'] = !hasLeadIn ? 'none' : includeLeadIn ? 'included' : 'left-out'
+  const leadIn = rideLeadIn(wholeRoute, includeLeadIn)
   const route = leadIn === 'left-out' ? routeWithoutLeadIn(wholeRoute) : wholeRoute
   let geometry: RouteLapsGeometry | undefined
   const lapsGeometry = () => geometry ??= geometryForRouteLaps(route, laps)

@@ -62,7 +62,7 @@ describe('sharedViewFromQuery', () => {
 })
 
 describe('a route\'s lead-in in a link', () => {
-  const OFFERED = { leadIn: true } as const
+  const OFFERED = true
 
   it('is left out only by ?leadin=off, on a page that offers the switch', () => {
     expect(sharedViewFromQuery(query({ leadin: 'off' }), LAPS, OFFERED)).toEqual({ includeLeadIn: false })

@@ -3,7 +3,7 @@ import type { RecommendRide } from '../../shared/types/recommendRide'
 import type { Silhouette } from '../../shared/utils/silhouette'
 import { detectLongClimbBlocks } from '#shared/utils/physics/draft'
 import { raceFormatRules } from '#shared/utils/raceRules'
-import { rideForRoute, rideForSegment } from '#shared/utils/recommendRide'
+import { rideForRoute, rideForSegment, rideLeadIn } from '#shared/utils/recommendRide'
 import { computeRouteTotals } from '#shared/utils/routeLaps'
 import { rideSilhouette } from '#shared/utils/silhouette'
 import { OG_SILHOUETTE_SAMPLES } from './ogProfile'
@@ -77,8 +77,8 @@ export interface RankingPageAnswerRide {
   distanceKm: number
   /** The Applied laps where the Ride has laps; absent on a segment, whose answer names its timed scope instead. */
   laps: number | undefined
-  /** Whether the Applied Ride left out a lead-in its route has. */
-  leadInLeftOut: boolean
+  /** Whether the Applied Ride starts with its route's lead-in - see `rideLeadIn`. */
+  leadIn: RecommendRide['leadIn']
   /** The Race format rules line, when the Applied Ride was ranked under one - see `raceFormatRules`. */
   rideRules: string | undefined
 }
@@ -98,12 +98,12 @@ export function rankingPageAnswerRide(
 ): RankingPageAnswerRide | undefined {
   if (!ride || !course || rideName === undefined) return undefined
   const laps = rankingPageLaps(ride)
-  const leadInLeftOut = ride.includeLeadIn === false && (course.leadInDistance ?? 0) > 0
+  const leadIn = ride.course.kind === 'segment' ? 'none' : rideLeadIn(course, ride.includeLeadIn !== false)
   return {
     rideName,
-    distanceKm: computeRouteTotals(course, laps, !leadInLeftOut).distanceKm,
+    distanceKm: computeRouteTotals(course, laps, leadIn !== 'left-out').distanceKm,
     laps: ride.laps,
-    leadInLeftOut,
+    leadIn,
     rideRules: raceFormatRules(ride)?.rulesLine
   }
 }
