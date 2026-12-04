@@ -99,7 +99,8 @@ the page and the document share:
 1. **The page's Ride.** The route at one lap (the lap picker's start); the
    segment at race pace, or at sprint power on a sprint; the race's first
    Category group's course and laps, with every rule its Race format fixes -
-   the TT-frame bar *and* the draft (`rideRulesForFormat`).
+   the TT-frame bar *and* the draft (`rideRulesForFormat`) - and its
+   Assigned bike, when the organiser prescribes one.
 2. **The page's query.** `buildRecommendQuery` - the browser's own builder -
    applied to `DEFAULT_RIDER_INPUTS`, the values the page's composables seed
    their state with: the phantom 75 kg / 175 cm / 225 W rider, solo, road
@@ -145,7 +146,9 @@ Three things are said out loud that the page can leave to its UI:
   upgrade stage 5, Halo frames excluded, one wheelset per frame, one row per
   frame however many paints Zwift sells it in. On a race, what the
   organiser's format bars outright is the page's own note under its Fact
-  row, from the Ride statement.
+  row, from the Ride statement. A race with an Assigned bike says instead
+  that only that frame is ranked (`assignedBikeRankingLine`): the query
+  builder lifts every filter that could hide it.
 - **What the number rests on.** The `Data` column carries `measured` or
   `estimated` per row, with the confidence note from the MCP formatter.
 

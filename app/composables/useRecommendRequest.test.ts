@@ -159,6 +159,22 @@ async function settle() {
   for (let turn = 0; turn < 8; turn++) await nextTick()
 }
 
+it('describes the effective restrictions of an assigned bike without changing saved preferences', async () => {
+  const test = setup()
+  test.pending[0]!.resolve(page(100, 'Original physics'))
+  await test.request.ready
+  test.ride.value = { ...test.ride.value!, assignedBike: { frameId: 3754284507, name: 'Cannondale R4000 Roller Blade' } }
+  await settle()
+  test.pending[1]!.resolve(page(90, 'Assigned bike physics'))
+  await settle()
+  expect(test.request.appliedRestrictions.value).toMatchObject({
+    search: '', myBikesOnly: false, verifiedOnly: false, includeHaloBikes: true, bikeCategory: 'all'
+  })
+  expect(test.verifiedOnly.value).toBe(true)
+  expect(test.includeHaloBikes.value).toBe(false)
+  expect(test.bikeCategory.value).toBe('standard')
+})
+
 async function expanded() {
   const test = setup()
   test.pending[0]!.resolve(page(100, 'Original physics'))

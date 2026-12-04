@@ -16,7 +16,7 @@ import { raceFormatRules } from '../../../shared/utils/raceRules'
 import { rideForRoute, rideForSegment } from '../../../shared/utils/recommendRide'
 import type { NoticeLink, RunRaceNotice } from '../../../shared/utils/runRaceNotice'
 import { buildRecommendationAnswer } from '../../../shared/utils/recommendationAnswer'
-import { buildRecommendQuery, DEFAULT_RIDER_INPUTS, LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, riderInputsForRide, type AppliedRiderInputs, type Ride } from '../../../shared/utils/recommendQuery'
+import { assignedBikeRankingLine, buildRecommendQuery, DEFAULT_RIDER_INPUTS, LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, liftFiltersForAssignedBike, riderInputsForRide, type AppliedRiderInputs, type Ride } from '../../../shared/utils/recommendQuery'
 import { raceRide, raceStatement, routeStatement, segmentStatement, type RaceStatement, type RideStatement } from '../../../shared/utils/rideStatement'
 import { maxLapsForRoute } from '../../../shared/utils/routeLaps'
 import { getAllSegmentSummaries, getSegmentSummary, routeWithMetaForSegment } from '../../../shared/utils/routeSegments'
@@ -214,7 +214,7 @@ function answerLine(
   ride: Ride,
   course: { rideName: string, distanceKm?: number, leadIn?: RecommendRide['leadIn'] }
 ): string | undefined {
-  const restrictions = DEFAULT_RIDER_INPUTS
+  const restrictions = liftFiltersForAssignedBike(DEFAULT_RIDER_INPUTS, ride)
   const answer = buildRecommendationAnswer({
     ranking: ranking.combos.slice(0, 2),
     fastestOverall: ranking.fastestOverall,
@@ -344,13 +344,15 @@ function categoryAssumption(category: BikeCategory | 'all'): string {
  * the Applied rider, which is those defaults made legal for the Ride - so a
  * changed default changes what the document says it ranked. The one line
  * that does not is "one row per bike": that cap is `buildRecommendQuery`'s
- * own, sent with every request, not a rider default.
+ * own, sent with every request, not a rider default. A Ride with an Assigned
+ * bike lifts the filters first (`liftFiltersForAssignedBike`), exactly as its
+ * request does, and names the bike where the category would be.
  */
-function rankingAssumptions(rider: AppliedRiderInputs, extra: string[]): string[] {
-  const { defaultUnownedLevel: stage, verifiedOnly, includeHaloBikes } = DEFAULT_RIDER_INPUTS
+function rankingAssumptions(rider: AppliedRiderInputs, extra: string[], ride?: Ride): string[] {
+  const { defaultUnownedLevel: stage, verifiedOnly, includeHaloBikes } = liftFiltersForAssignedBike(DEFAULT_RIDER_INPUTS, ride)
   return [
     '',
-    categoryAssumption(rider.category),
+    ride?.assignedBike ? `- ${assignedBikeRankingLine(ride.assignedBike)}` : categoryAssumption(rider.category),
     verifiedOnly
       ? '- Verified equipment only: frames and wheels whose numbers come from real ZwiftInsider bot tests.'
       : '- Verified and estimated equipment: frames and wheels with no bot-test data are ranked on heuristic estimates.',
@@ -393,13 +395,14 @@ function rankingSection(
   unavailable: string,
   rider: AppliedRiderInputs,
   extraAssumptions: (string | undefined)[],
-  origin: string
+  origin: string,
+  ride?: Ride
 ): string[] {
   const heading = '## Fastest bike and wheel combinations'
   if (!ranking) return [heading, '', unavailable, '']
   return [
     heading,
-    ...rankingAssumptions(rider, facts(extraAssumptions)),
+    ...rankingAssumptions(rider, facts(extraAssumptions), ride),
     '',
     formatComboTable(ranking.combos, ranking.pagination.offset + 1),
     '',
@@ -641,12 +644,12 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
   const lines = [
     ...rankingHeader(statement.question, (ranking && ride && answerLine(ranking, ride, { rideName: statement.rideName, distanceKm: totals?.distanceKm })) ?? unavailable, canonical),
     '',
-    ...factRowLines(statement, [statement.coverageNote, statement.rules.alert, statement.rules.soloNote, statement.officialFiguresNote])
+    ...factRowLines(statement, [statement.coverageNote, statement.rules.alert, statement.assignedBikeLine, statement.rules.soloNote, statement.officialFiguresNote])
   ]
 
   lines.push(...rankingSection(ranking, unavailable, rider, [
     `- ${statement.groupLabel}, ${statement.fixedLaps.label}.`
-  ], origin))
+  ], origin, ride))
 
   lines.push(
     '## The race',

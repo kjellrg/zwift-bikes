@@ -62,6 +62,12 @@ The format is not decoration — it is the whole equipment rule, and two helpers
 
 Adding a format means extending `raceFormatSchema` *and* `RACE_FORMAT_LABELS`/`RACE_FORMAT_COLORS` in `app/utils/labels.ts` — both are `Record<RaceFormat, …>`, so the compiler names every spot you missed — plus `FORMATS` in the scaffolder.
 
+## Assigned Bikes
+
+Set race-level `assignedBike` to `{ "frameId": 3754284507, "name": "Cannondale R4000 Roller Blade" }` when the organiser prescribes a bike. Use the catalog's exact ID and name; the events validator checks both, and rejects a TT frame in a format that bars TT bikes. The race page and its markdown twin rank only this frame. They lift every filter that could hide it (category, search, verified-only, garage-only and Halo visibility) without changing stored preferences, and a shared link's `?bike=` and `?category=` are ignored and dropped from the URL. Equipment search and filters are hidden on the race page. Fixed-wheel frames keep their built-in wheels through the normal pipeline.
+
+Zwift doesn't publish the upgrade stage an assigned bike is ridden at. The page times it at the rider's garage stage for that frame, or their default stage when they don't own it, and says so on the page.
+
 ## Powerups
 
 `powerups` is a race-level field with three meaningful states, and the distinction is rendered, so keep it honest:
@@ -136,7 +142,7 @@ A season follows the same rule once every one of its rounds has been run (`seaso
 
 ## The validator's rules
 
-Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route; a scoring-segment slug with no segment page; a pen listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name.
+Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route; a scoring-segment slug with no segment page; a pen listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name; an `assignedBike` whose frame ID and name don't match one catalog frame, or a TT frame assigned in a format that bars TT bikes.
 
 Warnings: slug off the series convention; route name not matching the slug's route (mis-mapping signature); missing `routeName`; published figures the race page shows beside its own totals (0.15 km or 5 m off, the page's own rule), noting whether a `curatorNote` documents the divergence; a pen-based race not covering A–D; a points race or Race of Truth with no scoring segments and no `scoringSegmentsTbd`; missing `note` or `sourceUrl` on a publishable race.
 

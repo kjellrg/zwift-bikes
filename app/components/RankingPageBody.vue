@@ -13,8 +13,9 @@ import type { RankingPage } from '../composables/useRankingPage'
  *
  * - `#rider` - the page's own Rider card, given the Applied values every
  *   page's card shows (`rider`, `refreshing`, `hasLongClimb`, `appliedLaps`)
- *   and the levers the Race format fixes, with the reason (`ttBarred`,
- *   `draftLocked`), so the page adds only what is its own;
+ *   and the levers the Ride fixes, with the reason (`ttBarred`,
+ *   `draftLocked`) or the Assigned bike that fixes the frames
+ *   (`assignedBike`), so the page adds only what is its own;
  * - `#report-link` - the page's report link, given the report line;
  * - `#page-block` - a block above the answer band (the Race format's draft nudge);
  * - `#scoring` - the course analysis's Scoring tab, whose presence adds it;
@@ -40,7 +41,7 @@ const {
   request, comparison, answer, faqQuestion, hideTtCategory, rules,
   why, courseAnalysis, hasLongClimb, appliedLaps, reportLine
 } = props.page
-const { resultsAnnouncement, appliedInputs, isRefreshing, physics, fastestTimeSec } = request
+const { resultsAnnouncement, appliedInputs, appliedRide, isRefreshing, physics, fastestTimeSec } = request
 const { picked: comparedCombos, clear: clearComparison, remove: removeFromComparison } = comparison
 </script>
 
@@ -80,6 +81,7 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
         :applied-laps="appliedLaps"
         :tt-barred="rules?.ttBarredReason"
         :draft-locked="rules?.draftLockedReason"
+        :assigned-bike="appliedRide?.assignedBike"
       />
     </template>
 

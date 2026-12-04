@@ -7,7 +7,7 @@
   "organizer": "Zwift",
   "organizerUrl": "https://www.zwift.com/racing",
   "description": "Zwift's own monthly race series - a themed set of week-long stages each month, open to everyone.",
-  "note": "November is Watopia Islands, four week-long stages on the Wild Isles expansion roads and Watopia circuits; the ZRacing race each week is a scratch race with two powerups on offer. December is on the calendar without stages until Zwift announces its theme.",
+  "note": "November is Watopia Islands, four week-long stages on the Wild Isles expansion roads and Watopia circuits; the ZRacing race each week is a scratch race with two powerups on offer. December's Halo Series has four week-long ZRacing scratch races with assigned bikes: the Cannondale R4000 Roller Blade in stages 1 and 3, and the Specialized PROJECT 74 in stages 2 and 4. Each race page is locked to its assigned bike. Only the ZRacing events are listed, not Racing 101, Crit Club, Epic Club or TT Club.",
   "curatorNote": "Modelled as one season per calendar year, each month a round (round number = month number), weekly stages as races - a stage runs Monday to Sunday, so every race carries an endDate. Stage GC is by best finishing time, hence format 'scratch'. All four stage routes now carry generated surface data, so rankings run on measured composition and the pages show 'measured' confidence. Reading that composition: Zwift rolls sand at the same Crr as tarmac (0.004 on road wheels), so Makuri's long beach sections are free - a coarse 'off tarmac' percentage that buckets sand as gravel badly overstates the penalty, and dirt is the only surface here that actually costs road wheels time. From September the monthly series also carries Crit Club, Epic Race Club and TT Club events alongside the ZRacing stage; only the ZRacing stages are modelled here, since the stage slug convention (stage-{n}) assumes one race per week and the other three formats are separate weekly events with their own routes. If they are ever added they need their own slug convention, not a second race on the same week. The months Zwift has not themed yet are rounds named by month only, dated to the month and with no races, so the season stays open until December is run; when Zwift publishes a month's theme it joins the name ('September: ...') and the round takes its stages' dates. October starts on 5 Oct rather than the 1st because rounds may not overlap and September's last stage ends 4 Oct; likewise November starts 9 Nov because the Tour of Watopia's five stages, the last ending 8 Nov, are one round. The Tour of Watopia is Zwift's own event, not a ZRacing announcement, and its make-up week (9-15 Nov) is not modelled. November's fourth stage runs 30 Nov to 6 Dec, so the November round ends 6 Dec and December starts 7 Dec (rounds may not overlap). The Watopia Islands announcement also lists Racing 101, Crit Club, Epic and TT Club events each week; only the ZRacing stage is modelled, as above.",
   "sources": [
     {
@@ -25,6 +25,10 @@
     {
       "url": "https://zwiftinsider.com/watopia-islands-2026/",
       "checkedAt": "2026-11-07"
+    },
+    {
+      "url": "https://zwiftinsider.com/zracing/",
+      "checkedAt": "2026-12-04"
     }
   ],
   "rounds": [
@@ -490,10 +494,109 @@
     },
     {
       "number": 12,
-      "name": "December",
+      "name": "December: Halo Series",
       "startDate": "2026-12-07",
-      "endDate": "2026-12-31",
-      "races": []
+      "endDate": "2027-01-03",
+      "races": [
+        {
+          "slug": "december-stage-1",
+          "round": 12,
+          "week": 1,
+          "date": "2026-12-07",
+          "endDate": "2026-12-13",
+          "format": "scratch",
+          "assignedBike": { "frameId": 3754284507, "name": "Cannondale R4000 Roller Blade" },
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "what-yumezi-were-lost",
+              "routeName": "WhatYumeziWe'reLost?",
+              "laps": 1,
+              "officialDistanceKm": 17.5,
+              "officialElevationM": 288
+            }
+          ],
+          "note": "Everyone rides the assigned Cannondale R4000 Roller Blade. The uphill start makes a warm-up worthwhile, and the finish is at the top of the Temple KOM. Feather and Steamroller are the available PowerUps for this mixed-surface course.",
+          "powerups": { "allowed": ["feather", "steamroller"] },
+          "sourceUrl": "https://zwiftinsider.com/zracing/",
+          "updatedAt": "2026-12-04"
+        },
+        {
+          "slug": "december-stage-2",
+          "round": 12,
+          "week": 2,
+          "date": "2026-12-14",
+          "endDate": "2026-12-20",
+          "format": "scratch",
+          "assignedBike": { "frameId": 2309775418, "name": "Specialized PROJECT 74" },
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "kaze-kicker",
+              "routeName": "Kaze Kicker",
+              "laps": 1,
+              "officialDistanceKm": 17.3,
+              "officialElevationM": 140
+            }
+          ],
+          "note": "The assigned Specialized PROJECT 74 puts everyone on the same equipment for Kaze Kicker. Stay alert to changes of pace on the rolling course; Draft and Aero are the available PowerUps.",
+          "powerups": { "allowed": ["draft", "aero"] },
+          "sourceUrl": "https://zwiftinsider.com/zracing/",
+          "updatedAt": "2026-12-04"
+        },
+        {
+          "slug": "december-stage-3",
+          "round": 12,
+          "week": 3,
+          "date": "2026-12-21",
+          "endDate": "2026-12-27",
+          "format": "scratch",
+          "assignedBike": { "frameId": 3754284507, "name": "Cannondale R4000 Roller Blade" },
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "crepe-escape",
+              "routeName": "Crêpe Escape",
+              "laps": 1,
+              "officialDistanceKm": 19.5,
+              "officialElevationM": 130,
+              "curatorNote": "Checked against the December ZRacing table and the route guide on 2026-12-04. The published 19.5 km / 130 m includes the Paris start-pen lead-in; the catalog totals are 19.611 km / 124 m (16.426 km / 113 m plus 3.185 km / 11 m). Keep the published figures and show both where they differ."
+            }
+          ],
+          "note": "The Cannondale R4000 Roller Blade is assigned again for this Paris race. The Montmartre KOM is the main climbing effort before the return to the Champs-Elysees finish. Feather and Anvil are the available PowerUps.",
+          "powerups": { "allowed": ["feather", "anvil"] },
+          "sourceUrl": "https://zwiftinsider.com/zracing/",
+          "updatedAt": "2026-12-04"
+        },
+        {
+          "slug": "december-stage-4",
+          "round": 12,
+          "week": 4,
+          "date": "2026-12-28",
+          "endDate": "2027-01-03",
+          "format": "scratch",
+          "assignedBike": { "frameId": 2309775418, "name": "Specialized PROJECT 74" },
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "molten-momentum",
+              "routeName": "Molten Momentum",
+              "laps": 1,
+              "officialDistanceKm": 20.8,
+              "officialElevationM": 244,
+              "curatorNote": "Checked against the December ZRacing table and https://zwiftinsider.com/route/molten-momentum/ on 2026-12-04. The series publishes 20.8 km / 244 m; the catalog gives 20.679 km / 209 m plus a 2.089 km / 4 m lead-in (22.768 km / 213 m total). The route guide also describes a 2.1 km event lead-in. The race-specific start geometry is not verified, so retain the catalog geometry and disclose both figures rather than guessing a lead-in correction."
+            }
+          ],
+          "note": "The final stage runs into January with everyone on the assigned Specialized PROJECT 74. The Volcano KOM and Jarvis KOM Reverse provide the climbing efforts before the return to the Caldera finish. Feather and Aero are the available PowerUps; the published race profile differs from our catalog totals, shown above.",
+          "powerups": { "allowed": ["feather", "aero"] },
+          "sourceUrl": "https://zwiftinsider.com/zracing/",
+          "updatedAt": "2026-12-04"
+        }
+      ]
     }
   ]
 }

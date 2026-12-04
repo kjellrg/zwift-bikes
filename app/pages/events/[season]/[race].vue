@@ -93,10 +93,13 @@ await Promise.all([courseReady, rankingPage.ready])
 // changes the course and the lap count, and it is an index, so the first
 // group is the value a clean link omits. Laps are deliberately NOT carried -
 // they come with the group, from the organiser, and are never the rider's to
-// pick here.
+// pick here. A race with an Assigned bike carries no `bike` or `category`
+// either: they could not change its ranking.
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
-  { key: 'group', value: categoryGroupIndex, min: 0, max: () => categoryGroupOptions.length - 1 }
+  { key: 'group', value: categoryGroupIndex, min: 0, max: () => categoryGroupOptions.length - 1 },
+  undefined,
+  Boolean(race.assignedBike)
 )
 
 // Runtime site flags: with the events section hidden, this page swaps its
@@ -221,6 +224,9 @@ if (shareCard) {
         {{ statement.coverageNote }}
       </li>
       <li>{{ statement.rules.alert }}</li>
+      <li v-if="statement.assignedBikeLine">
+        {{ statement.assignedBikeLine }}
+      </li>
       <!-- A rule, not a nudge: the ranking is computed solo whatever the
            rider's saved draft mode says, so this states what happened. -->
       <li v-if="statement.rules.soloNote">
@@ -300,6 +306,7 @@ if (shareCard) {
             :has-long-climb="card.hasLongClimb"
             :draft-locked="card.draftLocked"
             :tt-barred="card.ttBarred"
+            :assigned-bike="card.assignedBike"
             :fixed-laps="statement.fixedLaps"
             :applied-laps="card.appliedLaps"
           />

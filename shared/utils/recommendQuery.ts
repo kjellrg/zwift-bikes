@@ -49,6 +49,15 @@ export interface RideCourse {
 }
 
 /**
+ * The one frame an organiser puts every rider on (see **Assigned bike** in
+ * `CONTEXT.md`), by the catalog's own id and name.
+ */
+export interface AssignedBike {
+  frameId: number
+  name: string
+}
+
+/**
  * What is being ranked, plus everything the page knows about it that the
  * rider's stored profile does not. One Ride is what a page hands to
  * `useRecommendRequest` - see the term in `CONTEXT.md`.
@@ -61,6 +70,12 @@ export interface RideCourse {
  */
 export interface Ride {
   course: RideCourse
+  /**
+   * The frame the organiser assigns, when it does. The only frame ranked:
+   * it lifts the rider's equipment filters for this ride without touching
+   * the stored ones - see `liftFiltersForAssignedBike`.
+   */
+  assignedBike?: AssignedBike
   /**
    * Laps of the route. Absent for a segment, whose endpoint has no lap
    * parameter: a segment is ridden exactly once, and with no fatigue model
@@ -128,6 +143,8 @@ export interface RiderInputs {
 
 /** The query both recommend endpoints are called with, as `$fetch` takes it. */
 export interface RecommendQuery {
+  /** The Ride's assigned frame, the only one ranked; absent on every other ride. */
+  frameId?: number
   search?: string
   category?: BikeCategory
   limit: number
@@ -228,7 +245,8 @@ export interface AppliedRiderInputs {
  * applied when its response lands. No Ride dictates nothing: the stored
  * rider, as they are.
  */
-export function riderInputsForRide(inputs: RiderInputs, ride: Ride | undefined): AppliedRiderInputs {
+export function riderInputsForRide(storedInputs: RiderInputs, ride: Ride | undefined): AppliedRiderInputs {
+  const inputs = liftFiltersForAssignedBike(storedInputs, ride)
   return {
     weightKg: inputs.weightKg,
     heightCm: inputs.heightCm,
@@ -238,6 +256,30 @@ export function riderInputsForRide(inputs: RiderInputs, ride: Ride | undefined):
     tttClimbWkg: inputs.tttClimbWkg,
     category: rideCategory(inputs.bikeCategory, ride) ?? 'all'
   }
+}
+
+/**
+ * The rider's inputs with every equipment filter an Assigned bike overrides
+ * lifted: category, search, garage-only, verified-only and Halo visibility
+ * would only ever hide the one frame the organiser put everyone on. A new
+ * object, so the stored preferences stay exactly as they were for every other
+ * page. The rest - profile, draft, garage stages - still applies, which is
+ * what times the assigned frame at the rider's own upgrade stage for it.
+ * Without an assigned bike, the inputs as they are.
+ */
+export function liftFiltersForAssignedBike(inputs: RiderInputs, ride: Ride | undefined): RiderInputs {
+  return ride?.assignedBike
+    ? { ...inputs, bikeCategory: 'all', search: '', myBikesOnly: false, verifiedOnly: false, includeHaloBikes: true }
+    : inputs
+}
+
+/**
+ * The one line that says how an Assigned bike narrowed a ranking, where the
+ * equipment filters would otherwise be named - beside the page's Ranking and
+ * among its markdown twin's assumptions alike.
+ */
+export function assignedBikeRankingLine(bike: AssignedBike): string {
+  return `Only the assigned ${bike.name} is ranked.`
 }
 
 /**
@@ -259,9 +301,11 @@ export function riderInputsForRide(inputs: RiderInputs, ride: Ride | undefined):
  * `race` draft mode sends nothing but the mode itself - one field-calibrated
  * constant, no parameters - so its cache key stays as clean as solo's.
  */
-export function buildRecommendQuery(inputs: RiderInputs, ride: Ride | undefined): RecommendQuery {
+export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | undefined): RecommendQuery {
+  const inputs = liftFiltersForAssignedBike(storedInputs, ride)
   const draftMode = rideDraftMode(inputs.draftMode, ride)
   return {
+    frameId: ride?.assignedBike?.frameId,
     search: inputs.search || undefined,
     category: rideCategory(inputs.bikeCategory, ride),
     // One page, exactly as deep as the endpoint will serve - see `RECOMMEND_MAX_LIMIT`.

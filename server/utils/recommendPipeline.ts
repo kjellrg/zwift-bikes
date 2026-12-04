@@ -117,7 +117,7 @@ export async function runRecommendPipeline(
 
   const { options } = request
   const {
-    search: listSearch, category, verifiedOnly, includeHalo,
+    frameId, search: listSearch, category, verifiedOnly, includeHalo,
     maxWheelsetsPerFrame, wheelsForFrame, unownedUpgradeStage, physics: physicsMode
   } = options
   const { offset, limit } = options.page
@@ -162,10 +162,12 @@ export async function runRecommendPipeline(
     && PURCHASABLE_HALO_FRAMES.has(frame.name) && !ownedFrameNames.has(frame.name)
 
   // Built WITHOUT the category and Halo filters, which are applied separately
-  // below. Every other filter - ownership, verified, the Colourway collapse -
-  // belongs to both the ranked results and the `fastestOverall` comparison at
-  // the end, so the two can only ever differ by those two display filters.
+  // below. Every other filter - the Assigned bike, ownership, verified, the
+  // Colourway collapse - belongs to both the ranked results and the
+  // `fastestOverall` comparison at the end, so the two can only ever differ
+  // by those two display filters.
   let allFrames = getFrames().filter((frame) => {
+    if (frameId !== undefined && frame.id !== frameId) return false
     if (filterFramesByOwnership && !(frame.id.toString() in ownedStages)) return false
     return true
   }).map((frame) => {

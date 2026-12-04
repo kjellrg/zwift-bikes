@@ -448,6 +448,16 @@ describe('a twin says everything its page\'s Ride statement says', () => {
   })
 
   describe('on a race page', () => {
+    it.each([
+      ['december-stage-1', 'Cannondale R4000 Roller Blade'],
+      ['december-stage-2', 'Specialized PROJECT 74']
+    ])('ranks only the assigned bike for %s and states the same restriction', async (slug, name) => {
+      const { markdown } = await markdownDocumentFor(`/events/zracing-2026/${slug}`)!(CONTEXT)
+      expect(markdown).toContain(`Assigned bike: ${name}. Equipment is fixed by Zwift for this race.`)
+      expect(markdown.match(/^\| \d+ \|/gm)).toHaveLength(1)
+      expect(markdown).not.toContain('unowned Halo frames excluded')
+    })
+
     const season = getSeasonBySlug('zrl-2026-27')!
 
     function raceStrings(statement: ReturnType<typeof raceStatement>): (string | undefined)[] {
@@ -455,6 +465,7 @@ describe('a twin says everything its page\'s Ride statement says', () => {
         ...pageStrings(statement),
         statement.coverageNote,
         statement.rules.alert,
+        statement.assignedBikeLine,
         statement.rules.soloNote,
         statement.officialFiguresNote,
         statement.powerupsLine,
@@ -557,12 +568,10 @@ describe('the twin of a race that has been run', () => {
     expect(run.markdown).toContain(`> Next ZRacing race: [Stage 5, 2–8 Nov](${ORIGIN}/events/zracing-2026/october-stage-5)`)
   })
 
-  it('points to the next round with nothing announced once no race is left but its season is not over', async () => {
-    // Watopia Islands' last stage closes on Sun 6 Dec;
-    // Zwift has themed nothing after it, so December is a round with no races.
+  it('points to the announced Halo Series after Watopia Islands', async () => {
     const run = await markdownDocumentFor('/events/zracing-2026/september-stage-4')!({ ...PAUSED, today: '2026-12-08' })
     expect(run.noindex).toBe(true)
-    expect(run.markdown).toContain(`> Next ZRacing round: [December, not announced yet](${ORIGIN}/events/zracing-2026#round-12)`)
+    expect(run.markdown).toContain(`> Next ZRacing race: [Stage 1, 7–13 Dec](${ORIGIN}/events/zracing-2026/december-stage-1)`)
   })
 
   it('points to the events hub once its season has nothing left to run', async () => {

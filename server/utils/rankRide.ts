@@ -87,6 +87,8 @@ export interface RankingGarage {
 
 /** Every choice a caller may make about how the Ride is ranked. */
 export interface RankingOptions {
+  /** The Ride's Assigned bike, the only frame ranked; every frame when absent. */
+  frameId?: number
   /** One bike category, or every category when absent. */
   category?: BikeCategory
   /** Verified (bot-tested) equipment only. */
@@ -202,6 +204,7 @@ export function rankingRequestFromQuery(query: RecommendBaseQuery): RankingReque
       ? { weightKg, heightCm, powerW }
       : undefined,
     options: {
+      frameId: query.frameId,
       category: query.category,
       verifiedOnly: query.verifiedOnly,
       includeHalo: query.includeHalo,

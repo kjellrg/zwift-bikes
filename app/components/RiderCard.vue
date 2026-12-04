@@ -3,7 +3,7 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
-import type { AppliedRiderInputs } from '../utils/recommendRequest'
+import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
 
 /**
  * The Rider card (see `CONTEXT.md`): the Applied rider beside the
@@ -45,6 +45,8 @@ const props = withDefaults(defineProps<{
   draftLocked?: string
   /** Why TT frames are barred on this ride, when they are; the category lever then offers everything else. */
   ttBarred?: string
+  /** The frame the organiser assigns, when it does; it then replaces the category lever outright. */
+  assignedBike?: AssignedBike
   /** The lap counts the rider may pick, on a route; `v-model:laps` holds the pick. */
   lapOptions?: { label: string, value: number }[]
   /** The lap count the Ride fixes and why - a race group's laps, a segment timed once. */
@@ -136,7 +138,7 @@ const appliedLine = computed(() => {
     wkg: `${(rider.powerW / rider.weightKg).toFixed(2)} W/kg${props.sprintPower ? ', sprint' : ''}`,
     draft: DRAFT_MODE_LABELS[rider.draftMode],
     laps: props.appliedLaps === undefined ? 'once' : `${props.appliedLaps} lap${props.appliedLaps === 1 ? '' : 's'}`,
-    category: rider.category === 'all' ? 'All categories' : BIKE_CATEGORY_LABELS[rider.category]
+    category: props.assignedBike?.name ?? (rider.category === 'all' ? 'All categories' : BIKE_CATEGORY_LABELS[rider.category])
   }
 })
 
@@ -335,7 +337,24 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           class="mt-2"
         />
       </div>
-      <div class="max-sm:col-span-2">
+      <div
+        v-if="assignedBike"
+        class="max-sm:col-span-2"
+      >
+        <p class="text-xs text-muted">
+          Frames
+        </p>
+        <p class="mt-1 text-sm font-medium text-highlighted">
+          {{ assignedBike.name }}
+        </p>
+        <p class="mt-1 text-xs text-muted">
+          Assigned by the organiser
+        </p>
+      </div>
+      <div
+        v-else
+        class="max-sm:col-span-2"
+      >
         <div class="flex items-center gap-1.5">
           <label
             :for="ids.category"

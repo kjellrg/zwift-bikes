@@ -6,6 +6,7 @@ import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 import {
   buildRecommendQuery,
   cachedRecommendToServe,
+  liftFiltersForAssignedBike,
   recommendChangeKind,
   recommendEndpoint,
   riderInputsForRide,
@@ -356,7 +357,11 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     const provenance = acceptedRanking.value?.provenance ?? initialRequest
     return riderInputsForRide(provenance.rider, provenance.ride)
   })
-  const appliedRestrictions = computed(() => (acceptedRanking.value?.provenance ?? initialRequest).rider)
+  /** The equipment filters the Applied Ranking was drawn under - the stored ones, lifted where the Ride assigns a bike. */
+  const appliedRestrictions = computed(() => {
+    const provenance = acceptedRanking.value?.provenance ?? initialRequest
+    return liftFiltersForAssignedBike(provenance.rider, provenance.ride)
+  })
   const appliedRequestKey = computed(() => acceptedRanking.value?.forQuery ?? serializeRecommendQuery(initialRequest.query))
   const combos = computed(() => recommendData.value?.combos ?? [])
   /**

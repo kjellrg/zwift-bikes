@@ -52,6 +52,26 @@ describe('DEFAULT_RIDER_INPUTS', () => {
 })
 
 describe('buildRecommendQuery', () => {
+  it('locks an assigned bike despite conflicting preferences without changing the saved inputs', () => {
+    const inputs: RiderInputs = {
+      ...DEFAULT_INPUTS, bikeCategory: 'gravel', includeHaloBikes: false,
+      myBikesOnly: true, owned: { 12: 3 }, search: 'Tarmac'
+    }
+    const before = structuredClone(inputs)
+    const query = buildRecommendQuery(inputs, {
+      ...ROUTE_RIDE,
+      assignedBike: { frameId: 3754284507, name: 'Cannondale R4000 Roller Blade' }
+    })
+    expect(query).toMatchObject({
+      frameId: 3754284507, category: undefined, search: undefined,
+      verifiedOnly: 'false', includeHalo: 'true', ownedOnly: undefined
+    })
+    expect(inputs).toEqual(before)
+    expect(buildRecommendQuery(inputs, ROUTE_RIDE)).toMatchObject({
+      frameId: undefined, category: 'gravel', search: 'Tarmac', verifiedOnly: 'true', includeHalo: 'false', ownedOnly: 'true'
+    })
+  })
+
   it('serialises the default profile and preferences to the prerendered query', () => {
     expect(buildRecommendQuery(DEFAULT_INPUTS, ROUTE_RIDE)).toEqual({
       search: undefined,

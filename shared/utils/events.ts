@@ -195,6 +195,17 @@ export const eventRaceSchema = z.strictObject({
    */
   format: raceFormatSchema.optional(),
   /**
+   * The one frame the organiser puts every rider on, by the catalog's exact
+   * id and name (the validator checks both, and that a TT frame is not
+   * assigned to a format that bars TT bikes). The race page and its markdown
+   * twin then rank only this frame - see **Assigned bike** in `CONTEXT.md`.
+   * Absent for an ordinary race, where the rider's own equipment is ranked.
+   */
+  assignedBike: z.strictObject({
+    frameId: z.number().int().positive(),
+    name: z.string().min(1)
+  }).optional(),
+  /**
    * One entry per category group. Empty while the round is unannounced.
    * The first entry is the race's primary group (A/B by convention), and is
    * what the page title, canonical route link and structured data are built

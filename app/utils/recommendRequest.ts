@@ -21,15 +21,17 @@ import type { AppliedRiderInputs, RecommendQuery, Ride, RideCourse, RiderInputs 
  * `#shared/utils/recommendQuery` directly.
  */
 export {
+  assignedBikeRankingLine,
   buildRecommendQuery,
   DEFAULT_RIDER_INPUTS,
+  liftFiltersForAssignedBike,
   rideCategory,
   rideDraftMode,
   ridePowerW,
   riderInputsForRide,
   rideRulesForFormat
 } from '#shared/utils/recommendQuery'
-export type { AppliedRiderInputs, RecommendQuery, Ride, RideCourse, RiderInputs } from '#shared/utils/recommendQuery'
+export type { AppliedRiderInputs, AssignedBike, RecommendQuery, Ride, RideCourse, RiderInputs } from '#shared/utils/recommendQuery'
 
 /**
  * The wheelsets a frame could be ridden with on this Ride, fastest first -

@@ -27,6 +27,14 @@ const statementFor = (raceData: RaceWithFormat, groupIndex = 0, course?: RouteWi
   })
 
 describe('raceStatement', () => {
+  it('states an assigned bike independently of the ranking', () => {
+    const assignedBike = { frameId: 3754284507, name: 'Cannondale R4000 Roller Blade' }
+    expect(statementFor({ ...week3, assignedBike }, 0, null).assignedBikeLine)
+      .toBe('Assigned bike: Cannondale R4000 Roller Blade. Equipment is fixed by WTRL for this race. '
+        + 'Zwift doesn\'t publish the upgrade stage an assigned bike is ridden at, so it is timed at your garage\'s stage for it, or your default for bikes you don\'t own.')
+    expect(statementFor(week3).assignedBikeLine).toBeUndefined()
+  })
+
   it('names the race under its round, and every course its groups ride', () => {
     const statement = statementFor(week3)
     expect(statement.question).toBe('What bike should I ride for Zwift Racing League 2026/27 – Fresh & Fast Round 1 Week 3?')
@@ -122,6 +130,11 @@ describe('raceStatement', () => {
 })
 
 describe('raceRide', () => {
+  it('carries the organiser\'s assigned bike as a Ride rule', () => {
+    const assignedBike = { frameId: 123, name: 'Assigned Halo bike' }
+    expect(raceRide({ ...week3, assignedBike }, 0)?.assignedBike).toEqual(assignedBike)
+  })
+
   it('rides the group\'s course and laps under the format\'s rules, and is nothing without a catalog route', () => {
     expect(raceRide(race('round-1-week-2'), 1)).toEqual({
       course: { kind: 'route', slug: 'innsbruckring' }, laps: 3, raceFormat: 'scratch', ttFramesAllowed: false, draftingAllowed: true

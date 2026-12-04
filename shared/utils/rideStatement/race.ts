@@ -75,6 +75,13 @@ export interface ScoringRow {
 export interface RaceStatement extends RideStatementBase {
   kind: 'race'
   rules: RaceFormatRules
+  /**
+   * The organiser's Assigned bike as a rule, with the one assumption ranking
+   * it takes: Zwift does not publish which upgrade stage a forced frame is
+   * ridden at, so the rider's own stage for it stands in. Absent when the
+   * race assigns none.
+   */
+  assignedBikeLine: string | undefined
   /** The selected Category group, by its organiser's name for it ("A/B"). */
   groupLabel: string
   /** The selected group's course, whether or not the catalog has it. */
@@ -130,7 +137,12 @@ export interface RaceStatement extends RideStatementBase {
 export function raceRide(race: RaceWithFormat, groupIndex: number): Ride | undefined {
   const group = categoryGroup(race, groupIndex)
   if (!group?.routeSlug) return undefined
-  return { course: { kind: 'route', slug: group.routeSlug }, laps: group.laps, ...rideRulesForFormat(race.format) }
+  return {
+    course: { kind: 'route', slug: group.routeSlug },
+    laps: group.laps,
+    ...rideRulesForFormat(race.format),
+    ...(race.assignedBike ? { assignedBike: race.assignedBike } : {})
+  }
 }
 
 /**
@@ -297,6 +309,9 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     facts,
     surface: surfaceSplit(course?.surface.composition),
     rules,
+    assignedBikeLine: race.assignedBike
+      ? `Assigned bike: ${race.assignedBike.name}. Equipment is fixed by ${season.organizer} for this race. Zwift doesn't publish the upgrade stage an assigned bike is ridden at, so it is timed at your garage's stage for it, or your default for bikes you don't own.`
+      : undefined,
     groupLabel,
     routeName,
     routeNamesLabel,
