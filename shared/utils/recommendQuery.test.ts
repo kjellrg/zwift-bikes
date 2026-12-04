@@ -64,11 +64,11 @@ describe('buildRecommendQuery', () => {
     })
     expect(query).toMatchObject({
       frameId: 3754284507, category: undefined, search: undefined,
-      includeHalo: 'true', ownedOnly: undefined
+      verifiedOnly: 'false', includeHalo: 'true', ownedOnly: undefined
     })
     expect(inputs).toEqual(before)
     expect(buildRecommendQuery(inputs, ROUTE_RIDE)).toMatchObject({
-      frameId: undefined, category: 'gravel', search: 'Tarmac', includeHalo: 'false', ownedOnly: 'true'
+      frameId: undefined, category: 'gravel', search: 'Tarmac', verifiedOnly: 'true', includeHalo: 'false', ownedOnly: 'true'
     })
   })
 

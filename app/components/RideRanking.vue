@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ComboScore } from '../../shared/types/catalog'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
-import type { AppliedRanking } from '../utils/recommendRequest'
+import { assignedBikeRankingLine, type AppliedRanking } from '../utils/recommendRequest'
 import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisTicks } from '../utils/gapAxis'
 
 /**
@@ -35,7 +35,6 @@ const props = defineProps<{
   expansionFailed: boolean
   /** Passed to the chips - see `RideEquipmentFilters`. */
   hideTtCategory?: boolean
-  assignedBike?: string
 }>()
 
 defineEmits<{ showMore: [] }>()
@@ -43,7 +42,11 @@ defineEmits<{ showMore: [] }>()
 const search = defineModel<string>('search', { default: '' })
 const selected = defineModel<string[]>('selected', { default: () => [] })
 
-const { allColumns, setAllColumns, verifiedOnly, myBikesOnly, setBikeCategory, setVerifiedOnly, setMyBikesOnly } = usePreferences()
+const { allColumns, setAllColumns, setBikeCategory, setVerifiedOnly, setMyBikesOnly } = usePreferences()
+
+// An Assigned bike is the whole pool: there is nothing to search or filter,
+// so the Ranking says what narrowed it where the search and chips would be.
+const assignedBike = computed(() => props.ranking.ride?.assignedBike)
 
 const compareFull = computed(() => selected.value.length >= COMPARISON_LIMIT)
 function toggleCompare(combo: ComboScore) {
@@ -80,17 +83,19 @@ function clearSearch() {
 
 /**
  * The one widening action an empty Ranking offers: the narrowest thing the
- * rider did last, in the order they are most likely to have done it. The
- * category is the one the Ranking was made under, not the stored one: on a
+ * rider did last, in the order they are most likely to have done it. Every
+ * filter is the one the Ranking was made under, not the stored one: on a
  * ride that bars TT frames a stored `tt` already ranks as all categories,
- * so offering to widen it would change nothing and overwrite the rider's
- * `tt` for every other page.
+ * and an Assigned bike lifts every filter, so offering to widen either
+ * would change nothing and overwrite the rider's preference for every other
+ * page.
  */
 const widening = computed<{ label: string, run: () => void } | undefined>(() => {
+  const { restrictions } = props.ranking
   if (props.appliedSearch) return { label: 'Clear the search', run: clearSearch }
   if (props.ranking.rider.category !== 'all') return { label: 'Show all categories', run: () => setBikeCategory('all') }
-  if (verifiedOnly.value) return { label: 'Include estimated data', run: () => setVerifiedOnly(false) }
-  if (myBikesOnly.value) return { label: 'Rank beyond my garage', run: () => setMyBikesOnly(false) }
+  if (restrictions.verifiedOnly) return { label: 'Include estimated data', run: () => setVerifiedOnly(false) }
+  if (restrictions.myBikesOnly) return { label: 'Rank beyond my garage', run: () => setMyBikesOnly(false) }
   return undefined
 })
 
@@ -153,7 +158,7 @@ const headingId = useId()
         name="i-lucide-lock-keyhole"
         class="size-4 shrink-0"
       />
-      Assigned bike: {{ assignedBike }}
+      {{ assignedBikeRankingLine(assignedBike) }}
     </p>
 
     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">

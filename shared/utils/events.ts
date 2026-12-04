@@ -194,6 +194,13 @@ export const eventRaceSchema = z.strictObject({
    * given a page any more than one without a route can.
    */
   format: raceFormatSchema.optional(),
+  /**
+   * The one frame the organiser puts every rider on, by the catalog's exact
+   * id and name (the validator checks both, and that a TT frame is not
+   * assigned to a format that bars TT bikes). The race page and its markdown
+   * twin then rank only this frame - see **Assigned bike** in `CONTEXT.md`.
+   * Absent for an ordinary race, where the rider's own equipment is ranked.
+   */
   assignedBike: z.strictObject({
     frameId: z.number().int().positive(),
     name: z.string().min(1)

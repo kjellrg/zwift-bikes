@@ -30,7 +30,8 @@ describe('raceStatement', () => {
   it('states an assigned bike independently of the ranking', () => {
     const assignedBike = { frameId: 3754284507, name: 'Cannondale R4000 Roller Blade' }
     expect(statementFor({ ...week3, assignedBike }, 0, null).assignedBikeLine)
-      .toBe('Assigned bike: Cannondale R4000 Roller Blade. Equipment is fixed by WTRL for this race.')
+      .toBe('Assigned bike: Cannondale R4000 Roller Blade. Equipment is fixed by WTRL for this race. '
+        + 'Zwift doesn\'t publish the upgrade stage an assigned bike is ridden at, so it is timed at your garage\'s stage for it, or your default for bikes you don\'t own.')
     expect(statementFor(week3).assignedBikeLine).toBeUndefined()
   })
 

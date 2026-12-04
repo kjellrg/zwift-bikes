@@ -163,7 +163,7 @@ describe('the route document', () => {
   })
 
   it('still serves the route when the ranking fails, and logs why', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => { })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(simulateRoute).mockImplementation(() => {
       throw new Error('simulator refused')
     })
@@ -186,7 +186,7 @@ describe('the route document', () => {
     vi.mocked(simulateRoute).mockImplementation(() => {
       throw new RouteSimulationStallError({ weightKg: 75, heightCm: 175, powerW: 225 }, 0.25, 1234, 5000)
     })
-    const log = vi.spyOn(console, 'error').mockImplementation(() => { })
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const markdown = (await markdownDocumentFor(ROUTE_PAGE)!(CONTEXT)).markdown
     expect(markdown).toContain('The ranking could not be computed')
     expect(markdown).toContain('## The route')

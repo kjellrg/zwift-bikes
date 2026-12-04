@@ -168,8 +168,9 @@ it('describes the effective restrictions of an assigned bike without changing sa
   test.pending[1]!.resolve(page(90, 'Assigned bike physics'))
   await settle()
   expect(test.request.appliedRestrictions.value).toMatchObject({
-    search: '', myBikesOnly: false, includeHaloBikes: true, bikeCategory: 'all'
+    search: '', myBikesOnly: false, verifiedOnly: false, includeHaloBikes: true, bikeCategory: 'all'
   })
+  expect(test.verifiedOnly.value).toBe(true)
   expect(test.includeHaloBikes.value).toBe(false)
   expect(test.bikeCategory.value).toBe('standard')
 })

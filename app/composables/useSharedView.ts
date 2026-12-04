@@ -95,11 +95,16 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  * stored.
  * Called after `useRecommendRequest`, so its `onMounted` runs after the
  * request's own `load()` calls.
+ *
+ * `filtersLocked` is a page whose Ride has an Assigned bike: a link's `bike`
+ * and `category` could change nothing there, so they are neither applied
+ * nor kept in the URL, and the page never writes them.
  */
 export function useSharedView<Value extends string = string>(
   request: Pick<ReturnType<typeof useRecommendRequest>, 'bikeSearch' | 'bikeSearchDebounced'>,
   selection?: SharedViewSelection<Value>,
-  leadIn?: SharedViewLeadIn
+  leadIn?: SharedViewLeadIn,
+  filtersLocked = false
 ) {
   const { param, replaceQuery } = useUrlState(useRoute(), useRouter())
   const { bikeCategory, categoryFromLink } = usePreferences()
@@ -116,7 +121,7 @@ export function useSharedView<Value extends string = string>(
       else selection.value.value = view.selection as number
     }
     if (view.includeLeadIn !== undefined && leadIn) leadIn.value.value = view.includeLeadIn
-    if (view.bike !== undefined) {
+    if (view.bike !== undefined && !filtersLocked) {
       // Both refs, not just the box: the debounce exists to hold keystrokes
       // back, and a link's term is already settled. Seeding only `bikeSearch`
       // fetched the category and draft mode at once and the search 300 ms
@@ -125,7 +130,7 @@ export function useSharedView<Value extends string = string>(
       request.bikeSearch.value = view.bike
       request.bikeSearchDebounced.value = view.bike
     }
-    if (view.category !== undefined) bikeCategory.value = view.category
+    if (view.category !== undefined && !filtersLocked) bikeCategory.value = view.category
     if (view.draft !== undefined) draftMode.value = view.draft
 
     // A link's value follows the rider to the next ranking page (see
@@ -140,7 +145,12 @@ export function useSharedView<Value extends string = string>(
     // dropped by the next write, which cannot tell it from "nothing to
     // carry" - a link nobody can produce through the controls.)
     const carry: Record<string, string | undefined> = {}
-    if (categoryFromLink.value && param('category') === undefined) carry.category = bikeCategory.value
+    if (filtersLocked) {
+      if (param('bike') !== undefined) carry.bike = undefined
+      if (param('category') !== undefined) carry.category = undefined
+    } else if (categoryFromLink.value && param('category') === undefined) {
+      carry.category = bikeCategory.value
+    }
     if (draftModeFromLink.value && param('draft') === undefined) carry.draft = draftMode.value
     // A `leadin` the page ignored - on a route with no lead-in, or any word
     // but `off` - comes out, so the URL says only what the page shows.
@@ -151,13 +161,18 @@ export function useSharedView<Value extends string = string>(
   watch(
     [() => selection?.value.value, () => leadIn?.value.value, request.bikeSearchDebounced, bikeCategory, draftMode],
     ([, , bike, category, draft]) => {
-      replaceQuery(sharedViewQueryPatch({
+      const patch = sharedViewQueryPatch({
         selection: selection && selectionState(selection),
         includeLeadIn: leadIn?.value.value,
         bike,
         category,
         draft
-      }))
+      })
+      if (filtersLocked) {
+        patch.bike = undefined
+        patch.category = undefined
+      }
+      replaceQuery(patch)
     }
   )
 }

@@ -28,6 +28,9 @@
 //     with different tags, or two series with the same one - the events hub
 //     tags every race row with it, so a tag has to say which series a row
 //     belongs to
+//   - an `assignedBike` whose frameId or name doesn't match one catalog
+//     frame, or that assigns a TT frame to a format that bars TT bikes - the
+//     race page would rank nothing
 //
 // Warnings (exit 0):
 //   - a race slug that deviates from its series' naming convention
@@ -63,7 +66,7 @@ try {
   console.error(`[events] error: ${error.message}`)
   process.exit(1)
 }
-const { getAllSeasons, isRacePublishable, raceEndDate } = events
+const { getAllSeasons, isRacePublishable, raceEndDate, ttBikesAllowed } = events
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
 const framesById = new Map(loadSharedModule('shared/utils/catalog.ts').getFrames().map(frame => [frame.id, frame]))
 const { getAllSegmentSummaries } = loadSharedModule('shared/utils/routeSegments.ts')
@@ -133,6 +136,8 @@ for (const season of getAllSeasons()) {
         const frame = framesById.get(race.assignedBike.frameId)
         if (!frame || frame.name !== race.assignedBike.name) {
           errors.push(`${where}: assignedBike must match a catalog frame's id and name`)
+        } else if (frame.category === 'tt' && !ttBikesAllowed(race.format)) {
+          errors.push(`${where}: assignedBike is a TT frame, but the race's format bars TT bikes`)
         }
       }
 

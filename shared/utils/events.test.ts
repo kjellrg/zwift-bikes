@@ -35,8 +35,7 @@ import {
   roundsLeftToRun,
   seasonHasBeenRun,
   sortSeasonsNewestFirst,
-  ttBikesAllowed, raceContextLabel
-} from './events'
+  ttBikesAllowed, raceContextLabel } from './events'
 import { MAX_LAPS } from './routeLaps'
 
 /**
