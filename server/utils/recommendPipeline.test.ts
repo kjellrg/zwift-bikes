@@ -109,6 +109,24 @@ function segmentRide(log: SimulateLog, excludeTT = false): RecommendRide {
 }
 
 describe('runRecommendPipeline', () => {
+  it.each(['Cannondale R4000 Roller Blade', 'Specialized PROJECT 74'])('ranks only the assigned %s despite conflicting saved filters', async (name) => {
+    const frame = getFrames().find(entry => entry.name === name)!
+    const assignedRide = {
+      course: { kind: 'route' as const, slug: ROUTE_SLUG },
+      assignedBike: { frameId: frame.id, name: frame.name }
+    }
+    const params = buildRecommendQuery({
+      ...DEFAULT_RIDER_INPUTS, bikeCategory: 'gravel', search: 'Tarmac',
+      myBikesOnly: true, owned: { 12: 3 }, ownedWheels: { 'not-assigned': true }
+    }, assignedRide)
+    const result = await runRecommendPipeline(fakeEvent(), rankingRequestFromQuery(recommendRouteQuerySchema.parse(params)), routeRide([]))
+    expect(result.combos).toHaveLength(1)
+    expect(result.combos[0]!.frame.id).toBe(frame.id)
+    expect(result.combos[0]!.finishTimeSec).toBeGreaterThan(0)
+    expect(result.fastestOverall).toBeUndefined()
+    expect(result.pagination.hasMore).toBe(false)
+  })
+
   it('answers a route ride and a segment ride with the same shape', async () => {
     const params = { category: 'standard', includeHalo: 'false', maxWheelsetsPerFrame: '1' }
     const forRoute = await runRecommendPipeline(fakeEvent(), query(params), routeRide([]))

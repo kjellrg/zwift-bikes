@@ -75,6 +75,7 @@ export interface ScoringRow {
 export interface RaceStatement extends RideStatementBase {
   kind: 'race'
   rules: RaceFormatRules
+  assignedBikeLine: string | undefined
   /** The selected Category group, by its organiser's name for it ("A/B"). */
   groupLabel: string
   /** The selected group's course, whether or not the catalog has it. */
@@ -130,7 +131,12 @@ export interface RaceStatement extends RideStatementBase {
 export function raceRide(race: RaceWithFormat, groupIndex: number): Ride | undefined {
   const group = categoryGroup(race, groupIndex)
   if (!group?.routeSlug) return undefined
-  return { course: { kind: 'route', slug: group.routeSlug }, laps: group.laps, ...rideRulesForFormat(race.format) }
+  return {
+    course: { kind: 'route', slug: group.routeSlug },
+    laps: group.laps,
+    ...rideRulesForFormat(race.format),
+    ...(race.assignedBike ? { assignedBike: race.assignedBike } : {})
+  }
 }
 
 /**
@@ -297,6 +303,7 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     facts,
     surface: surfaceSplit(course?.surface.composition),
     rules,
+    assignedBikeLine: race.assignedBike ? `Assigned bike: ${race.assignedBike.name}. Equipment is fixed by ${season.organizer} for this race.` : undefined,
     groupLabel,
     routeName,
     routeNamesLabel,

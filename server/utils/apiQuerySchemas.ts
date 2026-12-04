@@ -185,6 +185,7 @@ export const routeCardsQuerySchema = z.object({
  * closed over the rider-profile refinement below.
  */
 const recommendBaseShape = {
+  frameId: qNumber.pipe(z.number().int().min(1).optional()),
   search: qSearch,
   category: qEnum(BIKE_CATEGORIES),
   limit: qNumber.pipe(z.number().min(1).max(RECOMMEND_MAX_LIMIT).optional()).transform(value => (value === undefined ? RECOMMEND_MAX_LIMIT : Math.floor(value))),

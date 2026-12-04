@@ -1,5 +1,5 @@
 import type { BikeCategory } from '../types/catalog'
-import type { RaceFormat } from './events'
+import type { EventRace, RaceFormat } from './events'
 import { draftingAllowed, ttBikesAllowed } from './events'
 import type { DraftMode } from './physics/draft'
 import { TTT_DEFAULT_RIDERS } from './physics/draft'
@@ -61,6 +61,7 @@ export interface RideCourse {
  */
 export interface Ride {
   course: RideCourse
+  assignedBike?: EventRace['assignedBike']
   /**
    * Laps of the route. Absent for a segment, whose endpoint has no lap
    * parameter: a segment is ridden exactly once, and with no fatigue model
@@ -128,6 +129,7 @@ export interface RiderInputs {
 
 /** The query both recommend endpoints are called with, as `$fetch` takes it. */
 export interface RecommendQuery {
+  frameId?: number
   search?: string
   category?: BikeCategory
   limit: number
@@ -178,6 +180,7 @@ export function rideRulesForFormat(format: RaceFormat | undefined): Pick<Ride, '
  * `all` would match no frame at all.
  */
 export function rideCategory(stored: BikeCategory | 'all', ride: Ride | undefined): BikeCategory | undefined {
+  if (ride?.assignedBike) return undefined
   if (stored === 'all') return undefined
   if (stored === 'tt' && ride?.ttFramesAllowed === false) return undefined
   return stored
@@ -240,6 +243,12 @@ export function riderInputsForRide(inputs: RiderInputs, ride: Ride | undefined):
   }
 }
 
+export function riderRestrictionsForRide(inputs: RiderInputs, ride: Ride | undefined): RiderInputs {
+  return ride?.assignedBike
+    ? { ...inputs, bikeCategory: 'all', search: '', myBikesOnly: false, includeHaloBikes: true }
+    : inputs
+}
+
 /**
  * The recommend query for a ride and a rider.
  *
@@ -259,9 +268,11 @@ export function riderInputsForRide(inputs: RiderInputs, ride: Ride | undefined):
  * `race` draft mode sends nothing but the mode itself - one field-calibrated
  * constant, no parameters - so its cache key stays as clean as solo's.
  */
-export function buildRecommendQuery(inputs: RiderInputs, ride: Ride | undefined): RecommendQuery {
+export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | undefined): RecommendQuery {
+  const inputs = riderRestrictionsForRide(storedInputs, ride)
   const draftMode = rideDraftMode(inputs.draftMode, ride)
   return {
+    frameId: ride?.assignedBike?.frameId,
     search: inputs.search || undefined,
     category: rideCategory(inputs.bikeCategory, ride),
     // One page, exactly as deep as the endpoint will serve - see `RECOMMEND_MAX_LIMIT`.

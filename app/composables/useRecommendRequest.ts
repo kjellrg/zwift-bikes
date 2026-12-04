@@ -9,6 +9,7 @@ import {
   recommendChangeKind,
   recommendEndpoint,
   riderInputsForRide,
+  riderRestrictionsForRide,
   serializeRecommendQuery,
   type AppliedRanking,
   type AppliedRiderInputs,
@@ -356,7 +357,10 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     const provenance = acceptedRanking.value?.provenance ?? initialRequest
     return riderInputsForRide(provenance.rider, provenance.ride)
   })
-  const appliedRestrictions = computed(() => (acceptedRanking.value?.provenance ?? initialRequest).rider)
+  const appliedRestrictions = computed(() => {
+    const provenance = acceptedRanking.value?.provenance ?? initialRequest
+    return riderRestrictionsForRide(provenance.rider, provenance.ride)
+  })
   const appliedRequestKey = computed(() => acceptedRanking.value?.forQuery ?? serializeRecommendQuery(initialRequest.query))
   const combos = computed(() => recommendData.value?.combos ?? [])
   /**

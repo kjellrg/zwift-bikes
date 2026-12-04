@@ -35,6 +35,7 @@ const props = defineProps<{
   expansionFailed: boolean
   /** Passed to the chips - see `RideEquipmentFilters`. */
   hideTtCategory?: boolean
+  assignedBike?: string
 }>()
 
 defineEmits<{ showMore: [] }>()
@@ -115,6 +116,7 @@ const headingId = useId()
         </p>
       </div>
       <UInput
+        v-if="!assignedBike"
         v-model="search"
         icon="i-lucide-search"
         placeholder="Search all frames and wheels"
@@ -139,9 +141,20 @@ const headingId = useId()
     </div>
 
     <RideEquipmentFilters
+      v-if="!assignedBike"
       :applied-restrictions="ranking.restrictions"
       :hide-tt-category="hideTtCategory"
     />
+    <p
+      v-else
+      class="mt-3 flex items-center gap-2 text-sm text-muted"
+    >
+      <UIcon
+        name="i-lucide-lock-keyhole"
+        class="size-4 shrink-0"
+      />
+      Assigned bike: {{ assignedBike }}
+    </p>
 
     <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
       <button

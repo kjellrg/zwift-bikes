@@ -194,6 +194,10 @@ export const eventRaceSchema = z.strictObject({
    * given a page any more than one without a route can.
    */
   format: raceFormatSchema.optional(),
+  assignedBike: z.strictObject({
+    frameId: z.number().int().positive(),
+    name: z.string().min(1)
+  }).optional(),
   /**
    * One entry per category group. Empty while the round is unannounced.
    * The first entry is the race's primary group (A/B by convention), and is

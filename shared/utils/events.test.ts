@@ -35,7 +35,8 @@ import {
   roundsLeftToRun,
   seasonHasBeenRun,
   sortSeasonsNewestFirst,
-  ttBikesAllowed, raceContextLabel } from './events'
+  ttBikesAllowed, raceContextLabel
+} from './events'
 import { MAX_LAPS } from './routeLaps'
 
 /**
@@ -467,28 +468,29 @@ describe('the curated seasons themselves', () => {
     expect(indexed('2999-12-31')).toEqual([])
   })
 
-  it('keeps ZRacing 2026 open through December, with the months Zwift has yet to theme as empty rounds', () => {
+  it('keeps ZRacing 2026 open through the Halo Series finale on 3 January', () => {
     const season = getSeasonBySlug('zracing-2026')!
-    // One round per remaining month, numbered by the month. October carries
-    // the Tour of Watopia's five stages and November carries Watopia Islands'
-    // four; December stays empty until Zwift publishes its theme, so it is
-    // "Not announced yet".
     const shells = season.rounds.filter(round => round.number >= 10)
     expect(shells.map(round => round.number)).toEqual([10, 11, 12])
-    expect(shells.map(round => round.name)).toEqual(['October: Tour of Watopia', 'November: Watopia Islands', 'December'])
-    expect(shells.at(-1)!.races).toHaveLength(0)
-    expect(shells.at(-1)!.endDate).toBe('2026-12-31')
-
-    // September's last stage ends Sun 4 Oct; the season is not over the day after.
+    expect(shells.map(round => round.name)).toEqual(['October: Tour of Watopia', 'November: Watopia Islands', 'December: Halo Series'])
+    expect(shells.at(-1)!.races).toHaveLength(4)
+    expect(shells.at(-1)!.endDate).toBe('2027-01-03')
     expect(seasonHasBeenRun(season, '2026-10-05')).toBe(false)
-    // Once each month has its stages and December's have been run, it is.
-    const raced = {
-      rounds: season.rounds.map(round => round.races.length
-        ? round
-        : { ...round, races: [testRace({ slug: 'stage-1', round: round.number, date: round.startDate, endDate: round.endDate })] })
-    }
-    expect(seasonHasBeenRun(raced, '2026-12-31')).toBe(false)
-    expect(seasonHasBeenRun(raced, '2027-01-01')).toBe(true)
+    expect(seasonHasBeenRun(season, '2027-01-03')).toBe(false)
+    expect(seasonHasBeenRun(season, '2027-01-04')).toBe(true)
+  })
+
+  it('adds only the four December ZRacing stages with their prescribed bikes and PowerUps', () => {
+    const december = getSeasonBySlug('zracing-2026')!.rounds.find(round => round.number === 12)!
+    expect(december.races.map(race => [
+      race.slug, race.date, race.endDate, race.format, race.categories[0]!.routeSlug,
+      race.categories[0]!.laps, race.assignedBike?.frameId, race.powerups?.allowed
+    ])).toEqual([
+      ['december-stage-1', '2026-12-07', '2026-12-13', 'scratch', 'what-yumezi-were-lost', 1, 3754284507, ['feather', 'steamroller']],
+      ['december-stage-2', '2026-12-14', '2026-12-20', 'scratch', 'kaze-kicker', 1, 2309775418, ['draft', 'aero']],
+      ['december-stage-3', '2026-12-21', '2026-12-27', 'scratch', 'crepe-escape', 1, 3754284507, ['feather', 'anvil']],
+      ['december-stage-4', '2026-12-28', '2027-01-03', 'scratch', 'molten-momentum', 1, 2309775418, ['feather', 'aero']]
+    ])
   })
 
   it('upcoming lookups honor the injected today and sort soonest first', () => {

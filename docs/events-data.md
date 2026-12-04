@@ -62,6 +62,10 @@ The format is not decoration — it is the whole equipment rule, and two helpers
 
 Adding a format means extending `raceFormatSchema` *and* `RACE_FORMAT_LABELS`/`RACE_FORMAT_COLORS` in `app/utils/labels.ts` — both are `Record<RaceFormat, …>`, so the compiler names every spot you missed — plus `FORMATS` in the scaffolder.
 
+## Assigned Bikes
+
+Set race-level `assignedBike` to `{ "frameId": 3754284507, "name": "Cannondale R4000 Roller Blade" }` when the organiser prescribes a bike. Use the catalog's exact ID and name; the events validator checks both. The race page and its markdown twin rank only this frame, overriding conflicting category, search, garage-only and Halo visibility preferences without changing stored settings. Equipment search and filters are hidden on the race page. Fixed-wheel frames keep their built-in wheels through the normal pipeline.
+
 ## Powerups
 
 `powerups` is a race-level field with three meaningful states, and the distinction is rendered, so keep it honest:

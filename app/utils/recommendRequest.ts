@@ -27,6 +27,7 @@ export {
   rideDraftMode,
   ridePowerW,
   riderInputsForRide,
+  riderRestrictionsForRide,
   rideRulesForFormat
 } from '#shared/utils/recommendQuery'
 export type { AppliedRiderInputs, RecommendQuery, Ride, RideCourse, RiderInputs } from '#shared/utils/recommendQuery'

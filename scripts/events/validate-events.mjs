@@ -65,6 +65,7 @@ try {
 }
 const { getAllSeasons, isRacePublishable, raceEndDate } = events
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
+const framesById = new Map(loadSharedModule('shared/utils/catalog.ts').getFrames().map(frame => [frame.id, frame]))
 const { getAllSegmentSummaries } = loadSharedModule('shared/utils/routeSegments.ts')
 const { computeRouteTotals } = loadSharedModule('shared/utils/routeLaps.ts')
 const { officialFiguresDiffer } = loadSharedModule('shared/utils/rideStatement/race.ts')
@@ -127,6 +128,13 @@ for (const season of getAllSeasons()) {
     for (const race of round.races) {
       raceCount++
       const where = `${season.slug}/${race.slug}`
+
+      if (race.assignedBike) {
+        const frame = framesById.get(race.assignedBike.frameId)
+        if (!frame || frame.name !== race.assignedBike.name) {
+          errors.push(`${where}: assignedBike must match a catalog frame's id and name`)
+        }
+      }
 
       if (seenSlugs.has(race.slug)) errors.push(`${where}: duplicate race slug within the season`)
       seenSlugs.add(race.slug)

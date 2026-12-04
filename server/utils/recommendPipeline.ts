@@ -117,7 +117,7 @@ export async function runRecommendPipeline(
 
   const { options } = request
   const {
-    search: listSearch, category, verifiedOnly, includeHalo,
+    frameId, search: listSearch, category, verifiedOnly, includeHalo,
     maxWheelsetsPerFrame, wheelsForFrame, unownedUpgradeStage, physics: physicsMode
   } = options
   const { offset, limit } = options.page
@@ -166,6 +166,7 @@ export async function runRecommendPipeline(
   // belongs to both the ranked results and the `fastestOverall` comparison at
   // the end, so the two can only ever differ by those two display filters.
   let allFrames = getFrames().filter((frame) => {
+    if (frameId !== undefined && frame.id !== frameId) return false
     if (filterFramesByOwnership && !(frame.id.toString() in ownedStages)) return false
     return true
   }).map((frame) => {

@@ -78,6 +78,39 @@ test.describe('race recommendation', () => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
   })
 
+  for (const [stage, name, frameId] of [
+    [1, 'Cannondale R4000 Roller Blade', 3754284507],
+    [2, 'Specialized PROJECT 74', 2309775418]
+  ] as const) {
+    test(`locks December stage ${stage} to its assigned Halo bike`, async ({ page }) => {
+      await page.addInitScript(() => {
+        localStorage.setItem('zwift-bikes:preferences', JSON.stringify({ bikeCategory: 'gravel', includeHaloBikes: false, myBikesOnly: true }))
+        localStorage.setItem('zwift-bikes:rider-profile', JSON.stringify({ weightKg: 80 }))
+      })
+      const listing = page.waitForResponse(isListingResponse)
+      await visit(page, `/events/zracing-2026/december-stage-${stage}?bike=Tarmac&category=tt`)
+      const response = await listing
+      expect(response.ok()).toBe(true)
+      const query = new URL(response.url()).searchParams
+      expect(query.get('frameId')).toBe(String(frameId))
+      expect(query.get('category')).toBeNull()
+      expect(query.get('search')).toBeNull()
+      expect(query.get('ownedOnly')).toBeNull()
+      expect(query.get('includeHalo')).toBe('true')
+      await expect(recommendation(page)).toContainText(name)
+      await expect(rows(page).locator('tr')).toHaveCount(1)
+      await expect(rows(page)).toContainText(name)
+      await expect(rideNotes(page)).toContainText(`Assigned bike: ${name}`)
+      await expect(riderCard(page)).toContainText('Assigned by the organiser')
+      await expect(page.getByRole('combobox', { name: 'Bike category' })).toHaveCount(0)
+      await expect(page.getByRole('textbox', { name: 'Search all frames and wheels' })).toHaveCount(0)
+      await expect(categoryChip(page)).toHaveCount(0)
+      expect(await page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}')))
+        .toMatchObject({ bikeCategory: 'gravel', includeHaloBikes: false, myBikesOnly: true })
+      await expectNoHorizontalOverflow(page)
+    })
+  }
+
   test('puts the answer under the course, the Rider card beside it, and the time on a phone\'s first screen', async ({ page, isMobile }) => {
     await visit(page, SCRATCH)
     await expect(finishTime(page)).toHaveText(/^\d+:\d\d(:\d\d)?$/)

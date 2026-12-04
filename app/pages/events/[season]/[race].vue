@@ -221,6 +221,9 @@ if (shareCard) {
         {{ statement.coverageNote }}
       </li>
       <li>{{ statement.rules.alert }}</li>
+      <li v-if="statement.assignedBikeLine">
+        {{ statement.assignedBikeLine }}
+      </li>
       <!-- A rule, not a nudge: the ranking is computed solo whatever the
            rider's saved draft mode says, so this states what happened. -->
       <li v-if="statement.rules.soloNote">
@@ -300,6 +303,7 @@ if (shareCard) {
             :has-long-climb="card.hasLongClimb"
             :draft-locked="card.draftLocked"
             :tt-barred="card.ttBarred"
+            :assigned-bike="race.assignedBike?.name"
             :fixed-laps="statement.fixedLaps"
             :applied-laps="card.appliedLaps"
           />

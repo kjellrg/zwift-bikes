@@ -53,7 +53,7 @@ const props = defineProps<{
 }>()
 
 const {
-  topCombo, appliedRanking, appliedRestrictions, physics, fastestOverall, climbTrade,
+  topCombo, appliedRanking, appliedRide, appliedRestrictions, physics, fastestOverall, climbTrade,
   isFirstLoad, isRefreshing, refreshFailed, hasRanking, retry,
   bikeSearch, hasMore, canShowMore, loadingMore, expansionFailed, showMore
 } = props.request
@@ -212,6 +212,7 @@ const evidence = computed(() => rankingEvidence({
         :loading-more="loadingMore"
         :expansion-failed="expansionFailed"
         :hide-tt-category="hideTtCategory"
+        :assigned-bike="appliedRide?.assignedBike?.name"
         @show-more="showMore"
       />
       <slot name="report-link" />
