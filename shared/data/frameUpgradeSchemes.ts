@@ -169,6 +169,8 @@ export const FRAME_UPGRADE_SCHEMES: Record<string, UpgradeScheme> = {
   'Cube Litening': { axis: 'distance', tier: 'mid' },
   'Cube Litening C:68X': { axis: 'distance', tier: 'high' },
   'Factor One': { axis: 'distance', tier: 'high' },
+  // By hand: the dictionary name is still a placeholder, so its lvId isn't read; sibling Factor One and ZwiftInsider's frame page say distance / high-end.
+  'Factor ONE 2026': { axis: 'distance', tier: 'high' },
   'Felt AR': { axis: 'distance', tier: 'mid' },
   'Felt FR': { axis: 'distance', tier: 'high' },
   'Focus Izalco Max': { axis: 'distance', tier: 'mid' },

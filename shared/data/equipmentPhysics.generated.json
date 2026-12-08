@@ -1120,6 +1120,38 @@
     "crrDelta": -0.0003
    }
   ],
+  "Factor ONE 2026": [
+   {
+    "cdaDeltaM2": -0.01741652250664774,
+    "bikeMassDeltaKg": -0.8126302227475795,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.02079729348911527,
+    "bikeMassDeltaKg": -0.8156061343217327,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.020882976523748015,
+    "bikeMassDeltaKg": -1.2199110165304243,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.02063050797429858,
+    "bikeMassDeltaKg": -1.2286506389088951,
+    "crrDelta": -0.0003
+   },
+   {
+    "cdaDeltaM2": -0.021850859749344614,
+    "bikeMassDeltaKg": -1.2301128081033785,
+    "crrDelta": -0.0003
+   },
+   {
+    "cdaDeltaM2": -0.021737996559145795,
+    "bikeMassDeltaKg": -1.4350217427085927,
+    "crrDelta": -0.0003
+   }
+  ],
   "Factor One": [
    {
     "cdaDeltaM2": -0.014317752085076102,
