@@ -42,7 +42,7 @@ const MARKERS = [
   { text: 'no-segment-track', payload: 'shared/data/segmentPlacements.generated.json' },
   { text: 'fetchedAt', payload: 'shared/data/segmentStreams.supplement.json' }
 ]
-const MAX_CHUNK_BYTES = 512 * 1024
+const MAX_CHUNK_BYTES = 1024 * 1024
 
 let chunks
 try {

@@ -94,7 +94,10 @@ const FRAME_ALIASES = {
   'Quintana Roo V-PR 2022': 'QuintanaRoo Roo V-PR',
   'Pinarello Bolide 2015': 'Pinarello Bolide',
   // The new Quintana Roo, under the game's spelling since 2026-10-09.
-  'Quintana Roo V-PRi': 'QuintanaRoo V-PRI'
+  'Quintana Roo V-PRi': 'QuintanaRoo V-PRI',
+  // Update 1.127: the sheet's "Factor ONE" is the 2026 bike, the old one is retitled.
+  'Factor ONE': 'Factor ONE 2026',
+  'Factor One 2020': 'Factor One'
 }
 
 // Verified against the WHEEL_SPEED_DATA keys (which validate-speed-data.mjs
