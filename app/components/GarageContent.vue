@@ -17,6 +17,9 @@ const {
   setWheelOwned,
   isWheelOwned
 } = useGarage()
+// A plain `<a>` with a real `href` for the same reason as `AboutContent`'s
+// report link: a router link here would navigate underneath the Garage Overlay.
+const { openProfileFromGarage } = useOverlays()
 
 onMounted(() => {
   load()
@@ -174,7 +177,13 @@ const activeTab = ref('bikes')
     </p>
 
     <SiteNotice title="Stored on this device only">
-      <p>Your garage is saved in this browser's local storage – there's no account system, so it won't follow you to another device or browser.</p>
+      <p>
+        Your garage is saved in this browser's local storage – there's no account system. To use it on another device or browser, or to keep a backup, copy a settings code from your <a
+          href="/profile"
+          class="underline decoration-rule-strong hover:text-highlighted"
+          @click="openProfileFromGarage"
+        >Profile</a>.
+      </p>
     </SiteNotice>
 
     <UTabs

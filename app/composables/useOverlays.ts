@@ -25,6 +25,17 @@ import type { ComboScore } from '../../shared/types/catalog'
 import type { EquipmentDrawerRecord } from '../utils/equipmentDrawer'
 import type { StandingsBikeRecord, StandingsWinsRecord } from '../utils/standings'
 
+/**
+ * Takes over a plain left click on an Overlay link and reports whether it
+ * did. A modifier-click (cmd/ctrl/shift/alt) is left alone, so the link's
+ * real `href` opens the page as the rider asked - see the note above.
+ */
+function claimsPlainClick(event: MouseEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false
+  event.preventDefault()
+  return true
+}
+
 /** What a contextual "something look wrong here?" link prefills the report form with. */
 export interface ReportSeed {
   kind: ReportKind
@@ -68,6 +79,11 @@ export function useOverlays() {
   // The Bikes standings' bike Overlay, opened the same way from a row's name.
   const isStandingsBikeOpen = useState<boolean>('overlay-standings-bike-open', () => false)
   const standingsBike = useState<StandingsBikeRecord | undefined>('overlay-standings-bike', () => undefined)
+  // The settings import confirmation, opened by a `#import=` link (see
+  // `plugins/settings-import-link.client.ts`). Like the Standings Overlays,
+  // its record - the code - is whole at opening.
+  const isSettingsImportOpen = useState<boolean>('overlay-settings-import-open', () => false)
+  const settingsImportCode = useState<string | undefined>('overlay-settings-import-code', () => undefined)
   // True while the open overlay was opened from the mobile menu, which is
   // gone by the time the overlay closes - `app.vue` then sends focus to the
   // menu toggle instead of letting Reka return it to a detached entry. Set
@@ -89,7 +105,7 @@ export function useOverlays() {
 
   /**
    * Whether anything a back gesture should dismiss is on screen: any of the
-   * seven Overlays, the mobile menu, or a hand-over between two of them
+   * eight Overlays, the mobile menu, or a hand-over between two of them
    * mid-flight. One value, deliberately - the history entry (#239) belongs to
    * the chain rather than to whichever Overlay is mounted right now, so a menu
    * that opens an Overlay, or an About that becomes a Report, is one entry and
@@ -102,6 +118,7 @@ export function useOverlays() {
     || isBikeDetailOpen.value
     || isStandingsWinsOpen.value
     || isStandingsBikeOpen.value
+    || isSettingsImportOpen.value
     || isMenuOpen.value
     || isSwappingOverlays.value)
 
@@ -119,6 +136,7 @@ export function useOverlays() {
     isBikeDetailOpen.value = false
     isStandingsWinsOpen.value = false
     isStandingsBikeOpen.value = false
+    isSettingsImportOpen.value = false
     isMenuOpen.value = false
     isSwappingOverlays.value = false
   }
@@ -145,23 +163,41 @@ export function useOverlays() {
     isStandingsBikeOpen.value = true
   }
 
+  /**
+   * Opens the import confirmation for a settings link. Unlike every other
+   * opener, a link can arrive while another Overlay is up - pasted into the
+   * address bar of the page already open - so whatever is up hands over to
+   * it, as About does to Report in `openReportFromAbout`: closed first so
+   * only one is ever mounted, with `isSwappingOverlays` keeping the chain's
+   * one history entry (#239). A second link while this one is up just
+   * replaces the code it shows.
+   */
+  function openSettingsImport(code: string) {
+    settingsImportCode.value = code
+    returnsFocusToMenuToggle.value = false
+    if (!isOverlayVisible.value || isSettingsImportOpen.value) {
+      isSettingsImportOpen.value = true
+      return
+    }
+    handOverOverlay(() => {
+      isSettingsImportOpen.value = true
+    })
+  }
+
   function openAbout(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isAboutOpen.value = true
   }
 
   function openGarage(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isGarageOpen.value = true
   }
 
   function openProfile(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isProfileOpen.value = true
   }
@@ -173,11 +209,35 @@ export function useOverlays() {
    * report can't bleed into an unrelated one.
    */
   function openReport(event: MouseEvent, seed?: ReportSeed) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     reportSeed.value = seed
     isReportOpen.value = true
+  }
+
+  /**
+   * Hands the chain from the Overlay that is up to the one `open` shows - an
+   * Overlay that opens another closes first.
+   *
+   * Opening is deferred to `nextTick` rather than done in the same tick, so
+   * only one overlay is ever mounted at a time - two overlapping ones fight
+   * over focus trapping and the body scroll lock, and whichever unmounts
+   * second can leave the page unscrollable.
+   *
+   * `isSwappingOverlays` holds the chain open across that tick, so the swap
+   * keeps the one history entry the first Overlay pushed instead of closing
+   * it and pushing a second (#239).
+   */
+  function handOverOverlay(open: () => void) {
+    closeOverlays()
+    isSwappingOverlays.value = true
+    nextTick(() => {
+      // Unless the chain was dismissed while the swap was in the air, in
+      // which case there is nothing left to hand over to.
+      if (!isSwappingOverlays.value) return
+      open()
+      isSwappingOverlays.value = false
+    })
   }
 
   /**
@@ -185,28 +245,26 @@ export function useOverlays() {
    * inside `AboutContent`. Without this the link just navigated: `/report`
    * is a real route, so the rider was dropped on the page with About still
    * sitting over it.
-   *
-   * Closing About is deferred to `nextTick` rather than done in the same
-   * tick, so only one overlay is ever mounted at a time - two overlapping
-   * ones fight over focus trapping and the body scroll lock, and whichever
-   * unmounts second can leave the page unscrollable.
-   *
-   * `isSwappingOverlays` holds the chain open across that tick, so the swap
-   * keeps the one history entry About pushed instead of closing it and
-   * pushing a second (#239).
    */
   function openReportFromAbout(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    isSwappingOverlays.value = true
-    isAboutOpen.value = false
-    nextTick(() => {
-      // Unless the chain was dismissed while the swap was in the air, in
-      // which case there is nothing left to hand over to.
-      if (!isSwappingOverlays.value) return
+    if (!claimsPlainClick(event)) return
+    handOverOverlay(() => {
       reportSeed.value = undefined
       isReportOpen.value = true
-      isSwappingOverlays.value = false
+    })
+  }
+
+  /**
+   * The Profile link inside `GarageContent`, which points at the settings
+   * code there. Over the Garage Overlay it swaps one for the other, as
+   * `openReportFromAbout` does; on the `/garage` page, where no Overlay is
+   * up, it is a plain Profile opener.
+   */
+  function openProfileFromGarage(event: MouseEvent) {
+    if (!isGarageOpen.value) return openProfile(event)
+    if (!claimsPlainClick(event)) return
+    handOverOverlay(() => {
+      isProfileOpen.value = true
     })
   }
 
@@ -225,11 +283,15 @@ export function useOverlays() {
     isStandingsBikeOpen,
     standingsBike,
     openStandingsBike,
+    isSettingsImportOpen,
+    settingsImportCode,
+    openSettingsImport,
     openAbout,
     openGarage,
     openProfile,
     openReport,
     openReportFromAbout,
+    openProfileFromGarage,
     returnsFocusToMenuToggle,
     isMenuOpen,
     isOverlayVisible,

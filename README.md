@@ -44,7 +44,11 @@ numbers are backed by verified test data or an estimate.*
   race series (not every event on Zwift), with bike recommendations for each
   event's route.
 - **Set a rider profile once** (weight, height, sustained power) and every estimate uses
-  it. It's stored only in your browser — nothing is sent to a server.
+  it. It's stored only in your browser — nothing is sent to a server. To move
+  your profile, garage and preferences to another browser, copy a settings code
+  (or link) from the Profile page and paste it there. Saved somewhere, the
+  same code is also a backup you can paste back if your browser's data is
+  cleared.
 - **Ask an assistant instead.** The site talks to LLM clients directly over
   [MCP](docs/mcp-server.md), and every route, segment and race page also
   answers in plain markdown to anything that asks for it — see

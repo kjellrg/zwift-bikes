@@ -1,8 +1,8 @@
 import type { BikeCategory } from '../../shared/types/catalog'
-import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
+import { assignStoredFields, parsePreferences, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, storedFieldValues, type StoredFieldRefs, type StoredPreferences } from '../utils/storedSettings'
 
-const STORAGE_KEY = 'zwift-bikes:preferences'
+const STORAGE_KEY = SETTINGS_STORAGE_KEYS.preferences
 
 /**
  * Small general-purpose UI preferences that should persist across visits
@@ -98,40 +98,24 @@ export function usePreferences() {
    * field by a site that predates it.
    */
   const allColumns = useState<boolean>('pref-all-columns', () => false)
+  // The plain stored fields, which `load()` and `persist()` both walk - see
+  // `StoredFieldRefs`. `bikeCategory` is handled by hand for its link twin.
+  const fields: StoredFieldRefs<Omit<StoredPreferences, 'bikeCategory'>> = { verifiedOnly, myBikesOnly, showUpcomingRaces, includeHaloBikes, allColumns }
 
   function persist() {
     if (!import.meta.client) return
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      verifiedOnly: verifiedOnly.value,
-      myBikesOnly: myBikesOnly.value,
-      bikeCategory: storedBikeCategory.value,
-      showUpcomingRaces: showUpcomingRaces.value,
-      includeHaloBikes: includeHaloBikes.value,
-      allColumns: allColumns.value
-    }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...storedFieldValues(fields), bikeCategory: storedBikeCategory.value }))
   }
 
   function load() {
     if (!import.meta.client || loaded.value) return
     loaded.value = true
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw)
-      if (typeof parsed.verifiedOnly === 'boolean') verifiedOnly.value = parsed.verifiedOnly
-      if (typeof parsed.myBikesOnly === 'boolean') myBikesOnly.value = parsed.myBikesOnly
-      // Validated against the one category list rather than trusted: a stale
-      // or hand-edited value would otherwise reach the recommend endpoints
-      // as a category no frame has - see `BIKE_CATEGORY_FILTERS`.
-      if (typeof parsed.bikeCategory === 'string' && (BIKE_CATEGORY_FILTERS as readonly string[]).includes(parsed.bikeCategory)) {
-        bikeCategory.value = parsed.bikeCategory as BikeCategory | 'all'
-        storedBikeCategory.value = bikeCategory.value
-      }
-      if (typeof parsed.showUpcomingRaces === 'boolean') showUpcomingRaces.value = parsed.showUpcomingRaces
-      if (typeof parsed.includeHaloBikes === 'boolean') includeHaloBikes.value = parsed.includeHaloBikes
-      if (typeof parsed.allColumns === 'boolean') allColumns.value = parsed.allColumns
-    } catch {
-      // ignore corrupted storage
+    // Validated field by field in `storedSettings.ts`, which a settings import shares.
+    const stored = parsePreferences(parseStoredJson(readStoredItem(STORAGE_KEY)))
+    assignStoredFields(fields, stored)
+    if (stored.bikeCategory !== undefined) {
+      bikeCategory.value = stored.bikeCategory
+      storedBikeCategory.value = stored.bikeCategory
     }
   }
 
