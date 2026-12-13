@@ -30,17 +30,15 @@ export default defineNuxtPlugin(() => {
   const router = useRouter()
   const { openSettingsImport } = useOverlays()
 
-  async function open(code: string) {
+  /** Strips the fragment through the router, then asks for confirmation; a hash with no code is ignored. */
+  async function stripAndConfirm(code: string | undefined) {
+    if (!code) return
     const { path, query } = router.currentRoute.value
     await router.replace({ path, query, hash: '' })
     openSettingsImport(code)
   }
 
   const initialCode = settingsCodeFromHash(window.location.hash)
-  if (initialCode) onNuxtReady(() => open(initialCode))
-
-  window.addEventListener('hashchange', () => {
-    const code = settingsCodeFromHash(window.location.hash)
-    if (code) open(code)
-  })
+  onNuxtReady(() => stripAndConfirm(initialCode))
+  window.addEventListener('hashchange', () => stripAndConfirm(settingsCodeFromHash(window.location.hash)))
 })
