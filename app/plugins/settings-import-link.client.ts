@@ -30,11 +30,21 @@ export default defineNuxtPlugin(() => {
   const router = useRouter()
   const { openSettingsImport } = useOverlays()
 
-  /** Strips the fragment through the router, then asks for confirmation; a hash with no code is ignored. */
+  /**
+   * Strips the fragment through the router, then asks for confirmation; a
+   * hash with no code is ignored. `force`, because the router may not know
+   * about the hash yet: a link pasted into an open tab is a same-document
+   * navigation whose `popstate` vue-router is still resolving when
+   * `hashchange` arrives, so `currentRoute` has no hash and a plain replace to
+   * the bare path counts as a duplicate and writes nothing - the code stayed
+   * in the address bar, the Overlay's history entry and the URL `reload()`
+   * reloads after confirming, which prompted again. Forced, it always writes
+   * the bare URL, and cancels the pending navigation instead of losing to it.
+   */
   async function stripAndConfirm(code: string | undefined) {
     if (!code) return
     const { path, query } = router.currentRoute.value
-    await router.replace({ path, query, hash: '' })
+    await router.replace({ path, query, hash: '', force: true })
     openSettingsImport(code)
   }
 
