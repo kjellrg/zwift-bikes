@@ -11,7 +11,7 @@
 // are shared with links buried elsewhere - "(edit profile)" / "(edit garage)"
 // on the route, segment and event pages, and the report link inside the About
 // overlay itself.
-const { isAboutOpen, isGarageOpen, isProfileOpen, isReportOpen, reportSeed, openAbout, openGarage, openProfile, openReport, isBikeDetailOpen, isStandingsWinsOpen, isStandingsBikeOpen, returnsFocusToMenuToggle, isMenuOpen, closeOverlays } = useOverlays()
+const { isAboutOpen, isGarageOpen, isProfileOpen, isReportOpen, reportSeed, openAbout, openGarage, openProfile, openReport, isBikeDetailOpen, isStandingsWinsOpen, isStandingsBikeOpen, isSettingsImportOpen, returnsFocusToMenuToggle, isMenuOpen, closeOverlays } = useOverlays()
 
 // Where focus goes when the about, garage, profile or report overlay
 // closes. Reka returns it to the element that had it when the dialog
@@ -42,7 +42,7 @@ const overlayContent = {
     if (!returnsFocusToMenuToggle.value) return
     event.preventDefault()
     document.querySelector('header [data-slot="toggle"]')?.focus()
-    returnsFocusToMenuToggle.value = isAboutOpen.value || isGarageOpen.value || isProfileOpen.value || isReportOpen.value
+    returnsFocusToMenuToggle.value = isAboutOpen.value || isGarageOpen.value || isProfileOpen.value || isReportOpen.value || isSettingsImportOpen.value
   },
   ...useSwipeDismiss('down', closeOverlays)
 }
@@ -347,7 +347,10 @@ useHead({
       :seed-item="reportSeed?.item"
       :seed-ride="reportSeed?.ride"
     />
-    <SettingsImportFromLink />
+    <SettingsImportModal
+      v-model:open="isSettingsImportOpen"
+      :content="overlayContent"
+    />
 
     <SiteMotdBanner />
 

@@ -1,6 +1,7 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { decodeSettings, encodeSettings, readStoredSettings, SettingsCodeError, settingsCodeFromHash, SETTINGS_STORAGE_KEYS, summarizeSettings, writeStoredSettings, type SettingsSnapshot } from './settingsTransfer'
+import { decodeSettings, encodeSettings, readStoredSettings, SettingsCodeError, settingsCodeFromHash, writeStoredSettings, type SettingsSnapshot } from './settingsTransfer'
+import { SETTINGS_STORAGE_KEYS } from './storedSettings'
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const items = new Map(Object.entries(initial))
@@ -14,7 +15,7 @@ function memoryStorage(initial: Record<string, string> = {}) {
 
 const snapshot: SettingsSnapshot = {
   garage: { 101: 3, 202: 0 },
-  wheels: { 'zipp-404': true },
+  wheels: { 'Zipp 404': true },
   preferences: { bikeCategory: 'tt', verifiedOnly: true },
   profile: { weightKg: 72, heightCm: 180, powerW: 280 }
 }
@@ -51,6 +52,23 @@ describe('settings transfer codes', () => {
     expect(bomb.length).toBeLessThan(4096)
     await expect(decodeSettings(bomb)).rejects.toThrow(/far larger/)
   })
+
+  it('validates every field by the rules the stored settings load with', async () => {
+    const decoded = await decodeSettings(codeFor({
+      v: 1,
+      garage: { 101: 9, 202: -1, 303: 'x', 404: 2.4 },
+      wheels: { 'Shimano C36': true, 'Zipp 404': false },
+      preferences: { bikeCategory: 'spaceship', verifiedOnly: 'yes', allColumns: true },
+      profile: { weightKg: 500, heightCm: 50, wkg: 4, sprintPowerW: 99999, draftMode: 'drafty', tttRiders: 1, tttClimbWkg: -2 }
+    }))
+    expect(decoded).toEqual({
+      garage: { 101: 5, 202: 0, 404: 2 },
+      wheels: { 'Shimano DURA-ACE C36': true },
+      preferences: { allColumns: true },
+      // Legacy W/kg power converts at the clamped weight, then clamps to the slider's range.
+      profile: { weightKg: 130, heightCm: 100, powerW: 500, sprintPowerW: 1500, tttRiders: 2 }
+    })
+  })
 })
 
 describe('settings storage', () => {
@@ -68,19 +86,10 @@ describe('settings storage', () => {
   })
 })
 
-describe('settings links and summaries', () => {
+describe('settings links', () => {
   it('reads the code from an #import= fragment only', () => {
     expect(settingsCodeFromHash('#import=zb1.abc-_')).toBe('zb1.abc-_')
     expect(settingsCodeFromHash('#section')).toBeUndefined()
     expect(settingsCodeFromHash('')).toBeUndefined()
-  })
-
-  it('counts only entries the garage loader would keep', () => {
-    expect(summarizeSettings({ ...snapshot, garage: { 1: 2, 2: 'x' }, wheels: { a: true, b: false } })).toEqual({
-      frames: 1,
-      wheels: 1,
-      profile: { weightKg: 72, powerW: 280 },
-      hasPreferences: true
-    })
   })
 })

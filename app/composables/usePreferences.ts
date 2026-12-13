@@ -1,7 +1,6 @@
 import type { BikeCategory } from '../../shared/types/catalog'
-import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
-import { SETTINGS_STORAGE_KEYS } from '../utils/settingsTransfer'
+import { parsePreferences, parseStoredJson, SETTINGS_STORAGE_KEYS } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.preferences
 
@@ -115,25 +114,17 @@ export function usePreferences() {
   function load() {
     if (!import.meta.client || loaded.value) return
     loaded.value = true
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return
-      const parsed = JSON.parse(raw)
-      if (typeof parsed.verifiedOnly === 'boolean') verifiedOnly.value = parsed.verifiedOnly
-      if (typeof parsed.myBikesOnly === 'boolean') myBikesOnly.value = parsed.myBikesOnly
-      // Validated against the one category list rather than trusted: a stale
-      // or hand-edited value would otherwise reach the recommend endpoints
-      // as a category no frame has - see `BIKE_CATEGORY_FILTERS`.
-      if (typeof parsed.bikeCategory === 'string' && (BIKE_CATEGORY_FILTERS as readonly string[]).includes(parsed.bikeCategory)) {
-        bikeCategory.value = parsed.bikeCategory as BikeCategory | 'all'
-        storedBikeCategory.value = bikeCategory.value
-      }
-      if (typeof parsed.showUpcomingRaces === 'boolean') showUpcomingRaces.value = parsed.showUpcomingRaces
-      if (typeof parsed.includeHaloBikes === 'boolean') includeHaloBikes.value = parsed.includeHaloBikes
-      if (typeof parsed.allColumns === 'boolean') allColumns.value = parsed.allColumns
-    } catch {
-      // ignore corrupted storage
+    // Validated field by field in `storedSettings.ts`, which a settings import shares.
+    const stored = parsePreferences(parseStoredJson(localStorage.getItem(STORAGE_KEY)))
+    if (stored.verifiedOnly !== undefined) verifiedOnly.value = stored.verifiedOnly
+    if (stored.myBikesOnly !== undefined) myBikesOnly.value = stored.myBikesOnly
+    if (stored.bikeCategory !== undefined) {
+      bikeCategory.value = stored.bikeCategory
+      storedBikeCategory.value = stored.bikeCategory
     }
+    if (stored.showUpcomingRaces !== undefined) showUpcomingRaces.value = stored.showUpcomingRaces
+    if (stored.includeHaloBikes !== undefined) includeHaloBikes.value = stored.includeHaloBikes
+    if (stored.allColumns !== undefined) allColumns.value = stored.allColumns
   }
 
   function setVerifiedOnly(value: boolean) {

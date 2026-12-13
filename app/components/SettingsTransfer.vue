@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { decodeSettings, encodeSettings, readStoredSettings, SETTINGS_LINK_PARAM, SettingsCodeError, writeStoredSettings, type SettingsSnapshot } from '../utils/settingsTransfer'
+import { encodeSettings, readStoredSettings, SETTINGS_LINK_PARAM } from '../utils/settingsTransfer'
 
 // Settings transfer between browsers, server-free: the code is the whole
-// payload. Import writes the records and reloads, so every composable's
-// `load()` - which runs once per app lifetime - re-reads and validates them.
+// payload. Importing is `useSettingsImport`, shared with the link Overlay.
 
 const toast = useToast()
 const pastedCode = ref('')
-const importError = ref<string>()
-const pendingImport = ref<SettingsSnapshot>()
+const { snapshot: pendingImport, error: importError, read, reset, apply } = useSettingsImport()
 
 async function copy(kind: 'code' | 'link') {
   const code = await encodeSettings(readStoredSettings(localStorage))
@@ -22,22 +20,6 @@ async function copy(kind: 'code' | 'link') {
   }
 }
 
-async function checkCode() {
-  importError.value = undefined
-  pendingImport.value = undefined
-  try {
-    pendingImport.value = await decodeSettings(pastedCode.value)
-  } catch (error) {
-    importError.value = error instanceof SettingsCodeError ? error.message : 'That code couldn\'t be read.'
-  }
-}
-
-function applyImport() {
-  if (!pendingImport.value) return
-  writeStoredSettings(localStorage, pendingImport.value)
-  window.location.reload()
-}
-
 const codeInputId = useId()
 </script>
 
@@ -45,10 +27,13 @@ const codeInputId = useId()
   <div class="space-y-4 [&>*]:max-w-md">
     <div>
       <p class="text-sm font-medium text-highlighted">
-        Move your settings to another browser
+        Back up or transfer settings
       </p>
       <p class="mt-1.5 text-sm text-toned">
-        Copies your garage, profile and preferences as one code. Paste it below on the other device, or open the link there. Nothing is sent to a server. The code includes your weight, height and power, so keep it private.
+        Copies your garage, profile and preferences as one code, to move them to another device or browser: paste it below there, or open the link. Nothing is sent to a server. The code includes your weight, height and power, so keep it private.
+      </p>
+      <p class="mt-1.5 text-sm text-toned">
+        It also works as a backup: save the code somewhere, such as a note or an email to yourself, and paste it back here if this browser's settings are ever cleared. It holds your settings as they are when you copy it, so copy a fresh one after you change them.
       </p>
       <div class="mt-3 flex flex-wrap gap-2">
         <UButton
@@ -82,7 +67,7 @@ const codeInputId = useId()
         placeholder="zb1.…"
         aria-label="Settings code to import"
         class="w-full font-mono"
-        @update:model-value="() => { importError = undefined; pendingImport = undefined }"
+        @update:model-value="reset"
       />
       <p
         v-if="importError"
@@ -97,7 +82,7 @@ const codeInputId = useId()
         color="neutral"
         variant="outline"
         :disabled="!pastedCode.trim()"
-        @click="checkCode"
+        @click="read(pastedCode)"
       >
         Import
       </UButton>
@@ -105,8 +90,8 @@ const codeInputId = useId()
         v-else
         class="mt-3"
         :snapshot="pendingImport"
-        @confirm="applyImport"
-        @cancel="pendingImport = undefined"
+        @confirm="apply"
+        @cancel="reset"
       />
     </div>
   </div>

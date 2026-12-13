@@ -1,20 +1,12 @@
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { clampTttClimbWkg, clampTttRiders } from '#shared/utils/physics/draft'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
-import { clampPowerW, clampSprintPowerW, storedPowerW } from '#shared/utils/riderBounds'
+import { clampPowerW, clampSprintPowerW } from '#shared/utils/riderBounds'
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
-import { SETTINGS_STORAGE_KEYS } from '../utils/settingsTransfer'
+import { clampWeightKg, parseProfile, parseStoredJson, SETTINGS_STORAGE_KEYS } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.profile
 
-/**
- * Weight bounds, matching the sliders on the route/segment pages. Kept wide
- * enough to cover any realistic Zwift rider but not so wide that a stray digit
- * (7 kg, 750 kg) silently produces nonsense finish times.
- */
-const MIN_WEIGHT_KG = 40
-const MAX_WEIGHT_KG = 130
-const clampWeightKg = (value: number) => Math.min(MAX_WEIGHT_KG, Math.max(MIN_WEIGHT_KG, Math.round(value)))
 // The seeds below come from `DEFAULT_RIDER_INPUTS`
 // (`shared/utils/recommendQuery.ts`), which takes the numbers from
 // `shared/utils/riderBounds.ts` and `shared/utils/upgradeStage.ts`: the
@@ -104,35 +96,23 @@ export function useRiderProfile() {
   function load() {
     if (!import.meta.client || loaded.value) return
     loaded.value = true
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      if (!raw) return
-      hasStoredProfile.value = true
-      const parsed = JSON.parse(raw)
-      if (typeof parsed.weightKg === 'number') weightKg.value = clampWeightKg(parsed.weightKg)
-      if (typeof parsed.heightCm === 'number') heightCm.value = Math.min(220, Math.max(100, parsed.heightCm))
-      // Clamped into the sliders' own ranges (well inside the API's bounds,
-      // so a stored value can never produce a request the API refuses).
-      // `storedPowerW` also migrates pre-watt payloads that stored `wkg`,
-      // converting at the weight loaded just above - which is why weight is
-      // read first.
-      const migratedPowerW = storedPowerW(parsed, weightKg.value)
-      if (migratedPowerW !== undefined) powerW.value = migratedPowerW
-      if (typeof parsed.sprintPowerW === 'number') sprintPowerW.value = clampSprintPowerW(parsed.sprintPowerW)
-      // Rounded as well as clamped: only hand-edited storage can get here
-      // (the profile's control is a six-option select), but a tampered `3.5`
-      // used to persist forever while every page ranked it at 4. The stored
-      // value should be the value that ranks.
-      if (typeof parsed.defaultUnownedLevel === 'number') defaultUnownedLevel.value = toUpgradeStage(parsed.defaultUnownedLevel)
-      if (parsed.draftMode === 'ttt' || parsed.draftMode === 'race' || parsed.draftMode === 'solo') {
-        draftMode.value = parsed.draftMode
-        storedDraftMode.value = parsed.draftMode
-      }
-      if (typeof parsed.tttRiders === 'number') tttRiders.value = clampTttRiders(parsed.tttRiders)
-      if (typeof parsed.tttClimbWkg === 'number') tttClimbWkg.value = clampTttClimbWkg(parsed.tttClimbWkg)
-    } catch {
-      // ignore corrupted storage
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return
+    hasStoredProfile.value = true
+    // Validated, clamped and migrated (legacy W/kg power) field by field in
+    // `storedSettings.ts`, which a settings import shares.
+    const stored = parseProfile(parseStoredJson(raw))
+    if (stored.weightKg !== undefined) weightKg.value = stored.weightKg
+    if (stored.heightCm !== undefined) heightCm.value = stored.heightCm
+    if (stored.powerW !== undefined) powerW.value = stored.powerW
+    if (stored.sprintPowerW !== undefined) sprintPowerW.value = stored.sprintPowerW
+    if (stored.defaultUnownedLevel !== undefined) defaultUnownedLevel.value = stored.defaultUnownedLevel
+    if (stored.draftMode !== undefined) {
+      draftMode.value = stored.draftMode
+      storedDraftMode.value = stored.draftMode
     }
+    if (stored.tttRiders !== undefined) tttRiders.value = stored.tttRiders
+    if (stored.tttClimbWkg !== undefined) tttClimbWkg.value = stored.tttClimbWkg
   }
 
   function setWeightKg(value: number) {
