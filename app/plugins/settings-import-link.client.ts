@@ -3,6 +3,17 @@
  * (`useOverlays().openSettingsImport`). It never applies on its own - a link
  * anyone can send must not silently overwrite a rider's garage and profile.
  *
+ * The code is read when this plugin runs, and acted on only once the app is
+ * ready. A prerendered page - the homepage a settings link points at is one -
+ * hydrates under its payload's path: when the address differs from it, if
+ * only by a fragment, Nuxt's router plugin replaces the URL with the bare
+ * path at `app:created` and puts the full one back at
+ * `app:suspense:resolve`. Read at `app:mounted`, the hash is simply missing;
+ * and the restore goes through `history.replaceState`, which fires no
+ * `hashchange`. Reading before `app:created` and waiting past the restore
+ * (`onNuxtReady`) is what works on a prerendered page and a rendered one
+ * alike. The dev server prerenders nothing, so it can't show the difference.
+ *
  * The fragment is stripped before the Overlay opens, so the code neither
  * lingers in the address bar nor lands in the history entry the Overlay
  * pushes, and a reload doesn't prompt again. It goes through the router
@@ -15,18 +26,21 @@
  */
 import { settingsCodeFromHash } from '../utils/settingsTransfer'
 
-export default defineNuxtPlugin((nuxtApp) => {
+export default defineNuxtPlugin(() => {
   const router = useRouter()
   const { openSettingsImport } = useOverlays()
 
-  async function openFromHash() {
-    const code = settingsCodeFromHash(window.location.hash)
-    if (!code) return
+  async function open(code: string) {
     const { path, query } = router.currentRoute.value
     await router.replace({ path, query, hash: '' })
     openSettingsImport(code)
   }
 
-  nuxtApp.hook('app:mounted', openFromHash)
-  window.addEventListener('hashchange', openFromHash)
+  const initialCode = settingsCodeFromHash(window.location.hash)
+  if (initialCode) onNuxtReady(() => open(initialCode))
+
+  window.addEventListener('hashchange', () => {
+    const code = settingsCodeFromHash(window.location.hash)
+    if (code) open(code)
+  })
 })
