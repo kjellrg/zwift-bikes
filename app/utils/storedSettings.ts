@@ -63,6 +63,20 @@ export const clampWeightKg = (value: number) => Math.min(MAX_WEIGHT_KG, Math.max
 export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+
+/** The browser's storage, behind a getter: in private mode or with site data blocked, even touching `localStorage` throws. */
+export const browserStorage = (): StorageLike => localStorage
+
+/** Reads a stored string; `null` when there is none or storage is unavailable, so a load falls back to defaults. */
+export function readStoredItem(key: string, storage: () => StorageLike = browserStorage): string | null {
+  try {
+    return storage().getItem(key)
+  } catch {
+    return null
+  }
+}
+
 /** Parses a stored string; anything missing or malformed reads as `null`. */
 export function parseStoredJson(raw: string | null): unknown {
   if (!raw) return null
@@ -78,6 +92,28 @@ function keepValid<T>(value: unknown, sanitize: (entry: unknown) => T | undefine
   return Object.fromEntries(Object.entries(value)
     .map(([key, entry]) => [key, sanitize(entry)] as const)
     .filter((pair): pair is readonly [string, T] => pair[1] !== undefined))
+}
+
+/**
+ * The refs a composable keeps its plain stored fields in, keyed exactly like
+ * its stored record. One map drives both `load()` and `persist()`, so a new
+ * field is its ref, its map entry and its rule in the parser below - nothing
+ * else to keep in step. (Fields with a link-override twin, like
+ * `bikeCategory` and `draftMode`, stay out of it and are handled by hand.)
+ */
+export type StoredFieldRefs<T> = { [K in keyof T]-?: { value: T[K] } }
+
+/** Copies each field the parsed record has onto its ref; absent fields keep their current value. */
+export function assignStoredFields<T extends object>(refs: StoredFieldRefs<T>, stored: T) {
+  for (const key of Object.keys(refs) as (keyof T)[]) {
+    const value = stored[key]
+    if (value !== undefined) refs[key].value = value
+  }
+}
+
+/** Every field's current value, for `persist()` to write. */
+export function storedFieldValues<T extends object>(refs: StoredFieldRefs<T>): T {
+  return Object.fromEntries(Object.entries(refs).map(([key, ref]) => [key, (ref as { value: unknown }).value])) as T
 }
 
 /** Levels sanitize with the same clamp `useGarage().setOwned` applies on the way in. */

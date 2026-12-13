@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { decodeSettings, encodeSettings, readStoredSettings, SettingsCodeError, settingsCodeFromHash, writeStoredSettings, type SettingsSnapshot } from './settingsTransfer'
+import { decodeSettings, encodeSettings, readStoredSettings, SettingsCodeError, settingsCodeFromHash, settingsLink, writeStoredSettings, type SettingsSnapshot } from './settingsTransfer'
 import { SETTINGS_STORAGE_KEYS } from './storedSettings'
 
 function memoryStorage(initial: Record<string, string> = {}) {
@@ -74,19 +74,34 @@ describe('settings transfer codes', () => {
 describe('settings storage', () => {
   it('replaces every record, clearing sections the code has none of', () => {
     const storage = memoryStorage({ [SETTINGS_STORAGE_KEYS.profile]: '{"weightKg":90}', unrelated: 'kept' })
-    writeStoredSettings(storage, { ...snapshot, profile: null })
+    writeStoredSettings({ ...snapshot, profile: null }, () => storage)
     expect(storage.items.has(SETTINGS_STORAGE_KEYS.profile)).toBe(false)
     expect(storage.items.get('unrelated')).toBe('kept')
-    expect(readStoredSettings(storage)).toEqual({ ...snapshot, profile: null })
+    expect(readStoredSettings(() => storage)).toEqual({ ...snapshot, profile: null })
   })
 
   it('reads corrupt or non-object records as absent', () => {
     const storage = memoryStorage({ [SETTINGS_STORAGE_KEYS.garage]: '{broken', [SETTINGS_STORAGE_KEYS.wheels]: '[1]' })
-    expect(readStoredSettings(storage)).toEqual({ garage: null, wheels: null, preferences: null, profile: null })
+    expect(readStoredSettings(() => storage)).toEqual({ garage: null, wheels: null, preferences: null, profile: null })
+  })
+
+  it('reads blocked storage as no settings, and refuses to write to it', () => {
+    const blocked = () => {
+      throw new DOMException('The operation is insecure.', 'SecurityError')
+    }
+    expect(readStoredSettings(blocked)).toEqual({ garage: null, wheels: null, preferences: null, profile: null })
+    expect(() => writeStoredSettings(snapshot, blocked)).toThrow()
   })
 })
 
 describe('settings links', () => {
+  it('carries a code in a link that reads back to the same code', async () => {
+    const code = await encodeSettings(snapshot)
+    const link = new URL(settingsLink('https://zwiftbikes.example', code))
+    expect(link.pathname).toBe('/')
+    expect(settingsCodeFromHash(link.hash)).toBe(code)
+  })
+
   it('reads the code from an #import= fragment only', () => {
     expect(settingsCodeFromHash('#import=zb1.abc-_')).toBe('zb1.abc-_')
     expect(settingsCodeFromHash('#section')).toBeUndefined()

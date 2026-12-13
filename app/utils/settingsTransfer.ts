@@ -9,7 +9,7 @@
  * the confirmation shows is exactly what gets written and later loaded.
  */
 import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
-import { isRecord, parseGarage, parseGarageWheels, parsePreferences, parseProfile, parseStoredJson, SETTINGS_STORAGE_KEYS, type StoredGarage, type StoredGarageWheels, type StoredPreferences, type StoredProfile } from './storedSettings'
+import { browserStorage, isRecord, parseGarage, parseGarageWheels, parsePreferences, parseProfile, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, type StorageLike, type StoredGarage, type StoredGarageWheels, type StoredPreferences, type StoredProfile } from './storedSettings'
 
 type Section = keyof typeof SETTINGS_STORAGE_KEYS
 const SECTIONS = Object.keys(SETTINGS_STORAGE_KEYS) as Section[]
@@ -25,7 +25,7 @@ export interface SettingsSnapshot {
 const CODE_PREFIX = 'zb1.'
 const ENVELOPE_VERSION = 1
 /** The `#import=` fragment a settings link carries. */
-export const SETTINGS_LINK_PARAM = 'import'
+const LINK_PARAM = 'import'
 
 // A real code is a few hundred bytes. The caps keep a hostile link from
 // becoming a decompression bomb that freezes the tab of whoever opens it.
@@ -33,8 +33,6 @@ const MAX_CODE_LENGTH = 32 * 1024
 const MAX_DECODED_BYTES = 256 * 1024
 
 export class SettingsCodeError extends Error {}
-
-type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 function toSnapshot(sections: Record<Section, unknown>): SettingsSnapshot {
   const { garage, wheels, preferences, profile } = sections
@@ -46,17 +44,23 @@ function toSnapshot(sections: Record<Section, unknown>): SettingsSnapshot {
   }
 }
 
-export function readStoredSettings(storage: StorageLike): SettingsSnapshot {
+/** This browser's settings; unavailable storage reads as none, like a load. */
+export function readStoredSettings(storage: () => StorageLike = browserStorage): SettingsSnapshot {
   return toSnapshot(Object.fromEntries(SECTIONS.map(section =>
-    [section, parseStoredJson(storage.getItem(SETTINGS_STORAGE_KEYS[section]))])) as Record<Section, unknown>)
+    [section, parseStoredJson(readStoredItem(SETTINGS_STORAGE_KEYS[section], storage))])) as Record<Section, unknown>)
 }
 
-/** Replaces all four records; a section the snapshot has as `null` is cleared back to defaults. */
-export function writeStoredSettings(storage: StorageLike, snapshot: SettingsSnapshot) {
+/**
+ * Replaces all four records; a section the snapshot has as `null` is cleared
+ * back to defaults. Throws when storage is unavailable, so the caller can say
+ * so instead of reloading as if it had worked.
+ */
+export function writeStoredSettings(snapshot: SettingsSnapshot, storage: () => StorageLike = browserStorage) {
+  const target = storage()
   for (const section of SECTIONS) {
     const value = snapshot[section]
-    if (value === null) storage.removeItem(SETTINGS_STORAGE_KEYS[section])
-    else storage.setItem(SETTINGS_STORAGE_KEYS[section], JSON.stringify(value))
+    if (value === null) target.removeItem(SETTINGS_STORAGE_KEYS[section])
+    else target.setItem(SETTINGS_STORAGE_KEYS[section], JSON.stringify(value))
   }
 }
 
@@ -130,8 +134,13 @@ export async function decodeSettings(code: string): Promise<SettingsSnapshot> {
   return toSnapshot(envelope as Record<Section, unknown>)
 }
 
+/** A settings link to `origin`'s homepage carrying `code`; the fragment never reaches the server. */
+export function settingsLink(origin: string, code: string): string {
+  return `${origin}/#${LINK_PARAM}=${code}`
+}
+
 /** Pulls a code out of a `#import=` fragment, or `undefined` when the hash carries none. */
 export function settingsCodeFromHash(hash: string): string | undefined {
-  const code = new URLSearchParams(hash.replace(/^#/, '')).get(SETTINGS_LINK_PARAM)
+  const code = new URLSearchParams(hash.replace(/^#/, '')).get(LINK_PARAM)
   return code || undefined
 }

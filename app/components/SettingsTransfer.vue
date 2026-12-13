@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { encodeSettings, readStoredSettings, SETTINGS_LINK_PARAM } from '../utils/settingsTransfer'
+import { encodeSettings, readStoredSettings, settingsLink } from '../utils/settingsTransfer'
 
 // Settings transfer between browsers, server-free: the code is the whole
 // payload. Importing is `useSettingsImport`, shared with the link Overlay.
@@ -8,15 +8,27 @@ const toast = useToast()
 const pastedCode = ref('')
 const { snapshot: pendingImport, error: importError, read, reset, apply } = useSettingsImport()
 
-async function copy(kind: 'code' | 'link') {
-  const code = await encodeSettings(readStoredSettings(localStorage))
-  const text = kind === 'code' ? code : `${window.location.origin}/#${SETTINGS_LINK_PARAM}=${code}`
+// What each copy button puts on the clipboard, and what it says when it did.
+const copyAs = {
+  code: { title: 'Settings code copied', text: (code: string) => code },
+  link: { title: 'Settings link copied', text: (code: string) => settingsLink(window.location.origin, code) }
+}
+
+// Shown read-only when the clipboard refuses (permissions, insecure context,
+// older mobile browsers) - its own field, not the import box, which would
+// offer to import the rider's own settings back.
+const manualCopy = ref<string>()
+
+async function copy(kind: keyof typeof copyAs) {
+  const { title, text } = copyAs[kind]
+  const value = text(await encodeSettings(readStoredSettings()))
+  manualCopy.value = undefined
   try {
-    await navigator.clipboard.writeText(text)
-    toast.add({ title: kind === 'code' ? 'Settings code copied' : 'Settings link copied', description: 'It contains your weight, height and power – only paste it somewhere private.', color: 'success', icon: 'i-lucide-check' })
+    await navigator.clipboard.writeText(value)
+    toast.add({ title, description: 'It contains your weight, height and power – only paste it somewhere private.', color: 'success', icon: 'i-lucide-check' })
   } catch {
-    pastedCode.value = code
-    toast.add({ title: 'Couldn\'t copy automatically', description: 'The code is in the box below – select it and copy it by hand.', color: 'warning', icon: 'i-lucide-clipboard-x' })
+    manualCopy.value = value
+    toast.add({ title: 'Couldn\'t copy automatically', description: 'It\'s in the box under the buttons – select it and copy it by hand.', color: 'warning', icon: 'i-lucide-clipboard-x' })
   }
 }
 
@@ -53,6 +65,15 @@ const codeInputId = useId()
           Copy link
         </UButton>
       </div>
+      <UTextarea
+        v-if="manualCopy"
+        :model-value="manualCopy"
+        readonly
+        :rows="3"
+        aria-label="Settings code to copy by hand"
+        class="mt-3 w-full font-mono"
+        @focus="(event: FocusEvent) => (event.target as HTMLTextAreaElement).select()"
+      />
     </div>
 
     <div>

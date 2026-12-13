@@ -1,6 +1,6 @@
 import type { BikeCategory } from '../../shared/types/catalog'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
-import { parsePreferences, parseStoredJson, SETTINGS_STORAGE_KEYS } from '../utils/storedSettings'
+import { assignStoredFields, parsePreferences, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, storedFieldValues, type StoredFieldRefs, type StoredPreferences } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.preferences
 
@@ -98,33 +98,25 @@ export function usePreferences() {
    * field by a site that predates it.
    */
   const allColumns = useState<boolean>('pref-all-columns', () => false)
+  // The plain stored fields, which `load()` and `persist()` both walk - see
+  // `StoredFieldRefs`. `bikeCategory` is handled by hand for its link twin.
+  const fields: StoredFieldRefs<Omit<StoredPreferences, 'bikeCategory'>> = { verifiedOnly, myBikesOnly, showUpcomingRaces, includeHaloBikes, allColumns }
 
   function persist() {
     if (!import.meta.client) return
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      verifiedOnly: verifiedOnly.value,
-      myBikesOnly: myBikesOnly.value,
-      bikeCategory: storedBikeCategory.value,
-      showUpcomingRaces: showUpcomingRaces.value,
-      includeHaloBikes: includeHaloBikes.value,
-      allColumns: allColumns.value
-    }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...storedFieldValues(fields), bikeCategory: storedBikeCategory.value }))
   }
 
   function load() {
     if (!import.meta.client || loaded.value) return
     loaded.value = true
     // Validated field by field in `storedSettings.ts`, which a settings import shares.
-    const stored = parsePreferences(parseStoredJson(localStorage.getItem(STORAGE_KEY)))
-    if (stored.verifiedOnly !== undefined) verifiedOnly.value = stored.verifiedOnly
-    if (stored.myBikesOnly !== undefined) myBikesOnly.value = stored.myBikesOnly
+    const stored = parsePreferences(parseStoredJson(readStoredItem(STORAGE_KEY)))
+    assignStoredFields(fields, stored)
     if (stored.bikeCategory !== undefined) {
       bikeCategory.value = stored.bikeCategory
       storedBikeCategory.value = stored.bikeCategory
     }
-    if (stored.showUpcomingRaces !== undefined) showUpcomingRaces.value = stored.showUpcomingRaces
-    if (stored.includeHaloBikes !== undefined) includeHaloBikes.value = stored.includeHaloBikes
-    if (stored.allColumns !== undefined) allColumns.value = stored.allColumns
   }
 
   function setVerifiedOnly(value: boolean) {

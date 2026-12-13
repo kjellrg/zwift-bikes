@@ -3,7 +3,7 @@ import { clampTttClimbWkg, clampTttRiders } from '#shared/utils/physics/draft'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
 import { clampPowerW, clampSprintPowerW } from '#shared/utils/riderBounds'
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
-import { clampWeightKg, parseProfile, parseStoredJson, SETTINGS_STORAGE_KEYS } from '../utils/storedSettings'
+import { assignStoredFields, clampWeightKg, parseProfile, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, storedFieldValues, type StoredFieldRefs, type StoredProfile } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.profile
 
@@ -77,42 +77,30 @@ export function useRiderProfile() {
   // Optional "avg W/kg on climbs over 3-4 min" (TTT only) - undefined means
   // the rider's normal power applies everywhere, climbs included.
   const tttClimbWkg = useState<number | undefined>('rider-ttt-climb-wkg', () => DEFAULT_RIDER_INPUTS.tttClimbWkg)
+  // The plain stored fields, which `load()` and `persist()` both walk - see
+  // `StoredFieldRefs`. `draftMode` is handled by hand for its link twin.
+  const fields: StoredFieldRefs<Omit<StoredProfile, 'draftMode'>> = { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, tttRiders, tttClimbWkg }
 
   function persist() {
     if (!import.meta.client) return
     hasStoredProfile.value = true
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      weightKg: weightKg.value,
-      heightCm: heightCm.value,
-      powerW: powerW.value,
-      sprintPowerW: sprintPowerW.value,
-      defaultUnownedLevel: defaultUnownedLevel.value,
-      draftMode: storedDraftMode.value,
-      tttRiders: tttRiders.value,
-      tttClimbWkg: tttClimbWkg.value
-    }))
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...storedFieldValues(fields), draftMode: storedDraftMode.value }))
   }
 
   function load() {
     if (!import.meta.client || loaded.value) return
     loaded.value = true
-    const raw = localStorage.getItem(STORAGE_KEY)
+    const raw = readStoredItem(STORAGE_KEY)
     if (!raw) return
     hasStoredProfile.value = true
     // Validated, clamped and migrated (legacy W/kg power) field by field in
     // `storedSettings.ts`, which a settings import shares.
     const stored = parseProfile(parseStoredJson(raw))
-    if (stored.weightKg !== undefined) weightKg.value = stored.weightKg
-    if (stored.heightCm !== undefined) heightCm.value = stored.heightCm
-    if (stored.powerW !== undefined) powerW.value = stored.powerW
-    if (stored.sprintPowerW !== undefined) sprintPowerW.value = stored.sprintPowerW
-    if (stored.defaultUnownedLevel !== undefined) defaultUnownedLevel.value = stored.defaultUnownedLevel
+    assignStoredFields(fields, stored)
     if (stored.draftMode !== undefined) {
       draftMode.value = stored.draftMode
       storedDraftMode.value = stored.draftMode
     }
-    if (stored.tttRiders !== undefined) tttRiders.value = stored.tttRiders
-    if (stored.tttClimbWkg !== undefined) tttClimbWkg.value = stored.tttClimbWkg
   }
 
   function setWeightKg(value: number) {

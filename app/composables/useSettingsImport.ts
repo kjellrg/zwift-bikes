@@ -29,10 +29,20 @@ export function useSettingsImport() {
     }
   }
 
-  /** Writes, then reloads: every composable reads storage once per app lifetime, so a reload is what picks the new records up. */
+  /**
+   * Writes, then reloads: every composable reads storage once per app
+   * lifetime, so a reload is what picks the new records up. Storage that
+   * refuses the write (private mode, blocked site data) is said so, rather
+   * than reloading into the old settings as if the import had worked.
+   */
   function apply() {
     if (!snapshot.value) return
-    writeStoredSettings(localStorage, snapshot.value)
+    try {
+      writeStoredSettings(snapshot.value)
+    } catch {
+      error.value = 'This browser won\'t let the site save settings – check that it isn\'t blocking site data.'
+      return
+    }
     window.location.reload()
   }
 

@@ -1,6 +1,6 @@
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
 import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
-import { parseGarage, parseGarageWheels, parseStoredJson, SETTINGS_STORAGE_KEYS, type StoredGarage, type StoredGarageWheels } from '../utils/storedSettings'
+import { parseGarage, parseGarageWheels, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, type StoredGarage, type StoredGarageWheels } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.garage
 const WHEELS_STORAGE_KEY = SETTINGS_STORAGE_KEYS.wheels
@@ -30,9 +30,9 @@ export function useGarage() {
    * the parsers in `storedSettings.ts`, which a settings import shares. */
   function load() {
     if (!import.meta.client) return
-    const nextOwned = parseGarage(parseStoredJson(localStorage.getItem(STORAGE_KEY)))
+    const nextOwned = parseGarage(parseStoredJson(readStoredItem(STORAGE_KEY)))
     if (JSON.stringify(nextOwned) !== JSON.stringify(owned.value)) owned.value = nextOwned
-    const storedWheels = parseGarageWheels(parseStoredJson(localStorage.getItem(WHEELS_STORAGE_KEY)))
+    const storedWheels = parseGarageWheels(parseStoredJson(readStoredItem(WHEELS_STORAGE_KEY)))
     // A wheel the game renamed is stored under its old key; move it to the
     // new one and write the garage back, so the rename costs no rider a wheel.
     const nextOwnedWheels = migrateWheelsetKeys(storedWheels)

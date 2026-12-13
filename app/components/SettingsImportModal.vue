@@ -24,19 +24,19 @@ watch(settingsImportCode, (code) => {
     :ui="{ title: 'text-xl font-semibold font-heading' }"
   >
     <template #body>
+      <p
+        v-if="error"
+        class="mb-3 text-sm text-error"
+        role="alert"
+      >
+        {{ error }}
+      </p>
       <SettingsImportSummary
         v-if="snapshot"
         :snapshot="snapshot"
         @confirm="apply"
         @cancel="open = false"
       />
-      <p
-        v-else-if="error"
-        class="text-sm text-error"
-        role="alert"
-      >
-        {{ error }}
-      </p>
     </template>
   </UModal>
 </template>

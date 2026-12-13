@@ -25,6 +25,17 @@ import type { ComboScore } from '../../shared/types/catalog'
 import type { EquipmentDrawerRecord } from '../utils/equipmentDrawer'
 import type { StandingsBikeRecord, StandingsWinsRecord } from '../utils/standings'
 
+/**
+ * Takes over a plain left click on an Overlay link and reports whether it
+ * did. A modifier-click (cmd/ctrl/shift/alt) is left alone, so the link's
+ * real `href` opens the page as the rider asked - see the note above.
+ */
+function claimsPlainClick(event: MouseEvent): boolean {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false
+  event.preventDefault()
+  return true
+}
+
 /** What a contextual "something look wrong here?" link prefills the report form with. */
 export interface ReportSeed {
   kind: ReportKind
@@ -174,22 +185,19 @@ export function useOverlays() {
   }
 
   function openAbout(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isAboutOpen.value = true
   }
 
   function openGarage(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isGarageOpen.value = true
   }
 
   function openProfile(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     isProfileOpen.value = true
   }
@@ -201,8 +209,7 @@ export function useOverlays() {
    * report can't bleed into an unrelated one.
    */
   function openReport(event: MouseEvent, seed?: ReportSeed) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     returnsFocusToMenuToggle.value = false
     reportSeed.value = seed
     isReportOpen.value = true
@@ -240,8 +247,7 @@ export function useOverlays() {
    * sitting over it.
    */
   function openReportFromAbout(event: MouseEvent) {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     handOverOverlay(() => {
       reportSeed.value = undefined
       isReportOpen.value = true
@@ -256,8 +262,7 @@ export function useOverlays() {
    */
   function openProfileFromGarage(event: MouseEvent) {
     if (!isGarageOpen.value) return openProfile(event)
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
+    if (!claimsPlainClick(event)) return
     handOverOverlay(() => {
       isProfileOpen.value = true
     })
