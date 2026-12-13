@@ -1,8 +1,9 @@
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
 import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
+import { SETTINGS_STORAGE_KEYS } from '../utils/settingsTransfer'
 
-const STORAGE_KEY = 'zwift-bikes:garage'
-const WHEELS_STORAGE_KEY = 'zwift-bikes:garage-wheels'
+const STORAGE_KEY = SETTINGS_STORAGE_KEYS.garage
+const WHEELS_STORAGE_KEY = SETTINGS_STORAGE_KEYS.wheels
 
 /**
  * Tracks which bike frames the user says they own, and at what upgrade

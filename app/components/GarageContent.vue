@@ -174,7 +174,7 @@ const activeTab = ref('bikes')
     </p>
 
     <SiteNotice title="Stored on this device only">
-      <p>Your garage is saved in this browser's local storage – there's no account system, so it won't follow you to another device or browser.</p>
+      <p>Your garage is saved in this browser's local storage – there's no account system. To use it on another device or browser, copy a settings code from your Profile.</p>
     </SiteNotice>
 
     <UTabs

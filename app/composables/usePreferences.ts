@@ -1,8 +1,9 @@
 import type { BikeCategory } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
+import { SETTINGS_STORAGE_KEYS } from '../utils/settingsTransfer'
 
-const STORAGE_KEY = 'zwift-bikes:preferences'
+const STORAGE_KEY = SETTINGS_STORAGE_KEYS.preferences
 
 /**
  * Small general-purpose UI preferences that should persist across visits

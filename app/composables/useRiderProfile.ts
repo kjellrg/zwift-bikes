@@ -3,8 +3,9 @@ import { clampTttClimbWkg, clampTttRiders } from '#shared/utils/physics/draft'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
 import { clampPowerW, clampSprintPowerW, storedPowerW } from '#shared/utils/riderBounds'
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
+import { SETTINGS_STORAGE_KEYS } from '../utils/settingsTransfer'
 
-const STORAGE_KEY = 'zwift-bikes:rider-profile'
+const STORAGE_KEY = SETTINGS_STORAGE_KEYS.profile
 
 /**
  * Weight bounds, matching the sliders on the route/segment pages. Kept wide

@@ -347,6 +347,7 @@ useHead({
       :seed-item="reportSeed?.item"
       :seed-ride="reportSeed?.ride"
     />
+    <SettingsImportFromLink />
 
     <SiteMotdBanner />
 

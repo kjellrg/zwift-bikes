@@ -119,7 +119,7 @@ const tttClimbLabelId = useId()
 <template>
   <div class="space-y-6">
     <SiteNotice title="Stored on this device only">
-      <p>Your profile is saved in this browser's local storage – there's no account system, so it won't follow you to another device or browser.</p>
+      <p>Your profile is saved in this browser's local storage – there's no account system. To use it on another device or browser, copy a settings code at the bottom of this page.</p>
     </SiteNotice>
 
     <div class="divide-y divide-default border-y border-default [&>*]:py-5">
@@ -363,5 +363,7 @@ const tttClimbLabelId = useId()
         </p>
       </div>
     </div>
+
+    <SettingsTransfer />
   </div>
 </template>
