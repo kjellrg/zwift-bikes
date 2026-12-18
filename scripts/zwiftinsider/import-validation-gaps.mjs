@@ -97,7 +97,8 @@ const FRAME_ALIASES = {
   'Quintana Roo V-PRi': 'QuintanaRoo V-PRI',
   // Update 1.127: the sheet's "Factor ONE" is the 2026 bike, the old one is retitled.
   'Factor ONE': 'Factor ONE 2026',
-  'Factor One 2020': 'Factor One'
+  'Factor One 2020': 'Factor One',
+  'Factor MONZA': 'Factor MONZA Rapha Edition'
 }
 
 // Verified against the WHEEL_SPEED_DATA keys (which validate-speed-data.mjs
@@ -127,6 +128,7 @@ const WHEEL_ALIASES = {
   // Update 1.123's discs, which the game named on 2026-10-09.
   'CADEX 4-Spoke/Disc': 'Cadex 4-Spoke/Disc',
   'Black Inc THREE/ZERO': 'BlackInc Three/Zero',
+  'Black Inc HYPER 62': 'BlackInc HYPER 62',
   'ENVE SES 2.2': 'Enve SES 2.2',
   'ENVE SES 3.4': 'Enve SES 3.4',
   'ENVE SES 4.5 PRO': 'Enve SES 4.5 PRO',

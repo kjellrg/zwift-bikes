@@ -98,6 +98,13 @@ export const ACCEPTED_GAPS = [
     ]
   },
   {
+    reason: 'the dictionary calls the 2026 bike plain "Factor ONE", which a case-insensitive match makes the 2020 "Factor One"; the 2020 bike keeps its name and the 2026 bike keeps its year, so the two never share a table row',
+    findings: [
+      { kind: 'frame-rename', id: 645692457, ours: 'Factor ONE 2026', theirs: 'Factor ONE' },
+      { kind: 'duplicate-name', group: 'frame', name: 'Factor ONE', ids: [645692457, 3469325930] }
+    ]
+  },
+  {
     reason: 'two novelty Zwift BigWheel records under one name, both shipped by zwift-data; the catalog lets the name be shared on purpose (KNOWN_SHARED_FRAME_NAMES, catalogNames.ts) and nothing measured or schemed is keyed on it',
     findings: [{ kind: 'duplicate-name', group: 'frame', name: 'Zwift BigWheel', ids: [2029842509, 3079625256] }]
   },

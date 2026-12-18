@@ -1120,6 +1120,38 @@
     "crrDelta": -0.0003
    }
   ],
+  "Factor MONZA Rapha Edition": [
+   {
+    "cdaDeltaM2": -0.016695478861426832,
+    "bikeMassDeltaKg": -1.0106362609335595,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.01966970848464286,
+    "bikeMassDeltaKg": -1.0181413246400628,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.01972804282641691,
+    "bikeMassDeltaKg": -1.4230594194928377,
+    "crrDelta": 0
+   },
+   {
+    "cdaDeltaM2": -0.019676033231509987,
+    "bikeMassDeltaKg": -1.4303862440986355,
+    "crrDelta": -0.0003
+   },
+   {
+    "cdaDeltaM2": -0.020736494001674294,
+    "bikeMassDeltaKg": -1.4310573733928966,
+    "crrDelta": -0.0003
+   },
+   {
+    "cdaDeltaM2": -0.020731073805753425,
+    "bikeMassDeltaKg": -1.637475933193421,
+    "crrDelta": -0.0003
+   }
+  ],
   "Factor ONE 2026": [
    {
     "cdaDeltaM2": -0.01741652250664774,
@@ -4132,6 +4164,11 @@
   ]
  },
  "wheels": {
+  "BlackInc HYPER 62": {
+   "cdaDeltaM2": -0.01168124232747006,
+   "bikeMassDeltaKg": -0.1838252124621893,
+   "crrDelta": 0
+  },
   "BlackInc Three/Zero": {
    "cdaDeltaM2": -0.015146399936241367,
    "bikeMassDeltaKg": 0.5398587666077992,

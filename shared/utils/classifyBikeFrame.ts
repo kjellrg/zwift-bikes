@@ -315,7 +315,7 @@ const HANDBIKE_RE = /handcycle/i
 // "Tron"/Concept bikes which Zwift itself files under the Fun tab.
 const FUNBIKE_RE = /recumbent trike|atomic cruiser|big\s*wheel|bmx bandit|\bbat\b|\bsafety\b|mx rider|buffalo|roller blade|skeletal|brompton|default\s*orange|\bconcept\b|golden concept|8-bit|\btrike\b/i
 
-const GRAVEL_RE = /grail|checkpoint|diverge|grizl|\bcrux\b|topstone|revolt|exploro|aspero|true\s*grit|allroad|devote|super\s*x\b|\bepic\b|spark\s*rc|super\s*caliber|dogma\s*gr\b|zwift\s+(mountain|gravel)/i
+const GRAVEL_RE = /grail|checkpoint|diverge|grizl|\bcrux\b|topstone|revolt|exploro|aspero|true\s*grit|allroad|devote|super\s*x\b|\bepic\b|spark\s*rc|super\s*caliber|dogma\s*gr\b|\belara\b|zwift\s+(mountain|gravel)/i
 
 const TT_NAME_RE = /\btt\b/i
 

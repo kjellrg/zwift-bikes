@@ -169,8 +169,12 @@ export const FRAME_UPGRADE_SCHEMES: Record<string, UpgradeScheme> = {
   'Cube Litening': { axis: 'distance', tier: 'mid' },
   'Cube Litening C:68X': { axis: 'distance', tier: 'high' },
   'Factor One': { axis: 'distance', tier: 'high' },
-  // By hand: the dictionary name is still a placeholder, so its lvId isn't read; sibling Factor One and ZwiftInsider's frame page say distance / high-end.
+  // By hand: the supplement key differs from the dictionary's name, so its lvId isn't read; sibling Factor One and ZwiftInsider's frame page say distance / high-end.
   'Factor ONE 2026': { axis: 'distance', tier: 'high' },
+  // lvId 4169711732 (the dictionary), which ZwiftInsider's frame page confirms.
+  'Factor MONZA Rapha Edition': { axis: 'distance', tier: 'high' },
+  // Gravel frames aren't in FRAME_SPEED_DATA (the sheet measures ELARA on a gravel wheelset, not the road baseline).
+  'Factor ELARA': { axis: 'distance', tier: 'high', awaitingMeasurement: true },
   'Felt AR': { axis: 'distance', tier: 'mid' },
   'Felt FR': { axis: 'distance', tier: 'high' },
   'Focus Izalco Max': { axis: 'distance', tier: 'mid' },
