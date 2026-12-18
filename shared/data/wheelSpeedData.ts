@@ -45,6 +45,7 @@ export interface WheelSpeedSample {
 }
 
 export const WHEEL_SPEED_DATA: Record<string, WheelSpeedSample> = {
+  'BlackInc HYPER 62': { flatGapSec: 42.1, climbGapSec: 12.1, at150W: { flatGapSec: 41.5, climbGapSec: 7.1 }, onTtFrame: { flatGapSec: 47.5, climbGapSec: 9.4 } },
   'BlackInc Three/Zero': { flatGapSec: 52.7, climbGapSec: -14.3, at150W: { flatGapSec: 50.3, climbGapSec: -24.1 }, onTtFrame: { flatGapSec: 70.8, climbGapSec: -15.1 } },
   'Bontrager Aeolus5': { flatGapSec: 17.3, climbGapSec: -3.1, at150W: { flatGapSec: 16.6, climbGapSec: -6 }, onTtFrame: { flatGapSec: 19.5, climbGapSec: -4.2 } },
   'Cadex 36': { flatGapSec: 5.2, climbGapSec: 6.4, at150W: { flatGapSec: 6, climbGapSec: 5.4 }, onTtFrame: { flatGapSec: 5.8, climbGapSec: 5 } },

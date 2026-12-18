@@ -60,7 +60,8 @@ const SHEET_NAME_ALIASES = {
   'Quintana Roo V-PRi': 'QuintanaRoo V-PRI',
   // Update 1.127: the sheet's "Factor ONE" is the 2026 bike, the old one is retitled.
   'Factor ONE': 'Factor ONE 2026',
-  'Factor One 2020': 'Factor One'
+  'Factor One 2020': 'Factor One',
+  'Factor MONZA': 'Factor MONZA Rapha Edition'
 }
 
 const args = parseArgs(process.argv.slice(2))

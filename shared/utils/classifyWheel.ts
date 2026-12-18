@@ -32,7 +32,7 @@ import { solveWheelEquipmentDelta } from './physics/equipment'
  * pulled from Zwift's game engine.
  */
 
-const GRAVEL_RE = /xplr|terra|gravel|g23|\bgrc\b|\bgr\b|mountain/i
+const GRAVEL_RE = /xplr|terra|gravel|g23|\bgrc\b|\bgr\b|mountain|sixty\s*four/i
 // "three/zero" is the BlackInc Three/Zero, a disc rear whose name never
 // says so (update 1.123); without it the wheel would classify allrounder
 // and miss the TT-disc residual in physics/equipment.ts.

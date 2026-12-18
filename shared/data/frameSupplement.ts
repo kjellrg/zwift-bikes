@@ -88,7 +88,7 @@ export const SUPPLEMENT_FRAMES: BikeFrame[] = [
   // like the old "QuintanaRoo Roo V-PR".
   { id: 2475649027, name: 'QuintanaRoo V-PRI', modelYear: 2026, isTT: true },
   { id: 2389526374, name: 'Cube Aerium C:68X', modelYear: 2026, isTT: true },
-  // The one entry whose name does NOT follow the dictionary. The dictionary
+  // One of two entries (with Factor ONE 2026) whose name does NOT follow the dictionary. The dictionary
   // calls this frame plain "Cervelo P5", which is also the name of the 2015
   // bike (3932292289) - and name is the key of every speed-data and scheme
   // table, so the two would share one row. The 2015 bike keeps the plain
@@ -98,11 +98,15 @@ export const SUPPLEMENT_FRAMES: BikeFrame[] = [
   { id: 1969226988, name: 'Cervelo P5 2026', modelYear: 2026, isTT: true },
   // Halo TT, absent from zwift-data 2.1; dictionary record verified 2026-11-21.
   { id: 1298256174, name: 'Cervelo Baracchi', modelYear: 2026, isTT: true },
-  // Update 1.127. The dictionary record (verified 2026-12-08) is still the
-  // placeholder `Factor LOC_ENTITLEMENT_CYCLING_BIKE_FACTOR_ONE_NAME`, and
-  // plain "Factor ONE" would collide with the 2020 "Factor One", so the key
-  // carries its year. Provisional: re-key once the dictionary names it.
-  { id: 645692457, name: 'Factor ONE 2026', modelYear: 2026, isTT: false }
+  // Update 1.127. The dictionary calls this frame plain "Factor ONE" (named
+  // since 2026-12-11), which is also the 2020 "Factor One" under a
+  // case-insensitive match, so the key carries its year like the Cervelo P5
+  // above; `dictionary:check` accepts the difference for this id only.
+  { id: 645692457, name: 'Factor ONE 2026', modelYear: 2026, isTT: false },
+  // Dictionary records verified 2026-12-18; id/isTT/modelYear/name verbatim.
+  // MONZA Rapha Edition is granted to Rapha Cycling Club members, not sold in the Drop Shop.
+  { id: 394211468, name: 'Factor MONZA Rapha Edition', modelYear: 2026, isTT: false },
+  { id: 1103715569, name: 'Factor ELARA', modelYear: 2026, isTT: false }
 ]
 
 /**

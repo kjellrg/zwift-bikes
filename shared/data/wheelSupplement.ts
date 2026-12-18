@@ -48,7 +48,10 @@ export const SUPPLEMENT_FRONT_WHEELS: BikeFrontWheel[] = [
   { id: 3827121667, name: 'Cadex 4-Spoke/Disc', imageName: 'Wheel_Cadex4SpokeDisc65' },
   { id: 1690454004, name: 'BlackInc Three/Zero', imageName: 'Wheel_BlackIncThreeZero2026' },
   // Baracchi's fixed wheels; dictionary verified 2026-11-21, excluded by INTEGRATED_ONLY_WHEELS.
-  { id: 2616023348, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' }
+  { id: 2616023348, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' },
+  // Update 1.127; dictionary verified 2026-12-18.
+  { id: 1170786634, name: 'BlackInc HYPER 62', imageName: 'Wheel_BlackInc622026' },
+  { id: 1731337656, name: 'BlackInc SIXTY FOUR', imageName: 'Wheel_BlackInc642026' }
 ]
 
 export const SUPPLEMENT_REAR_WHEELS: BikeRearWheel[] = [
@@ -56,7 +59,9 @@ export const SUPPLEMENT_REAR_WHEELS: BikeRearWheel[] = [
   { id: 659802619, name: 'Reserve Infinity Disc-set', imageName: 'Wheel_ReserveInfinityDisc2026' },
   { id: 3443883036, name: 'Cadex 4-Spoke/Disc', imageName: 'Wheel_Cadex4SpokeDisc65' },
   { id: 2002469001, name: 'BlackInc Three/Zero', imageName: 'Wheel_BlackIncThreeZero2026' },
-  { id: 1462759504, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' }
+  { id: 1462759504, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' },
+  { id: 3374402493, name: 'BlackInc HYPER 62', imageName: 'Wheel_BlackInc622026' },
+  { id: 836960267, name: 'BlackInc SIXTY FOUR', imageName: 'Wheel_BlackInc642026' }
 ]
 
 /** An upstream wheel record the game no longer has, named for the reader and the validator. */
