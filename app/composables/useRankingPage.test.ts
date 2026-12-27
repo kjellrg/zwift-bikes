@@ -246,14 +246,11 @@ describe('useRankingPage', () => {
       expect(page.answer.value?.summary).toMatch(/^WTRL bans TT frames from a Race of Truth\. WTRL turns the draft off for a Race of Truth, so the time is for riding solo\. ZwiftBikes predicts /)
       expect(page.hideTtCategory.value).toBe(true)
       // The Rider card's fixed levers, in the race page's words.
-      expect(page.rules.value).toMatchObject({ ttBarredReason: 'WTRL bans TT frames from a Race of Truth.', draftLockedReason: 'WTRL turns the draft off for a Race of Truth.', draftNudge: undefined })
+      expect(page.rules.value).toMatchObject({ ttBarredReason: 'WTRL bans TT frames from a Race of Truth.', draftLockedReason: 'WTRL turns the draft off for a Race of Truth.' })
     })
 
-    it('nudges a segment told a mass-start format towards race draft mode, as the race page does', () => {
-      const { page, appliedInputs } = segmentSetup({ ...sprint, ...rideRulesForFormat('points') })
-      expect(page.rules.value?.draftNudge).toMatchObject({ mode: 'race', text: expect.stringMatching(/^This is a points race, but the ranking below is computed for a lone rider/) })
-      appliedInputs.value = { ...appliedInputs.value, draftMode: 'race' }
-      expect(page.rules.value?.draftNudge).toBeUndefined()
+    it('gives the Rider card the draft of the format a segment is told, as the race page does, and none without one', () => {
+      expect(segmentSetup({ ...sprint, ...rideRulesForFormat('points') }).page.rules.value).toMatchObject({ draftMode: 'race', draftLockedReason: undefined })
       expect(segmentSetup(sprint).page.rules.value).toBeUndefined()
     })
 

@@ -1,6 +1,6 @@
 import type { BikeCategory } from '../types/catalog'
 import type { RaceFormat } from './events'
-import { draftingAllowed, ttBikesAllowed } from './events'
+import { draftingAllowed, formatDraftMode, ttBikesAllowed } from './events'
 import type { DraftMode } from './physics/draft'
 import { TTT_DEFAULT_RIDERS } from './physics/draft'
 import { RECOMMEND_MAX_LIMIT } from './recommendLimits'
@@ -65,8 +65,8 @@ export interface AssignedBike {
  * A Ride with nothing to rank is no Ride: a race category group racing a
  * route the catalog doesn't have hands over `undefined` instead, and then no
  * request goes out at all. Everything but `course` is optional, and absent
- * means the ordinary case: a whole route ridden with every frame legal,
- * drafting on, at race power.
+ * means the ordinary case: a whole route ridden with every frame legal, in the
+ * rider's own draft mode, at race power.
  */
 export interface Ride {
   course: RideCourse
@@ -95,7 +95,8 @@ export interface Ride {
    *
    * It is what the two rules below are derived from, and it exists on the
    * Ride so that a ranking can be *described* by the format it was ranked
-   * under - "TT frames barred" alone does not say which rule produced it.
+   * under - "TT frames barred" alone does not say which rule produced it. It
+   * also decides the draft the ride is ranked in - see `rideDraftMode`.
    * Set all three through `rideRulesForFormat`, never one at a time.
    */
   raceFormat?: RaceFormat
@@ -106,10 +107,17 @@ export interface Ride {
   ttFramesAllowed?: boolean
   /**
    * Whether the ride is drafted at all. WTRL switches drafting off entirely
-   * in a Race of Truth, so it is ridden solo whatever the rider's stored
-   * draft mode says.
+   * in a Race of Truth, so it is ridden solo whatever draft the rider asks
+   * for.
    */
   draftingAllowed?: boolean
+  /**
+   * The draft the rider chose for this Ride only, in place of the one its Race
+   * format is raced in. Never stored: the rider's own draft mode is
+   * `RiderInputs.draftMode`, which a Ride with a format does not read. Absent
+   * means they chose none.
+   */
+  draftMode?: DraftMode
   /**
    * Which of the rider's two power numbers this ride is ridden at. A sprint
    * segment is a sprint effort; everything else is race pace.
@@ -201,13 +209,20 @@ export function rideCategory(stored: BikeCategory | 'all', ride: Ride | undefine
 }
 
 /**
- * The rider's persisted draft mode, made legal for this ride - the exact
- * counterpart of `rideCategory`, and for the same reason. A ranking computed
- * at bunch speeds for a ride with no draft would be minutes fast and could
- * genuinely reorder the list, so it is forced to solo.
+ * The draft this ride is ranked in. The first of these that answers:
+ *
+ * 1. Solo, where there is no draft to be had: a ranking computed at bunch
+ *    speeds would be minutes fast there and could genuinely reorder the list.
+ * 2. The draft the rider chose for this Ride.
+ * 3. The draft its Race format is raced in. The rider's stored mode has no say
+ *    in a race: a solo time for a bunch race is minutes slow, and its fastest
+ *    bike can be a different one.
+ * 4. The rider's stored draft mode, which is what a ride that is not a race
+ *    has always used.
  */
-export function rideDraftMode(stored: DraftMode, ride: Ride | undefined): DraftMode {
-  return ride?.draftingAllowed === false ? 'solo' : stored
+export function rideDraftMode(stored: DraftMode, ride: Pick<Ride, 'raceFormat' | 'draftingAllowed' | 'draftMode'> | undefined): DraftMode {
+  if (ride?.draftingAllowed === false) return 'solo'
+  return ride?.draftMode ?? (ride?.raceFormat ? formatDraftMode(ride.raceFormat) : stored)
 }
 
 /**
@@ -295,8 +310,8 @@ export function assignedBikeRankingLine(bike: AssignedBike): string {
  *   silently rank a different pool than the switches claim.
  * - `category` and `draftMode` are omitted for their "everything"/"nothing"
  *   values rather than sent - see `rideCategory` for `all`, and note that
- *   solo is also the default every page is prerendered with, so the default
- *   query stays the short one crawlers see.
+ *   solo is also what every page but a race is prerendered with, so the
+ *   default query stays the short one crawlers see.
  *
  * `race` draft mode sends nothing but the mode itself - one field-calibrated
  * constant, no parameters - so its cache key stays as clean as solo's.
@@ -345,7 +360,8 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
  * prerendered page and its markdown twin rank one rider under one set of
  * rules by construction.
  *
- * - The rider is the phantom one in `riderBounds.ts`, solo.
+ * - The rider is the phantom one in `riderBounds.ts`, solo - except on a Ride
+ *   with a Race format, which is ridden in that format's draft.
  * - `standard` frames only, not `all`: see `bikeCategory` in `usePreferences`.
  * - Verified equipment only, and the purchasable Halo frames left out (the
  *   endpoints' own default includes them; the pages always send the flag).

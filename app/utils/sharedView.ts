@@ -1,6 +1,8 @@
 import type { BikeCategory } from '../../shared/types/catalog'
+import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
+import { formatDraftMode } from '#shared/utils/events'
 import { DRAFT_MODES } from '#shared/utils/physics/draft'
 import { LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF } from '#shared/utils/recommendQuery'
 
@@ -112,14 +114,18 @@ export interface SharedViewState {
   includeLeadIn?: boolean
   bike: string
   category: BikeCategory | 'all'
+  /** The draft the page ranks in. */
   draft: DraftMode
+  /** The Race format the Ride is told, whose own draft is then the one a clean link omits. */
+  raceFormat?: RaceFormat
 }
 
 /**
  * The query patch that carries `state` - for `useUrlState.replaceQuery`, so
  * `undefined` removes the key. Only non-default values are written, and
  * "default" means the HARD default (the lowest selection, no search,
- * `standard`, `solo`), not the rider's stored preference: a rider with a
+ * `standard`, and `solo` or, on a Ride told a Race format, that format's own
+ * draft), not the rider's stored preference: a rider with a
  * saved `tt` category sees
  * `?category=tt`, which is exactly what makes their link reproduce their view
  * for someone whose stored category is something else - and for `rules`,
@@ -131,7 +137,7 @@ export function sharedViewQueryPatch(state: SharedViewState): Record<string, str
   const patch: Record<string, string | number | undefined> = {
     bike: state.bike || undefined,
     category: state.category !== 'standard' ? state.category : undefined,
-    draft: state.draft !== 'solo' ? state.draft : undefined
+    draft: state.draft !== (state.raceFormat ? formatDraftMode(state.raceFormat) : 'solo') ? state.draft : undefined
   }
   if (state.includeLeadIn !== undefined) patch[LEAD_IN_LINK_KEY] = state.includeLeadIn ? undefined : LEAD_IN_LINK_OFF
   if (state.selection) {

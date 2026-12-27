@@ -152,10 +152,8 @@ export function useRankingPage<S extends RideStatement>(inputs: RankingPageInput
   const shareCard = computed(() => rankingPageShareCard(topCombo.value, appliedResolvedRide.value))
 
   // The Race format rules of the live Ride - what the rider may pick, so a
-  // control never offers a value the pending request will discard - with the
-  // nudge towards the format's own draft mode read against the Applied one,
-  // the draft mode the ranking on screen was computed under.
-  const rules = computed(() => raceFormatRules(inputs.ride(), appliedInputs.value.draftMode))
+  // control never offers a value the pending request will discard.
+  const rules = computed(() => raceFormatRules(inputs.ride()))
   const hideTtCategory = computed(() => rules.value?.ttFramesBarred ?? false)
 
   // "Why this bike wins here", about rank 1 on the course its time was
@@ -212,7 +210,7 @@ export function useRankingPage<S extends RideStatement>(inputs: RankingPageInput
     shareCard,
     /** The page's Ride statement for the live Ride - its heading, Fact row, head and share card read it. */
     statement,
-    /** The live Ride's Race format rules, with the draft nudge for the Applied draft mode; undefined when it is told no format. */
+    /** The live Ride's Race format rules; undefined when it is told no format. */
     rules,
     /** Whether the chips above the table drop the TT category. */
     hideTtCategory,

@@ -220,9 +220,10 @@ function recommendQuery(args: Record<string, unknown>, profile: RiderProfile, ra
   // a paceline or bunch saving there would be minutes fast and could reorder
   // the list. The header says so - see `formatRaceFormatAssumption` - because
   // an override a model cannot see is one it will confidently misreport.
-  // A TTT format is deliberately NOT read as `draftMode: 'ttt'`: the race page
-  // doesn't make that leap either, and a rider asking about TTT equipment may
-  // want the solo baseline.
+  // Any other format is deliberately NOT read as a draft mode. The race page
+  // does read it as one (`rideDraftMode`), but it shows the rider the draft
+  // beside the time; here the draft is the caller's to pass, and a rider
+  // asking about race equipment may want the solo baseline.
   const requested = args.draftMode === 'ttt' ? 'ttt' : args.draftMode === 'race' ? 'race' : undefined
   const draftMode = raceFormat !== undefined && !draftingAllowed(raceFormat) ? undefined : requested
   return {

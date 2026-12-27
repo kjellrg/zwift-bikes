@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, visit } from './support'
+import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
  * The race recommendation journey (issues #217, #257): a race page built from the
@@ -33,6 +33,11 @@ const TTT = '/events/zrl-2026-27/round-1-week-4'
 
 const recommendation = (page: Page) => page.locator('section:has(#ride-recommendation-heading)')
 const riderCard = (page: Page) => page.locator('aside:has(#rider-card-heading)')
+const riderLine = (page: Page) => page.getByRole('group', { name: 'Rider' })
+const draftSelect = (page: Page) => page.getByRole('button', { name: 'Draft mode', exact: true })
+/** The way back to the race's own draft, in the card's summary line; its lever has another. */
+const restoreRaceDraft = (page: Page) => riderLine(page).getByRole('button', { name: 'Restore the race format\'s draft' })
+const draftParam = (page: Page) => new URL(page.url()).searchParams.get('draft')
 const facts = (page: Page) => page.getByRole('list', { name: 'Ride facts' })
 const rideNotes = (page: Page) => page.getByRole('list', { name: 'About this ride' })
 const hero = (page: Page) => page.locator('#course-hero')
@@ -54,6 +59,14 @@ async function pickGroup(page: Page, label: string | RegExp) {
   return rerank(page, async () => {
     await groupPicker(page).click()
     await page.getByRole('option', { name: label }).click()
+  })
+}
+
+/** Picks a draft on the Rider card and waits for the ranking it triggers. */
+async function pickDraft(page: Page, name: string) {
+  return rerank(page, async () => {
+    await draftSelect(page).click()
+    await page.getByRole('option', { name, exact: true }).click()
   })
 }
 
@@ -188,9 +201,8 @@ test.describe('race recommendation', () => {
     expect(ranked, 'the stored mode is substituted, not fetched around').toBe(0)
     await expect(answer(page)).toContainText('/ solo;')
 
-    // A rule, not a nudge: stated in the notes, with nothing to switch to.
+    // Stated in the notes, with nothing to switch to.
     await expect(rideNotes(page)).toContainText('WTRL turns the draft off for a Race of Truth, so the ranking is ridden solo')
-    await expect(page.getByRole('button', { name: 'Dismiss draft mode hint' })).toHaveCount(0)
     await expect(page.getByRole('group', { name: 'Rider' })).toContainText('Solo')
     // The card shows the draft as fixed, with its reason: a live-looking
     // control that changed nothing would be a lie about the times below.
@@ -249,18 +261,17 @@ test.describe('race recommendation', () => {
   })
 
   test('keeps its draft explanation on the Applied rider when a new mode fails', async ({ page }) => {
-    await visit(page, `${SCRATCH}?draft=race`)
+    await visit(page, SCRATCH)
     await expect(answer(page)).toContainText('/ race drafting;')
     await page.route(url => isListingUrl(url.toString()), route => route.fulfill({
       status: 400, json: { statusCode: 400, message: 'Refresh failed' }
     }))
-    await page.getByRole('button', { name: 'Draft mode', exact: true }).click()
+    await draftSelect(page).click()
     const response = page.waitForResponse(isListingResponse)
     await page.getByRole('option', { name: 'Solo', exact: true }).click()
     expect((await response).status()).toBe(400)
     await ready(page)
     await expect(answer(page)).toContainText('/ race drafting;')
-    await expect(page.getByText(/ranking below is computed for a lone rider/)).toHaveCount(0)
   })
 
   test('shows where the points are as a tab, and stars them on the Course hero', async ({ page }) => {
@@ -286,18 +297,21 @@ test.describe('race recommendation', () => {
   })
 
   test('plans the paceline for a team time trial, where TT frames are legal', async ({ page }) => {
-    await page.addInitScript(() => localStorage.setItem('zwift-bikes:rider-profile', JSON.stringify({ draftMode: 'ttt' })))
-    const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('draftMode=ttt'))
+    // Nobody chose TTT drafting: the format did, and the page is served in it.
     await visit(page, TTT)
-    const query = new URL((await listing).url()).searchParams
-    expect(query.get('excludeTT'), 'Zwift gives TT frames draft in a TTT, so they are legal').toBeNull()
-
+    await expect(riderLine(page)).toContainText('TTT paceline')
+    await expect(answer(page)).toContainText('TTT paceline (8 riders)')
     await expect(rideNotes(page)).toContainText('Zwift enables TT frames')
     await expect(answer(page)).toContainText('Zwift enables TT frames – and gives them draft – for team time trials.')
     await expect(rideNotes(page)).toContainText(/paceline|sector/i)
 
     await tab(page, 'TTT plan').click()
     await expect(panel(page, 'TTT plan')).toContainText('rider paceline')
+
+    const { query } = await rerank(page, () => page.getByRole('switch', { name: 'Include Halo bikes' }).click())
+    expect(query.get('draftMode')).toBe('ttt')
+    expect(query.get('tttRiders')).toBe('8')
+    expect(query.get('excludeTT'), 'Zwift gives TT frames draft in a TTT, so they are legal').toBeNull()
   })
 
   test('compares setups and reaches the whole catalog from the search box', async ({ page, isMobile }) => {
@@ -336,6 +350,68 @@ test.describe('race recommendation', () => {
     await expect(hero(page)).toBeVisible()
   })
 
+  test('rides each race in its own draft, and a change lasts for that race only', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the desktop journey covers the draft lever')
+    const profile = { draftMode: 'solo' }
+    const storedProfile = () => page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:rider-profile') ?? '{}'))
+    await seedRiderProfile(page, profile)
+    await visit(page, SPLIT_BY_LAPS)
+    // The rider's saved solo has no say in a bunch race, and the card says whose choice it was.
+    await expect(riderLine(page)).toContainText('Race draft')
+    await expect(answer(page)).toContainText('/ race drafting;')
+    await expect(riderCard(page)).toContainText('Set by the race format')
+    await expect(restoreRaceDraft(page)).toHaveCount(0)
+    expect(draftParam(page)).toBeNull()
+
+    const { query } = await pickDraft(page, 'Solo')
+    expect(query.has('draftMode')).toBe(false)
+    await expect(riderLine(page)).toContainText('Solo')
+    await expect(answer(page)).toContainText('/ solo;')
+    await expect(riderCard(page)).toContainText('Changed for this page only')
+    // Written out, although solo is what a route page's clean link means.
+    await expect.poll(() => draftParam(page)).toBe('solo')
+    expect(await storedProfile()).toEqual(profile)
+
+    // On to another race of the season: a draft of its own, and nothing of this one's.
+    await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Zwift Racing League 2026/27' }).click()
+    await page.locator(`a[href="${TTT}"]`).first().click()
+    await page.waitForURL(`**${TTT}`)
+    await ready(page)
+    await expect(riderLine(page)).toContainText('TTT paceline')
+    await expect(restoreRaceDraft(page)).toHaveCount(0)
+    expect(draftParam(page)).toBeNull()
+
+    // And the way back, on the first one: picking the race's own draft is not a change.
+    await visit(page, `${SPLIT_BY_LAPS}?draft=solo`)
+    await expect(answer(page)).toContainText('/ solo;')
+    await rerank(page, () => restoreRaceDraft(page).click())
+    await expect(answer(page)).toContainText('/ race drafting;')
+    await expect(restoreRaceDraft(page)).toHaveCount(0)
+    await expect.poll(() => draftParam(page)).toBeNull()
+    expect(await storedProfile()).toEqual(profile)
+  })
+
+  test('keeps a route link\'s draft off a race page, and drops one a Race of Truth has no use for', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the desktop journey covers shared views')
+    await visit(page, '/routes/makuri-40?draft=ttt')
+    await expect(riderLine(page)).toContainText('TTT paceline')
+    // The route's own link to the race coming up on it.
+    await page.locator(`a[href="${SPLIT_BY_COURSE}"]`).first().click()
+    await page.waitForURL(`**${SPLIT_BY_COURSE}`)
+    await ready(page)
+    await expect(riderLine(page)).toContainText('Race draft')
+    expect(draftParam(page)).toBeNull()
+    // Off the race again, the visit's draft is still the link's, and not the race's.
+    await page.getByRole('link', { name: 'Fastest bike for Makuri 40', exact: true }).click()
+    await page.waitForURL(/\/routes\/makuri-40\?draft=ttt$/)
+    await ready(page)
+    await expect(riderLine(page)).toContainText('TTT paceline')
+
+    await visit(page, `${RACE_OF_TRUTH}?draft=race`)
+    await expect(answer(page)).toContainText('/ solo;')
+    await expect.poll(() => draftParam(page)).toBeNull()
+  })
+
   test('reproduces a shared view without storing any of it', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the desktop journey covers shared views')
     const stored = () => page.evaluate(() => ({
@@ -352,7 +428,7 @@ test.describe('race recommendation', () => {
     // link's category lands as the substitution the ranking actually made.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Round 1 Week 3: Urumaze$/)
     await expect(groupPicker(page)).toHaveText('C/D – 1 lap')
-    await expect(page.getByRole('group', { name: 'Rider' })).toContainText('TTT')
+    await expect(riderLine(page)).toContainText('TTT')
     await expect(answer(page)).toContainText('all bike categories')
 
     expect(await stored(), 'a link someone sent never writes to the rider\'s own settings').toEqual({
@@ -360,10 +436,10 @@ test.describe('race recommendation', () => {
       profile: JSON.stringify({ draftMode: 'solo' })
     })
 
-    // Restoring the saved draft mode ends the override and re-ranks.
-    await rerank(page, () => page.getByRole('button', { name: 'Restore my saved draft mode' }).first().click())
-    await expect(page.getByRole('group', { name: 'Rider' })).toContainText('Solo')
-    expect(new URL(page.url()).searchParams.get('draft')).toBeNull()
+    // Restoring goes back to the race's draft, not to the rider's saved solo.
+    await rerank(page, () => restoreRaceDraft(page).click())
+    await expect(riderLine(page)).toContainText('Race draft')
+    await expect.poll(() => draftParam(page)).toBeNull()
     // The group stays: it is the page's, and it is still what is being ranked.
     expect(new URL(page.url()).searchParams.get('group')).toBe('1')
   })

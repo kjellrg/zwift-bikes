@@ -1,12 +1,16 @@
 import type { Ref } from 'vue'
-import { LEAD_IN_LINK_KEY } from '#shared/utils/recommendQuery'
+import type { RaceFormat } from '../../shared/utils/events'
+import type { DraftMode } from '../../shared/utils/physics/draft'
+import { draftingAllowed, formatDraftMode } from '#shared/utils/events'
+import { LEAD_IN_LINK_KEY, rideDraftMode, rideRulesForFormat } from '#shared/utils/recommendQuery'
 import { sharedViewFromQuery, sharedViewQueryPatch, type SharedViewSelectionBounds, type SharedViewState } from '../utils/sharedView'
 
 /**
  * What a page ranks by beyond the Ride's identity, where it has such a thing:
  * the lap count on a route, the Category group on a race, the Race format a
- * segment is ridden under. One page has at most one, and a route page has the
- * Lead-in switch as well (`SharedViewLeadIn`).
+ * segment is ridden under. One page has at most one, beside which a route page
+ * has the Lead-in switch (`SharedViewLeadIn`) and a page told a Race format its
+ * draft (`SharedViewRaceDraft`).
  */
 export type SharedViewSelection<Value extends string = string>
   = | {
@@ -40,6 +44,32 @@ export type SharedViewSelection<Value extends string = string>
 export interface SharedViewLeadIn {
   value: Ref<boolean>
   offered: () => boolean
+}
+
+/**
+ * The draft of a page that can be told a Race format. While there is a format
+ * the draft is the page's own selection: `?draft=` sets `choice`, and the
+ * rider's draft mode - with whatever a link on an earlier page put in it - is
+ * neither read nor written. Without one the page's draft is the rider's, as on
+ * a route page.
+ */
+export interface SharedViewRaceDraft {
+  format: () => RaceFormat | undefined
+  /** The Ride's `draftMode`: what the rider chose in place of the format's draft, or undefined. */
+  choice: Ref<DraftMode | undefined>
+}
+
+export interface SharedViewOptions {
+  /** On a route page: see `SharedViewLeadIn`. */
+  leadIn?: SharedViewLeadIn
+  /**
+   * A page whose Ride has an Assigned bike: a link's `bike` and `category`
+   * could change nothing there, so they are neither applied nor kept in the
+   * URL, and the page never writes them.
+   */
+  filtersLocked?: boolean
+  /** On a page that can be told a Race format: see `SharedViewRaceDraft`. */
+  raceDraft?: SharedViewRaceDraft
 }
 
 /** How a selection reads out of a link: its ceiling is asked for here, at mount, not at setup. */
@@ -86,29 +116,26 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  *   refs - the settled search term, not the keystrokes - replaces the query
  *   with what `sharedViewQueryPatch` says is worth carrying.
  *
- * `leadIn` is the one selection a page may carry alongside its main one
- * (a route's laps): see `SharedViewLeadIn`.
- *
  * Reads `bikeCategory` and `draftMode` from their composables itself, the
  * way `useRecommendRequest` reaches the same stored state; the search refs
  * and the selection come from the page because they are the page's own, not
  * stored.
  * Called after `useRecommendRequest`, so its `onMounted` runs after the
  * request's own `load()` calls.
- *
- * `filtersLocked` is a page whose Ride has an Assigned bike: a link's `bike`
- * and `category` could change nothing there, so they are neither applied
- * nor kept in the URL, and the page never writes them.
  */
 export function useSharedView<Value extends string = string>(
   request: Pick<ReturnType<typeof useRecommendRequest>, 'bikeSearch' | 'bikeSearchDebounced'>,
   selection?: SharedViewSelection<Value>,
-  leadIn?: SharedViewLeadIn,
-  filtersLocked = false
+  { leadIn, filtersLocked = false, raceDraft }: SharedViewOptions = {}
 ) {
   const { param, replaceQuery } = useUrlState(useRoute(), useRouter())
   const { bikeCategory, categoryFromLink } = usePreferences()
   const { draftMode, draftModeFromLink } = useRiderProfile()
+
+  /** The draft the page ranks in: the page's own under a format, the rider's without one. */
+  function liveDraft(): DraftMode {
+    return rideDraftMode(draftMode.value, { ...rideRulesForFormat(raceDraft?.format()), draftMode: raceDraft?.choice.value })
+  }
 
   onMounted(() => {
     const view = sharedViewFromQuery(param, selection && selectionBounds(selection), leadIn?.offered())
@@ -131,7 +158,12 @@ export function useSharedView<Value extends string = string>(
       request.bikeSearchDebounced.value = view.bike
     }
     if (view.category !== undefined && !filtersLocked) bikeCategory.value = view.category
-    if (view.draft !== undefined) draftMode.value = view.draft
+    // Asked after the selection above, which on a segment page is the format.
+    const format = raceDraft?.format()
+    if (view.draft !== undefined) {
+      if (!format || !raceDraft) draftMode.value = view.draft
+      else if (draftingAllowed(format) && view.draft !== formatDraftMode(format)) raceDraft.choice.value = view.draft
+    }
 
     // A link's value follows the rider to the next ranking page (see
     // **Shared view** in `CONTEXT.md`): the refs still hold it, but a
@@ -151,7 +183,14 @@ export function useSharedView<Value extends string = string>(
     } else if (categoryFromLink.value && param('category') === undefined) {
       carry.category = bikeCategory.value
     }
-    if (draftModeFromLink.value && param('draft') === undefined) carry.draft = draftMode.value
+    // Under a format the URL says what the page made of the link's draft: one
+    // the race has no use for (a Race of Truth has none, a race's own needs no
+    // key) comes out, and a link's draft from an earlier page is not carried.
+    if (format) {
+      if (param('draft') !== raceDraft?.choice.value) carry.draft = raceDraft?.choice.value
+    } else if (draftModeFromLink.value && param('draft') === undefined) {
+      carry.draft = draftMode.value
+    }
     // A `leadin` the page ignored - on a route with no lead-in, or any word
     // but `off` - comes out, so the URL says only what the page shows.
     if (leadIn && view.includeLeadIn === undefined && param(LEAD_IN_LINK_KEY) !== undefined) carry[LEAD_IN_LINK_KEY] = undefined
@@ -159,14 +198,15 @@ export function useSharedView<Value extends string = string>(
   })
 
   watch(
-    [() => selection?.value.value, () => leadIn?.value.value, request.bikeSearchDebounced, bikeCategory, draftMode],
+    [() => selection?.value.value, () => leadIn?.value.value, request.bikeSearchDebounced, bikeCategory, liveDraft],
     ([, , bike, category, draft]) => {
       const patch = sharedViewQueryPatch({
         selection: selection && selectionState(selection),
         includeLeadIn: leadIn?.value.value,
         bike,
         category,
-        draft
+        draft,
+        raceFormat: raceDraft?.format()
       })
       if (filtersLocked) {
         patch.bike = undefined

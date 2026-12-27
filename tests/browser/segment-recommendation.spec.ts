@@ -283,21 +283,33 @@ test.describe('segment recommendation', () => {
     expect(await page.evaluate(() => localStorage.getItem('zwift-bikes:preferences'))).toBeNull()
   })
 
-  test('nudges towards the draft mode its race format is raced in, in the race page\'s words', async ({ page, isMobile }) => {
+  test('rides a segment in the draft of the race format it is told, and starts again from the next one\'s', async ({ page, isMobile }) => {
     test.skip(isMobile, 'the desktop journey covers the rules control')
-    // A scoring sprint opened from a points race is ranked as that race is
-    // raced, so a solo ranking gets the race page's nudge towards the bunch.
+    // A scoring sprint opened from a points race is ranked as that race is raced.
     await visit(page, `${SPRINT}?rules=points`)
-    const nudge = page.getByText('This is a points race, but the ranking below is computed for a lone rider with no draft at all.')
-    await expect(nudge).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Use race draft mode' })).toBeVisible()
-    await page.getByRole('button', { name: 'Dismiss draft mode hint' }).click()
-    await expect(nudge).toHaveCount(0)
+    const rider = page.getByRole('group', { name: 'Rider' })
+    const draftParam = () => new URL(page.url()).searchParams.get('draft')
+    await expect(rider).toContainText('Race draft')
+    await expect(riderCard(page)).toContainText('Set by the race format')
 
-    // A team time trial points at the paceline instead.
-    await pickRules(page, 'Team time trial')
-    await expect(page.getByText('This is a team time trial, but the ranking below is computed for a solo rider.')).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Use TTT draft mode' })).toBeVisible()
+    const { query: solo } = await rerank(page, async () => {
+      await page.getByRole('button', { name: 'Draft mode', exact: true }).click()
+      await page.getByRole('option', { name: 'Solo', exact: true }).click()
+    })
+    expect(solo.has('draftMode')).toBe(false)
+    await expect.poll(draftParam).toBe('solo')
+
+    // Another format is another draft: the choice was the points race's.
+    const { query: ttt } = await pickRules(page, 'Team time trial')
+    expect(ttt.get('draftMode')).toBe('ttt')
+    await expect(rider).toContainText('TTT paceline')
+    await expect.poll(draftParam).toBeNull()
+
+    // Ridden as no race, the draft is the rider's own again, and still unstored.
+    const { query: none } = await pickRules(page, 'Not a race')
+    expect(none.has('draftMode')).toBe(false)
+    await expect(rider).toContainText('Solo')
+    expect(await page.evaluate(() => localStorage.getItem('zwift-bikes:rider-profile'))).toBeNull()
   })
 
   test('drops a race format nobody could have selected, rather than guessing at one', async ({ page, isMobile }) => {

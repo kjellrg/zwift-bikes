@@ -360,11 +360,23 @@ describe('the race document', () => {
 
     // The page's own notes under its Fact row, in the one wording.
     expect(markdown).toContain('\nWTRL bans TT frames from a Race of Truth, so this is raced on road bikes, and they are the only thing ranked below.\n')
-    expect(markdown).toContain('\nWTRL turns the draft off for a Race of Truth, so the ranking is ridden solo; your saved draft setting still applies everywhere else.\n')
+    expect(markdown).toContain('\nWTRL turns the draft off for a Race of Truth, so the ranking is ridden solo whatever your saved draft mode.\n')
     // The page's own rules line leads the answer here too.
     expect(markdown).toMatch(/WTRL bans TT frames from a Race of Truth\. WTRL turns the draft off for a Race of Truth, so the time is for riding solo\. ZwiftBikes predicts the .+ is the best bike and wheels for /)
     // MCP's own header is written for a model; a twin says what its page says.
     expect(markdown).not.toContain('- Race format:')
+  })
+
+  it('rides a race in its format\'s draft, and says which, though the default rider is solo', async () => {
+    const scratch = (await markdownDocumentFor('/events/tour-de-zwift-2027/stage-1-long')!(CONTEXT)).markdown
+    expect(scratch).toContain('riding in a race bunch')
+    expect(scratch).toContain('75 kg / 175 cm / 225 W / race drafting;')
+    // The API it sends the reader to rides solo unless it is told.
+    expect(scratch).toContain('`draftMode=race`')
+
+    const ttt = (await markdownDocumentFor('/events/zrl-2026-27/round-1-week-4')!(CONTEXT)).markdown
+    expect(ttt).toContain('riding in an 8-rider TTT paceline')
+    expect(ttt).toContain('`draftMode=ttt`')
   })
 
   it('ranks the first category group and names the others', async () => {

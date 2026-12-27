@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import type { RaceFormat } from '#shared/utils/events'
+import type { DraftMode } from '#shared/utils/physics/draft'
 import { SHARED_VIEW_SEARCH_MAX_LENGTH, sharedViewFromQuery, sharedViewQueryPatch } from './sharedView'
 
 /** A query reader over a plain object - what `useUrlState.param` is over a route. */
@@ -116,6 +118,25 @@ describe('sharedViewQueryPatch', () => {
     const patch = sharedViewQueryPatch({ selection: { key: 'rules', value: 'rot' }, bike: 'tarmac', category: 'tt', draft: 'solo' })
     expect(sharedViewFromQuery(key => patch[key] as string | undefined, RULES))
       .toEqual({ selection: 'rot', bike: 'tarmac', category: 'tt' })
+  })
+
+  describe('on a ride told a race format', () => {
+    const draftWritten = (raceFormat: RaceFormat | undefined, draft: DraftMode) =>
+      sharedViewQueryPatch({ bike: '', category: 'standard', draft, raceFormat }).draft
+
+    it('omits the format\'s own draft, so a race\'s clean link stays clean', () => {
+      expect(draftWritten('scratch', 'race')).toBeUndefined()
+      expect(draftWritten('points', 'race')).toBeUndefined()
+      expect(draftWritten('ttt', 'ttt')).toBeUndefined()
+      expect(draftWritten('rot', 'solo')).toBeUndefined()
+    })
+
+    it('writes any other draft, solo included, or a shared solo view would reopen in race draft', () => {
+      expect(draftWritten('scratch', 'solo')).toBe('solo')
+      expect(draftWritten('scratch', 'ttt')).toBe('ttt')
+      expect(draftWritten('ttt', 'solo')).toBe('solo')
+      expect(draftWritten('ttt', 'race')).toBe('race')
+    })
   })
 
   it('leaves both selection keys alone on a page that carries neither', () => {

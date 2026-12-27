@@ -63,16 +63,18 @@ Leave `length` out for a race that is alone in its week, as in ZRL and ZRacing.
 
 ## What the format decides
 
-The format is not decoration — it is the whole equipment rule, and two helpers in `shared/utils/events.ts` read it:
+The format is not decoration — it is the whole equipment rule, and three helpers in `shared/utils/events.ts` read it:
 
-| Format | TT frames (`ttBikesAllowed`) | Draft (`draftingAllowed`) | Scored by |
+| Format | TT frames (`ttBikesAllowed`) | Draft (`draftingAllowed`, `formatDraftMode`) | Scored by |
 |---|---|---|---|
 | `ttt` | legal, and they draft | yes, as a paceline | team time |
 | `points` | disabled by Zwift | yes, mass start | FAL/FTS at segments |
 | `scratch` | disabled by Zwift | yes, mass start | finishing order |
 | `rot` | **banned by WTRL** | **off** | FAL/FTS at segments |
 
-`rot` is WTRL's Race of Truth, new for 2026/27. It is the one format where drafting is off, which is normally the TT bike's whole argument — and WTRL bans TT frames from it anyway, so the two rules are genuinely independent and each needs its own helper. The race page reads `draftingAllowed` to rank on solo physics no matter what draft mode the rider has saved, without overwriting that preference; see `effectiveDraftMode` in `app/pages/events/[season]/[race].vue`, which is the same shape as the `effectiveCategory` beside it.
+`rot` is WTRL's Race of Truth, new for 2026/27. It is the one format where drafting is off, which is normally the TT bike's whole argument — and WTRL bans TT frames from it anyway, so the two rules are genuinely independent and each needs its own helper. A Race of Truth is therefore ranked solo, whatever draft the rider asks for.
+
+Every other format is ranked in its own draft (`formatDraftMode`): a `ttt` in a paceline, `points` and `scratch` in a race bunch. The rider's saved draft mode is neither used nor changed there; they can pick another draft for that race only. `rideDraftMode` in `shared/utils/recommendQuery.ts` is the one place that decides it, for the race page, a segment page told a format, the homepage's next-race card, the share cards and the markdown twins.
 
 Adding a format means extending `raceFormatSchema` *and* `RACE_FORMAT_LABELS`/`RACE_FORMAT_COLORS` in `app/utils/labels.ts` — both are `Record<RaceFormat, …>`, so the compiler names every spot you missed — plus `FORMATS` in the scaffolder.
 

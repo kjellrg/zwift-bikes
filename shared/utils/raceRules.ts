@@ -1,19 +1,6 @@
-import { RACE_FORMAT_LABELS, raceFormatPhrase, type RaceFormat } from './events'
+import { formatDraftMode, RACE_FORMAT_LABELS, raceFormatPhrase, type RaceFormat } from './events'
 import type { DraftMode } from './physics/draft'
 import type { Ride } from './recommendQuery'
-
-/**
- * The nudge towards the draft mode a Race format is actually raced in, when
- * the Applied draft mode contradicts it: a points race ranked at TTT paceline
- * speeds, or a TTT ranked solo, genuinely reorders the fastest-bike list. A
- * nudge and never a silent change - the draft mode is a stored preference,
- * and only the button's action switches it.
- */
-export interface DraftNudge {
-  text: string
-  action: string
-  mode: Extract<DraftMode, 'race' | 'ttt'>
-}
 
 /**
  * Everything a page says about the Race format its Ride is ridden under (see
@@ -29,6 +16,8 @@ export interface RaceFormatRules {
   ttFramesBarred: boolean
   /** Why TT frames are barred, when they are: the Rider card's `ttBarred`. */
   ttBarredReason: string | undefined
+  /** The draft the format is raced in, which the Ride is ranked in until the rider picks another: the Rider card's `formatDraft`. */
+  draftMode: DraftMode
   /** Why there is no draft, when there is none: the Rider card's `draftLocked`. */
   draftLockedReason: string | undefined
   /** What leads the answer and the FAQ answer - see `rideRules` on `buildRecommendationAnswer`. */
@@ -39,8 +28,6 @@ export interface RaceFormatRules {
   soloNote: string | undefined
   /** What a scoring segment's link carries to the segment page (`?rules=`). */
   segmentLinkNote: string
-  /** The nudge towards the format's own draft mode, given an Applied draft mode that contradicts it. */
-  draftNudge: DraftNudge | undefined
 }
 
 /**
@@ -57,18 +44,15 @@ export interface RaceFormatRules {
  * reason rather than just the verdict.
  *
  * Read off the Ride, which carries the format and the two rules
- * `rideRulesForFormat` derived from it; the format only says who and what to
- * call it. No format is no race, and then there is nothing to say. The
- * nudge needs the Applied draft mode, which only a ranking has; without it
- * there is none.
+ * `rideRulesForFormat` derived from it; the format itself says who, what to
+ * call it and which draft it is raced in. No format is no race, and then there is nothing to say.
  *
  * In `shared/` because the markdown twins state the same rules as their
  * pages, and server code cannot import from `app/`. The MCP tools keep their
  * own header (`formatRaceFormatAssumption`), written for a model.
  */
 export function raceFormatRules(
-  ride: Pick<Ride, 'raceFormat' | 'ttFramesAllowed' | 'draftingAllowed'> | undefined,
-  appliedDraftMode?: DraftMode
+  ride: Pick<Ride, 'raceFormat' | 'ttFramesAllowed' | 'draftingAllowed'> | undefined
 ): RaceFormatRules | undefined {
   const format = ride?.raceFormat
   if (!format) return undefined
@@ -95,36 +79,11 @@ export function raceFormatRules(
     phrase,
     ttFramesBarred,
     ttBarredReason: ttFramesBarred ? `${ttClause}.` : undefined,
+    draftMode: formatDraftMode(format),
     draftLockedReason: draftClause && `${draftClause}.`,
     rulesLine: `${ttClause}.${draftClause ? ` ${draftClause}, so the time is for riding solo.` : ''}`,
     alert,
-    soloNote: draftClause && `${draftClause}, so the ranking is ridden solo; your saved draft setting still applies everywhere else.`,
-    segmentLinkNote: `The link carries this race's format, so that ranking is ridden as a ${phrase} too${linkTail}.`,
-    draftNudge: draftOff || !appliedDraftMode ? undefined : draftNudge(format, phrase, appliedDraftMode)
-  }
-}
-
-/**
- * A team time trial is raced in a paceline; every other format with a draft
- * is a mass start, so race draft mode is the honest default there - both for
- * a rider who left TTT on and for one still on solo, whose predicted time is
- * then minutes off what a bunch actually does.
- */
-function draftNudge(format: RaceFormat, phrase: string, applied: DraftMode): DraftNudge | undefined {
-  if (format === 'ttt') {
-    if (applied === 'ttt') return undefined
-    return {
-      text: `This is a ${phrase}, but the ranking below is computed for ${applied === 'race' ? 'a mass-start bunch' : 'a solo rider'}. TTT draft mode ranks bikes at your team's paceline speeds instead – and it can genuinely reorder the list.`,
-      action: 'Use TTT draft mode',
-      mode: 'ttt'
-    }
-  }
-  if (applied === 'race') return undefined
-  return {
-    text: applied === 'ttt'
-      ? `The ranking uses TTT draft mode, but this is a ${phrase} - the ranking below assumes paceline speeds this race won't be ridden at. Race draft mode models the mass-start bunch this actually is.`
-      : `This is a ${phrase}, but the ranking below is computed for a lone rider with no draft at all. Race draft mode adds the draft a typical mid-pack racer measurably gets, calibrated on thirteen real race fields.`,
-    action: 'Use race draft mode',
-    mode: 'race'
+    soloNote: draftClause && `${draftClause}, so the ranking is ridden solo whatever your saved draft mode.`,
+    segmentLinkNote: `The link carries this race's format, so that ranking is ridden as a ${phrase} too${linkTail}.`
   }
 }

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { EventSeasonWithRoutes } from '../../../../shared/types/events'
+import type { DraftMode } from '#shared/utils/physics/draft'
+import type { Ride } from '../../../utils/recommendRequest'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
 
 /**
@@ -8,7 +10,7 @@ import { raceRide, raceStatement } from '#shared/utils/rideStatement'
  * is the race's Ride statement (`raceStatement`), and the ranking goes
  * through `useRankingPage`, the same module the route and segment pages hand
  * a Ride to, so they can't drift in behaviour. This page's script is its
- * selection, the draft nudge's dismissal and the wiring.
+ * selection, the draft the rider chose for this race and the wiring.
  */
 const route = useRoute()
 const seasonSlug = computed(() => route.params.season as string)
@@ -33,21 +35,29 @@ const categoryGroupOptions = race.categories.map((group, index) => ({
 }))
 
 /**
- * The Ride: this group's course and lap count, plus the two equipment rules
- * a race has and a route page doesn't - see `raceRide`.
+ * The draft the rider chose for this race, in place of the one its format is
+ * raced in. The page's own: never stored, and gone on the next page.
+ */
+const draftChoice = ref<DraftMode>()
+
+/**
+ * The Ride: this group's course and lap count, plus the rules a race has and
+ * a route page doesn't - see `raceRide` - and the rider's draft for it.
  *
  * `useRecommendRequest` makes the rider's stored settings race-legal from
  * them - a rider whose stored category is `tt` is ranked across all legal
  * categories where TT frames are outlawed (matching the "All categories" the
- * hidden-TT select shows them), and a race WTRL turns drafting off in is
- * ranked solo, because a ranking computed at bunch speeds there would be
- * minutes fast and could genuinely reorder the list. Neither stored
- * preference is touched: both still apply to every other race they open.
+ * hidden-TT select shows them). The draft is the race's, not the rider's
+ * stored one: a bunch, a TTT paceline, or solo where WTRL turns drafting off
+ * (see `rideDraftMode`). Neither stored preference is touched.
  *
  * A group with no catalog route is no Ride at all, so nothing is requested
  * and nothing is ranked - the page still shows that group's published figures.
  */
-const ride = computed(() => raceRide(race, categoryGroupIndex.value))
+const ride = computed<Ride | undefined>(() => {
+  const raced = raceRide(race, categoryGroupIndex.value)
+  return raced && { ...raced, draftMode: draftChoice.value }
+})
 // The SELECTED group's course, which follows the selector the moment it
 // moves and is absent for a group with no catalog route; the course the
 // ranking on screen was computed over is the Applied Ranking's, looked up by
@@ -101,7 +111,7 @@ const rankingPage = useRankingPage({
   // A race's description names no setup, so the statement takes no answer.
   statement: () => raceStatement({ season, race, groupIndex: categoryGroupIndex.value, resolvedRide: liveRide.value, today: today.value, siteUrl: siteConfig.url })
 })
-const { tttPlan, rules, bikeSearch, bikeSearchDebounced } = rankingPage
+const { tttPlan, bikeSearch, bikeSearchDebounced } = rankingPage
 // A race always has a statement: it is the race's own, with or without a course.
 const statement = computed(() => rankingPage.statement.value!)
 // The results announcement, which a group with no catalog route renders
@@ -115,13 +125,13 @@ await Promise.all([courseReady, rankingPage.ready, stageData])
 // changes the course and the lap count, and it is an index, so the first
 // group is the value a clean link omits. Laps are deliberately NOT carried -
 // they come with the group, from the organiser, and are never the rider's to
-// pick here. A race with an Assigned bike carries no `bike` or `category`
+// pick here. The draft is this race's alone, so a clean link omits the
+// format's own and `?draft=solo` is written on a bunch race. A race with an Assigned bike carries no `bike` or `category`
 // either: they could not change its ranking.
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
   { key: 'group', value: categoryGroupIndex, min: 0, max: () => categoryGroupOptions.length - 1 },
-  undefined,
-  Boolean(race.assignedBike)
+  { filtersLocked: Boolean(race.assignedBike), raceDraft: { format: () => race.format, choice: draftChoice } }
 )
 
 // Runtime site flags: with the events section hidden, this page swaps its
@@ -130,9 +140,6 @@ useSharedView(
 // the section's data endpoints meanwhile).
 const { eventsVisible, eventsNotice, load: loadSiteFlags } = useSiteFlags()
 onMounted(() => loadSiteFlags())
-
-/** The draft nudge, until the rider dismisses it for the visit. */
-const draftNudgeDismissed = ref(false)
 
 useSeoMeta({
   title: () => statement.value.title,
@@ -259,8 +266,6 @@ if (shareCard) {
       <li v-if="statement.assignedBikeLine">
         {{ statement.assignedBikeLine }}
       </li>
-      <!-- A rule, not a nudge: the ranking is computed solo whatever the
-           rider's saved draft mode says, so this states what happened. -->
       <li v-if="statement.rules.soloNote">
         {{ statement.rules.soloNote }}
       </li>
@@ -323,20 +328,14 @@ if (shareCard) {
 
     <template v-else>
       <RankingPageBody :page="rankingPage">
-        <template #page-block>
-          <RaceFormatDraftNudge
-            v-if="rules?.draftNudge && !draftNudgeDismissed"
-            :nudge="rules.draftNudge"
-            @dismiss="draftNudgeDismissed = true"
-          />
-        </template>
-
         <template #rider="card">
           <RiderCard
+            v-model:draft-choice="draftChoice"
             :rider="card.rider"
             :refreshing="card.refreshing"
             :has-long-climb="card.hasLongClimb"
             :draft-locked="card.draftLocked"
+            :format-draft="card.formatDraft"
             :tt-barred="card.ttBarred"
             :assigned-bike="card.assignedBike"
             :fixed-laps="statement.fixedLaps"

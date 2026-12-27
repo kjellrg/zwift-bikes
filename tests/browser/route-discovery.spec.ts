@@ -272,8 +272,21 @@ test.describe('route discovery', () => {
     await expect(example(page)).toContainText(/^Next race: /)
     await expect(example(page)).toHaveAttribute('href', /^\/events\/[^/]+\/[^/]+$/)
     await expect(example(page)).toContainText(/\d{1,2}:\d{2}/)
-    await expect(example(page)).toContainText('For the default rider, 75 kg at 225 W')
+    await expect(example(page)).toContainText('For the default rider, 75 kg at 225 W, Race draft')
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('answers for the next race exactly as that race\'s own page does, its assigned bike included', async ({ page }) => {
+    // ZRacing's December stage 3 puts every rider on one Halo frame.
+    await page.clock.setFixedTime(new Date('2026-12-22T12:00:00Z'))
+    await visitPage(page, '/')
+    await expect(example(page)).toHaveAttribute('href', '/events/zracing-2026/december-stage-3')
+    await expect(example(page)).toContainText('Cannondale R4000 Roller Blade')
+    const time = (await example(page).innerText()).match(/\b\d{1,2}:\d{2}(:\d{2})?\b/)![0]
+    await example(page).click()
+    await ready(page)
+    await expect(finishTime(page)).toHaveText(time)
+    await expect(page.locator('section:has(#ride-recommendation-heading)')).toContainText('Cannondale R4000 Roller Blade')
   })
 
   test('shows today\'s curated route in the example when no race is coming up, for the rider who is stored', async ({ page }) => {

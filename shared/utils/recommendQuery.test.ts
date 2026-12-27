@@ -7,6 +7,7 @@ import {
   buildRecommendQuery,
   DEFAULT_RIDER_INPUTS,
   rideCategory,
+  rideDraftMode,
   riderInputsForRide,
   rideRulesForFormat,
   type RiderInputs,
@@ -137,6 +138,52 @@ describe('buildRecommendQuery', () => {
         const query = buildRecommendQuery({ ...DEFAULT_INPUTS, draftMode }, { ...ROUTE_RIDE, draftingAllowed: false })
         expect(query).toMatchObject({ draftMode: undefined, tttRiders: undefined, tttClimbWkg: undefined })
       }
+    })
+  })
+
+  describe('draft mode under a race format', () => {
+    // The mode each format is raced in, and what overriding it is worth: a
+    // Race of Truth has no draft to choose.
+    const RACED_IN = { ttt: 'ttt', points: 'race', scratch: 'race', rot: 'solo' } as const
+    const FORMATS = ['ttt', 'points', 'scratch', 'rot'] as const
+    const MODES = ['solo', 'ttt', 'race'] as const
+
+    it('rides a race in its format\'s draft, whatever mode the rider stored', () => {
+      for (const format of FORMATS) {
+        for (const stored of MODES) {
+          expect(rideDraftMode(stored, { ...ROUTE_RIDE, ...rideRulesForFormat(format) }), `${format}, stored ${stored}`).toBe(RACED_IN[format])
+        }
+      }
+    })
+
+    it('rides it in the draft the rider chose for this Ride instead, except where there is none to choose', () => {
+      for (const format of FORMATS) {
+        for (const stored of MODES) {
+          for (const draftMode of MODES) {
+            expect(rideDraftMode(stored, { ...ROUTE_RIDE, ...rideRulesForFormat(format), draftMode }), `${format}, stored ${stored}, chose ${draftMode}`)
+              .toBe(format === 'rot' ? 'solo' : draftMode)
+          }
+        }
+      }
+    })
+
+    it('leaves the stored mode alone on a ride told no format', () => {
+      for (const stored of MODES) {
+        expect(rideDraftMode(stored, ROUTE_RIDE)).toBe(stored)
+        expect(rideDraftMode(stored, undefined)).toBe(stored)
+      }
+    })
+
+    it('asks for a TTT at the team size the rider saved, or eight, though they never chose the mode', () => {
+      const ttt: Ride = { ...ROUTE_RIDE, ...rideRulesForFormat('ttt') }
+      expect(buildRecommendQuery(DEFAULT_INPUTS, ttt)).toMatchObject({ draftMode: 'ttt', tttRiders: 8 })
+      expect(buildRecommendQuery({ ...DEFAULT_INPUTS, tttRiders: 5 }, ttt)).toMatchObject({ draftMode: 'ttt', tttRiders: 5 })
+    })
+
+    it('explains the time with the draft it asked for', () => {
+      const scratch: Ride = { ...ROUTE_RIDE, ...rideRulesForFormat('scratch') }
+      expect(riderInputsForRide(DEFAULT_INPUTS, scratch).draftMode).toBe('race')
+      expect(riderInputsForRide(DEFAULT_INPUTS, { ...scratch, draftMode: 'solo' }).draftMode).toBe('solo')
     })
   })
 
