@@ -480,7 +480,28 @@ if (shareCard) {
         </table>
       </div>
       <p
-        v-if="race.sourceUrl || season.organizerUrl"
+        v-if="isFromZwiftInsider(race)"
+        class="mt-3 text-sm text-muted"
+      >
+        Race details from
+        <a
+          :href="race.sourceUrl"
+          target="_blank"
+          rel="noopener"
+          class="text-toned underline decoration-rule-strong hover:text-highlighted"
+        >ZwiftInsider</a>. Signup, full rules and results live with
+        <a
+          v-if="season.organizerUrl"
+          :href="season.organizerUrl"
+          target="_blank"
+          rel="noopener"
+          class="text-toned underline decoration-rule-strong hover:text-highlighted"
+        >{{ season.organizer }}</a><template v-else>
+          {{ season.organizer }}
+        </template>; we rank the bikes.
+      </p>
+      <p
+        v-else-if="race.sourceUrl || season.organizerUrl"
         class="mt-3 text-sm text-muted"
       >
         <a

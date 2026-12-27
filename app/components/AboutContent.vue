@@ -83,7 +83,9 @@ const contactMailto = `mailto:${contactAddress}`
           >ZwiftInsider</ULink>
           - bot speed-test results for frames and wheels, plus Zwift's
           rolling-resistance values per surface. Their painstaking, publicly
-          shared testing is what makes these numbers possible at all.
+          shared testing is what makes these numbers possible at all. We
+          sometimes get race schedules from them too, such as ZRacing and Tour
+          de Zwift.
         </li>
         <li>
           <ULink

@@ -101,3 +101,8 @@ export function stageTiles(races: EventRaceWithRoute[], seasonSlug: string): Sta
     shape: race.silhouette
   }))
 }
+
+/** Whether a race's details were taken from ZwiftInsider, which the race page then credits. */
+export function isFromZwiftInsider(race: Pick<EventRace, 'sourceUrl'>): boolean {
+  return Boolean(race.sourceUrl) && /^(www\.)?zwiftinsider\.com$/.test(new URL(race.sourceUrl!).hostname)
+}

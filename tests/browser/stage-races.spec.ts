@@ -42,6 +42,14 @@ test.describe('a stage with a short and a long race', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Stage 1 short race: Tempus Fugit')
   })
 
+  test('credits ZwiftInsider for the race details', async ({ page }) => {
+    await visitOn(page, `${TOUR}/stage-1-short`, '2027-01-05')
+    const credit = page.getByText(/^\s*Race details from ZwiftInsider\. Signup/)
+    await expect(credit.getByRole('link', { name: 'ZwiftInsider' })).toHaveAttribute('href', /zwiftinsider\.com\/tour-de-zwift-2027/)
+    await expect(credit.getByRole('link', { name: 'Zwift', exact: true })).toHaveAttribute('href', /zwift\.com\/events/)
+    await expect(page.getByRole('link', { name: 'Official event info' })).toHaveCount(0)
+  })
+
   test('shows a race we can\'t rank beside the one we can, without a link', async ({ page }) => {
     await visitOn(page, TOUR, '2027-02-02')
     const stage5 = page.locator('main section ol > li').filter({ hasText: 'Stage 5' })
