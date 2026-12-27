@@ -63,6 +63,12 @@ export const RACE_FORMATS = raceFormatSchema.options
  */
 export const raceCategorySchema = z.enum(['A', 'B', 'C', 'D', 'E'])
 
+/**
+ * Which of a Stage's two races one is, where an organiser runs a short and a
+ * long race over the same days (see **Stage** in `CONTEXT.md`).
+ */
+export const raceLengthSchema = z.enum(['short', 'long'])
+
 /** Zwift's race powerups, as spelled in event listings. */
 export const powerupSchema = z.enum(['feather', 'aero', 'draft', 'ghost', 'anvil', 'steamroller', 'burrito'])
 
@@ -184,6 +190,13 @@ export const eventRaceSchema = z.strictObject({
   slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'expected a kebab-case slug'),
   round: z.number().int().min(1),
   week: z.number().int().min(1),
+  /**
+   * Set where a Stage holds a short and a long race, each on its own route
+   * with its own PowerUps (Tour de Zwift). The two share `round` and `week`,
+   * which is what pairs them; the validator checks that they share a window
+   * too. Absent for a race that is alone in its week.
+   */
+  length: raceLengthSchema.optional(),
   /** ISO date (`YYYY-MM-DD`) of race day - or of the window's first day for week-long stages. */
   date: isoDate,
   /** Last day of the window, for stages that run over several days (ZRacing). A race is *past* once `endDate ?? date` is behind today. */
@@ -292,6 +305,7 @@ export const eventSeasonSchema = z.strictObject({
 })
 
 export type RaceFormat = z.infer<typeof raceFormatSchema>
+export type RaceLength = z.infer<typeof raceLengthSchema>
 export type RaceCategory = z.infer<typeof raceCategorySchema>
 export type Powerup = z.infer<typeof powerupSchema>
 export type RaceScoringSegment = z.infer<typeof raceScoringSegmentSchema>
@@ -314,6 +328,16 @@ export const POWERUP_LABELS: Record<Powerup, string> = {
   anvil: 'Anvil',
   steamroller: 'Steamroller',
   burrito: 'Burrito'
+}
+
+/**
+ * A race's PowerUp rules as a listing says them: "PowerUps: Draft, Aero" or
+ * "No PowerUps". Undefined where the organiser has published nothing, which
+ * is nothing to say rather than none.
+ */
+export function powerupsLabel(powerups: RacePowerups | undefined): string | undefined {
+  if (!powerups) return undefined
+  return powerups.allowed.length ? `PowerUps: ${powerups.allowed.map(powerup => POWERUP_LABELS[powerup]).join(', ')}` : 'No PowerUps'
 }
 
 /**
@@ -667,7 +691,8 @@ export function raceWhen(race: Pick<EventRace, 'date' | 'endDate'>, today: strin
 
 /**
  * How a race is named in headings and structured data: `Stage 3` for
- * ZRacing-convention slugs, `Round 1 Week 3` otherwise. Derived from the
+ * ZRacing-convention slugs, `Stage 3 short race` for one of a Stage's two,
+ * `Round 1 Week 3` otherwise. Derived from the
  * slug rather than a per-series flag because the slug already IS the curated
  * per-series naming convention (see the scaffolder) - a second field saying
  * the same thing would just be one more thing to keep in sync.
@@ -692,8 +717,57 @@ export function raceNameInRound(race: EventRace): string {
 }
 
 function raceStageName(race: EventRace): string | undefined {
-  const stage = /^(?:[a-z]+-)?stage-(\d+)$/.exec(race.slug)
+  const stage = stageName(race)
+  return stage && race.length ? `${stage} ${race.length} race` : stage
+}
+
+/** The Stage a race is run in, `Stage 3`, whichever of its races this is. Undefined for a series that doesn't number stages. */
+export function stageName(race: Pick<EventRace, 'slug'>): string | undefined {
+  const stage = /^(?:[a-z]+-)?stage-(\d+)(?:-(?:short|long))?$/.exec(race.slug)
   return stage ? `Stage ${stage[1]}` : undefined
+}
+
+/**
+ * What a race shares with the other race of its Stage, within one season:
+ * its round and week. Undefined for a race that is alone in its week, so ZRL
+ * and ZRacing races are never paired.
+ */
+export function stageKey(race: Pick<EventRace, 'round' | 'week' | 'length'>): string | undefined {
+  return race.length ? `${race.round}-${race.week}` : undefined
+}
+
+/**
+ * The races of `race`'s Stage out of `races`, short first: the short and the
+ * long, or `race` alone. A retired race is on no calendar, so it pairs with
+ * nothing.
+ */
+export function stageRaces<Race extends Pick<EventRace, 'round' | 'week' | 'length' | 'date' | 'hidden'>>(races: Race[], race: Race): Race[] {
+  const key = stageKey(race)
+  if (!key) return [race]
+  return sortRacesByDate(races.filter(other => !other.hidden && stageKey(other) === key))
+}
+
+/**
+ * A list of races as the events pages draw it: the races of one Stage
+ * together, at the place of the first of them, and every other race on its
+ * own. `keyOf` says which stage an item is in, so the hub, which mixes
+ * seasons, can put the season in the key.
+ */
+export function groupByStage<Item>(items: Item[], keyOf: (item: Item) => string | undefined): Item[][] {
+  const groups: Item[][] = []
+  const byKey = new Map<string, Item[]>()
+  for (const item of items) {
+    const key = keyOf(item)
+    const group = key === undefined ? undefined : byKey.get(key)
+    if (group) {
+      group.push(item)
+      continue
+    }
+    const started = [item]
+    groups.push(started)
+    if (key !== undefined) byKey.set(key, started)
+  }
+  return groups
 }
 
 /**
@@ -711,9 +785,23 @@ export function raceContextLabel(season: Pick<EventSeason, 'seriesName' | 'label
   return round?.name ? `${seasonLabel} – ${round.name}` : seasonLabel
 }
 
+/** By race day, and a Stage's short race before its long one, which is run over the same days. */
+function compareRaceDays(a: Pick<EventRace, 'date' | 'length'>, b: Pick<EventRace, 'date' | 'length'>): number {
+  return a.date.localeCompare(b.date) || Number(a.length === 'long') - Number(b.length === 'long')
+}
+
 /** Sorts by race day, for "next race" lookups. Returns a new array. */
-export function sortRacesByDate<Race extends Pick<EventRace, 'date'>>(races: Race[]): Race[] {
-  return [...races].sort((a, b) => a.date.localeCompare(b.date))
+export function sortRacesByDate<Race extends Pick<EventRace, 'date' | 'length'>>(races: Race[]): Race[] {
+  return [...races].sort(compareRaceDays)
+}
+
+/**
+ * Whether a season's one round is a round in the file only: a tour that runs
+ * once, whose organiser neither numbers nor names a round. The events pages
+ * then speak of the season, since "Round 1" is a name no rider knows it by.
+ */
+export function hasUnnamedOnlyRound(rounds: Pick<EventRound, 'name'>[]): boolean {
+  return rounds.length === 1 && !rounds[0]!.name
 }
 
 /**
@@ -847,12 +935,12 @@ export function getUpcomingEventsForRoute(routeSlug: string, today: string): Pub
   return getPublishableRaces()
     .filter(({ race }) => !hasBeenRun(race, today)
       && race.categories.some(group => group.routeSlug === routeSlug))
-    .sort((a, b) => a.race.date.localeCompare(b.race.date))
+    .sort((a, b) => compareRaceDays(a.race, b.race))
 }
 
 /** The next upcoming publishable race across all series, if any - the homepage teaser. Same client-only `today` rule as above. */
 export function getNextUpcomingRace(today: string): PublishableRace | undefined {
   return getPublishableRaces()
     .filter(({ race }) => !hasBeenRun(race, today))
-    .sort((a, b) => a.race.date.localeCompare(b.race.date))[0]
+    .sort((a, b) => compareRaceDays(a.race, b.race))[0]
 }

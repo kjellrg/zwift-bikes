@@ -1,4 +1,4 @@
-import { groupRoundsByAnnouncement, hasBeenRun, isOnUnknownCourse, isRacePublishable, raceEndDate, raceNameInRound, raceWhen, roundState, sortRacesByDate, type EventRace, type EventRound, type EventSeason, type RaceWhen } from '#shared/utils/events'
+import { groupByStage, groupRoundsByAnnouncement, hasBeenRun, hasUnnamedOnlyRound, isOnUnknownCourse, isRacePublishable, raceEndDate, raceNameInRound, raceWhen, roundState, sortRacesByDate, stageKey, stageRaces, type EventRace, type EventRound, type EventSeason, type RaceWhen } from '#shared/utils/events'
 import { formatRaceDateShort } from '#shared/utils/raceDates'
 
 /** A race on the events hub's list, with the season it links under and the tag its row carries. */
@@ -15,6 +15,8 @@ export interface HubRaceGroup<Race> {
   when: RaceWhen
   title: string
   races: HubRace<Race>[]
+  /** The same races as the page draws them: a Stage's short and long race together, every other race alone. */
+  rows: HubRace<Race>[][]
 }
 
 const GROUP_TITLES: Record<RaceWhen, string> = {
@@ -31,7 +33,9 @@ const GROUP_TITLES: Record<RaceWhen, string> = {
  * Only races with a page (`isRacePublishable`): the hub is the way to a
  * ranking, and a race without one has nothing to go to. The series boxes
  * under the list say what the organisers have yet to announce, and which
- * races we can't rank.
+ * races we can't rank. The exception is a Stage with a short and a long race
+ * where only one has a page: both are listed, since the one alone would read
+ * as a stage with no other race in it.
  *
  * Generic over the race shape, so the hub can hand in the calendars joined
  * to their routes and get those races back to draw.
@@ -41,15 +45,15 @@ export function hubRaceGroups<Race extends EventRace>(
   today: string
 ): HubRaceGroup<Race>[] {
   const listed = seasons.flatMap(season => season.rounds.flatMap(round => round.races
-    .filter(race => isRacePublishable(race) && raceWhen(race, today))
-    .map(race => ({ seasonSlug: season.slug, tag: season.seriesTag, theme: monthlyRoundName(round.name)?.theme, race, date: race.date }))))
+    .filter(race => !race.hidden && stageRaces(round.races, race).some(isRacePublishable) && raceWhen(race, today))
+    .map(race => ({ seasonSlug: season.slug, tag: season.seriesTag, theme: monthlyRoundName(round.name)?.theme, race, date: race.date, length: race.length }))))
   const byDate = sortRacesByDate(listed)
   return (Object.keys(GROUP_TITLES) as RaceWhen[])
-    .map(when => ({
-      when,
-      title: GROUP_TITLES[when],
-      races: byDate.filter(entry => raceWhen(entry.race, today) === when).map(({ seasonSlug, tag, theme, race }) => ({ seasonSlug, tag, theme, race }))
-    }))
+    .map((when) => {
+      const races = byDate.filter(entry => raceWhen(entry.race, today) === when).map(({ seasonSlug, tag, theme, race }) => ({ seasonSlug, tag, theme, race }))
+      const rows = groupByStage(races, ({ seasonSlug, race }) => stageKey(race) && `${seasonSlug}/${stageKey(race)}`)
+      return { when, title: GROUP_TITLES[when], races, rows }
+    })
     .filter(group => group.races.length > 0)
 }
 
@@ -168,7 +172,9 @@ function roundNotes(round: EventRound, left: EventRace[], organizer: string): st
  * and when it starts - with whatever in it we can't rank or the organiser
  * hasn't announced; then what comes after it, the next round and whether its
  * routes are out, or that nothing past the calendar's last day has been
- * announced yet. Nothing once the season has been run.
+ * announced yet. Nothing once the season has been run. A tour that is one
+ * round (`hasUnnamedOnlyRound`) is spoken of as itself, and has nothing after
+ * it to be waiting on.
  *
  * Read off the calendar module alone, so a box says the same whether or not
  * the hub's fetch of the rows has come back. Rounds go by their dates, which
@@ -186,6 +192,12 @@ export function seriesStatusLines(season: EventSeason, today: string): string[] 
   const { organizer } = season
   const now = roundSubject(current.round)
   const ongoing = roundState(current.round, today) === 'ongoing'
+  if (hasUnnamedOnlyRound(season.rounds)) {
+    return [[
+      ongoing ? `Runs until ${formatRaceDateShort(current.round.endDate)}.` : `Starts ${formatRaceDateShort(current.round.startDate)}.`,
+      ...roundNotes(current.round, current.left, organizer)
+    ].join(' ')]
+  }
   const unthemedNow = unthemedMonthLine(current.round, organizer)
   const currentLine = unthemedNow ?? [
     ongoing

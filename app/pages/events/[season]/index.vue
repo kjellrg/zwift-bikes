@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { EventRace } from '#shared/utils/events'
+
 /**
  * The Discovery page for one Season's Races (see `CONTEXT.md`): the calendar
  * round by round, each race a card that leads to its ranking. It ranks
@@ -66,6 +68,12 @@ const unannouncedRaceCount = computed(() => roundGroups.value.unannounced.reduce
  * fetch is pending or has failed, and on the same day as the list below it.
  */
 const stats = computed(() => seasonStatsLeft(season!.rounds, today.value))
+
+/** A round's heading: its number and name, or "Stages" for a tour that is one round and is never called one. */
+function roundHeading(round: { number: number, name?: string, races: EventRace[] }): string {
+  if (hasUnnamedOnlyRound(season!.rounds)) return round.races.some(stageName) ? 'Stages' : 'Races'
+  return round.name ? `Round ${round.number}: ${round.name}` : `Round ${round.number}`
+}
 
 /** The first race still to be run, which a run race's page points to as well. A week-long stage that's mid-window still counts. */
 const nextRaceSlug = computed(() => nextRaceToRun(rounds.value, today.value)?.slug)
@@ -266,7 +274,7 @@ useHead(() => ({
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2 border-b border-accented pb-2">
             <h2 class="text-2xl font-semibold font-heading text-highlighted">
-              {{ round.name ? `Round ${round.number}: ${round.name}` : `Round ${round.number}` }}
+              {{ roundHeading(round) }}
             </h2>
             <p class="text-sm text-muted">
               {{ formatRaceDateShort(round.startDate) }} – {{ formatRaceDateShort(round.endDate) }}
@@ -274,15 +282,25 @@ useHead(() => ({
           </div>
 
           <ol>
-            <RaceCard
-              v-for="race in round.races"
-              :key="race.slug"
-              :race="race"
-              :season-slug="season!.slug"
-              :next="race.slug === nextRaceSlug"
-              :shape="race.silhouette"
-              in-round
-            />
+            <template
+              v-for="stage in groupByStage(round.races, stageKey)"
+              :key="stage[0]!.slug"
+            >
+              <StageCard
+                v-if="stage.length > 1"
+                :races="stage"
+                :season-slug="season!.slug"
+                :next="stage.some(race => race.slug === nextRaceSlug)"
+              />
+              <RaceCard
+                v-else
+                :race="stage[0]!"
+                :season-slug="season!.slug"
+                :next="stage[0]!.slug === nextRaceSlug"
+                :shape="stage[0]!.silhouette"
+                in-round
+              />
+            </template>
           </ol>
         </section>
 
@@ -318,7 +336,7 @@ useHead(() => ({
             >
               <div>
                 <p class="font-semibold text-highlighted">
-                  {{ round.name ? `Round ${round.number}: ${round.name}` : `Round ${round.number}` }}
+                  {{ roundHeading(round) }}
                 </p>
                 <p class="text-sm text-toned">
                   <template v-if="round.races.length">

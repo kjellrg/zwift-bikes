@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { EventSeasonWithRoutes } from '../../../../shared/types/events'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
 
 /**
@@ -66,6 +67,27 @@ const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
  */
 const today = useToday()
 
+/**
+ * The race's Stage, where it holds a short and a long race: the two as tiles
+ * under the heading, this one marked, the other the way to its own page. The
+ * drawings and worlds are the season endpoint's, the same rows the season
+ * page draws, cut to this stage so the payload carries two races and not a
+ * calendar. The calendar module's own entries stand in while that is pending
+ * or has failed, so the way to the other race never depends on a fetch.
+ */
+const calendarStage = stageRaces(getRoundForRace(season, race)?.races ?? [], race)
+const hasOtherRace = calendarStage.length > 1
+const stageData = useAsyncData(
+  `race-stage-${seasonSlug.value}-${raceSlug.value}`,
+  async () => {
+    if (!hasOtherRace) return null
+    const { rounds } = await $fetch<EventSeasonWithRoutes>(`/api/events/${season.slug}`)
+    const slugs = calendarStage.map(entry => entry.slug)
+    return rounds.flatMap(round => round.races).filter(entry => slugs.includes(entry.slug))
+  }
+)
+const stage = computed(() => stageTiles(stageData.data.value?.length ? stageRaces(stageData.data.value, stageData.data.value[0]!) : calendarStage, season.slug))
+
 const siteConfig = useSiteConfig()
 // Everything this page shows about its Ranking - see `useRankingPage` - and
 // everything it says about its Ride on its own, in its Ride statement. The
@@ -86,7 +108,7 @@ const statement = computed(() => rankingPage.statement.value!)
 // above its own notice, where the body would have it.
 const { resultsAnnouncement } = rankingPage.request
 // Fired together: the recommendation doesn't depend on the lookup resolving first.
-await Promise.all([courseReady, rankingPage.ready])
+await Promise.all([courseReady, rankingPage.ready, stageData])
 
 // `?group=1&bike=tarmac&category=tt&draft=ttt` - see `useSharedView`. The
 // group is the one knob a race link carries beyond the Ride's identity: it
@@ -214,6 +236,16 @@ if (shareCard) {
           aria-label="Your race group"
         />
       </div>
+      <nav
+        v-if="hasOtherRace"
+        :aria-label="`${stageName(race)} races`"
+        class="mt-6 max-w-3xl"
+      >
+        <StageTiles
+          :tiles="stage"
+          :current="race.slug"
+        />
+      </nav>
     </RideHeading>
 
     <RideFactRow
@@ -448,7 +480,28 @@ if (shareCard) {
         </table>
       </div>
       <p
-        v-if="race.sourceUrl || season.organizerUrl"
+        v-if="isFromZwiftInsider(race)"
+        class="mt-3 text-sm text-muted"
+      >
+        Race details from
+        <a
+          :href="race.sourceUrl"
+          target="_blank"
+          rel="noopener"
+          class="text-toned underline decoration-rule-strong hover:text-highlighted"
+        >ZwiftInsider</a>. Signup, full rules and results live with
+        <a
+          v-if="season.organizerUrl"
+          :href="season.organizerUrl"
+          target="_blank"
+          rel="noopener"
+          class="text-toned underline decoration-rule-strong hover:text-highlighted"
+        >{{ season.organizer }}</a><template v-else>
+          {{ season.organizer }}
+        </template>; we rank the bikes.
+      </p>
+      <p
+        v-else-if="race.sourceUrl || season.organizerUrl"
         class="mt-3 text-sm text-muted"
       >
         <a

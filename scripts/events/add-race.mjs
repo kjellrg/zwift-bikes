@@ -37,9 +37,14 @@ const CATS = ['A', 'B', 'C', 'D', 'E']
 const MONTH_SLUGS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december']
 
 const SLUG_CONVENTIONS = {
-  zrl: race => `round-${race.round}-week-${race.week}`,
-  zracing: race => `${MONTH_SLUGS[race.round - 1]}-stage-${race.week}`
+  'zrl': race => `round-${race.round}-week-${race.week}`,
+  'zracing': race => `${MONTH_SLUGS[race.round - 1]}-stage-${race.week}`,
+  'tour-de-zwift': race => `stage-${race.week}-${race.length}`
 }
+
+/** The series whose stages hold a short and a long race, which the scaffolder has to ask about. */
+const PAIRED_SERIES = new Set(['tour-de-zwift'])
+const LENGTHS = ['short', 'long']
 
 const rl = createInterface({ input: process.stdin, output: process.stdout })
 // Answers come off the interface's async iterator rather than
@@ -107,7 +112,10 @@ async function main() {
   const round = await pick('Round', season.rounds, r => `Round ${r.number}${r.name ? `: ${r.name}` : ''} (${r.startDate} - ${r.endDate})`)
 
   // 3. Week / dates.
-  const week = await askInt('Week number', round.races.length + 1)
+  const paired = PAIRED_SERIES.has(season.seriesSlug)
+  const week = await askInt('Week number', Math.max(0, ...round.races.map(race => race.week)) + 1)
+  const length = paired ? await ask(`Which race of the stage (${LENGTHS.join('/')})`) : undefined
+  if (paired && !LENGTHS.includes(length)) throw new Error(`"${length}" isn't one of ${LENGTHS.join('/')}`)
   const date = await askDate('Race date (YYYY-MM-DD)')
   const endDate = await askDate('End date for a multi-day window (YYYY-MM-DD)', true)
 
@@ -163,9 +171,10 @@ async function main() {
   // 8. Assemble in schema field order, slug per series convention.
   const convention = SLUG_CONVENTIONS[season.seriesSlug]
   const race = {
-    slug: convention ? convention({ round: round.number, week }) : `round-${round.number}-week-${week}`,
+    slug: convention ? convention({ round: round.number, week, length }) : `round-${round.number}-week-${week}`,
     round: round.number,
     week,
+    ...(length ? { length } : {}),
     date,
     ...(endDate ? { endDate } : {}),
     ...(formatRaw ? { format: formatRaw } : {}),
@@ -177,7 +186,7 @@ async function main() {
   }
 
   round.races.push(race)
-  round.races.sort((a, b) => a.date.localeCompare(b.date))
+  round.races.sort((a, b) => a.date.localeCompare(b.date) || LENGTHS.indexOf(a.length) - LENGTHS.indexOf(b.length))
   writeFileSync(filePath, `${JSON.stringify(season, null, 2)}\n`)
   console.log(`\nAdded ${season.slug}/${race.slug} to ${file}. Running the validator...\n`)
 

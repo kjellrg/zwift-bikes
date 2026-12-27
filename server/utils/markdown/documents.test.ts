@@ -392,6 +392,14 @@ describe('the race document', () => {
     expect(markdown).toContain('\n- 4 laps\n')
   })
 
+  it('leads from one race of a stage to the other, linked only when it has a page', async () => {
+    const long = (await markdownDocumentFor('/events/tour-de-zwift-2027/stage-1-long')!(PAUSED)).markdown
+    expect(long).toMatch(/- \*\*Same stage\*\*: \[Stage 1 short race\]\(\S+\/events\/tour-de-zwift-2027\/stage-1-short\) - Tempus Fugit, 19\.6 km \/ 31 m, PowerUps: Draft, Aero/)
+    expect(long).toContain('PowerUps: none.')
+    const alone = (await markdownDocumentFor(POINTS)!(PAUSED)).markdown
+    expect(alone).not.toContain('Same stage')
+  })
+
   it('404s a race the organiser has not published', async () => {
     await expect(markdownDocumentFor('/events/zrl-2026-27/not-a-race')!(CONTEXT)).rejects.toMatchObject({ statusCode: 404 })
   })

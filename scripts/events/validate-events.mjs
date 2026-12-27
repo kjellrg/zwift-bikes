@@ -34,7 +34,8 @@
 //
 // Warnings (exit 0):
 //   - a race slug that deviates from its series' naming convention
-//     (`round-{r}-week-{w}` for ZRL, `{month}-stage-{w}` for ZRacing) - demoted from
+//     (`round-{r}-week-{w}` for ZRL, `{month}-stage-{w}` for ZRacing,
+//     `stage-{w}-{length}` for Tour de Zwift) - demoted from
 //     the old hard error since each series names races its own way
 //   - published figures that differ from this site's own totals by the race
 //     page's own rule (`officialFiguresDiffer` in the race statement: 0.15 km
@@ -66,7 +67,7 @@ try {
   console.error(`[events] error: ${error.message}`)
   process.exit(1)
 }
-const { getAllSeasons, isRacePublishable, raceEndDate, ttBikesAllowed } = events
+const { getAllSeasons, groupByStage, isRacePublishable, raceEndDate, stageKey, ttBikesAllowed } = events
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
 const framesById = new Map(loadSharedModule('shared/utils/catalog.ts').getFrames().map(frame => [frame.id, frame]))
 const { getAllSegmentSummaries } = loadSharedModule('shared/utils/routeSegments.ts')
@@ -82,8 +83,9 @@ const MONTH_SLUGS = ['january', 'february', 'march', 'april', 'may', 'june', 'ju
 
 /** Per-series race slug conventions, checked as a warning - see the header. */
 const SLUG_CONVENTIONS = {
-  zrl: race => `round-${race.round}-week-${race.week}`,
-  zracing: race => `${MONTH_SLUGS[race.round - 1]}-stage-${race.week}`
+  'zrl': race => `round-${race.round}-week-${race.week}`,
+  'zracing': race => `${MONTH_SLUGS[race.round - 1]}-stage-${race.week}`,
+  'tour-de-zwift': race => `stage-${race.week}-${race.length}`
 }
 
 // August 2026 shipped as `stage-{w}` before ZRacing had a second month, and
@@ -107,6 +109,16 @@ const routesBySlug = new Map(
 // carry a `slug` if it's in here, or the race page renders a link to a 404.
 const segmentPages = new Map(getAllSegmentSummaries().map(segment => [segment.slug, segment]))
 const segmentPageByName = new Map([...segmentPages.values()].map(segment => [segment.name.toLowerCase().replace(/[^a-z0-9]/g, ''), segment]))
+
+/** Whether a stage (`groupByStage`) is what it should be when it holds two races: one short, one long. */
+const isStagePair = stage => stage.length === 2 && stage[0].length !== stage[1].length
+
+/**
+ * A round's races as the calendar-order checks take them: a stage's short and
+ * long race share one window, so the pair takes one place. Anything else
+ * sharing a week keeps a place each and fails those checks as an overlap.
+ */
+const calendarSlots = races => groupByStage(races, stageKey).flatMap(stage => isStagePair(stage) ? [stage[0]] : stage)
 
 const errors = []
 const warnings = []
@@ -307,16 +319,30 @@ for (const season of getAllSeasons()) {
   // calendar months, ZRL rounds don't overlap either, so within-round order
   // is the invariant that catches a mistyped date.
   for (const round of season.rounds) {
-    const dates = round.races.map(race => race.date)
+    const dates = calendarSlots(round.races).map(race => race.date)
     if (dates.some((date, i) => i > 0 && date <= dates[i - 1])) {
       errors.push(`${season.slug} round ${round.number}: race dates aren't in ascending calendar order`)
     }
     // Hidden races are retired entries (a reschedule keeps the old row,
     // hidden, next to its replacement), so only visible windows can overlap.
-    const visible = round.races.filter(race => !race.hidden && !seasonHidden)
+    const shown = round.races.filter(race => !race.hidden && !seasonHidden)
+    const visible = calendarSlots(shown)
     const ends = visible.map(race => raceEndDate(race))
     if (visible.some((race, i) => i > 0 && ends[i - 1] >= race.date)) {
       errors.push(`${season.slug} round ${round.number}: a race window overlaps the one before it`)
+    }
+    for (const stage of groupByStage(shown, stageKey)) {
+      const [first, second] = stage
+      const where = `${season.slug}/${first.slug}`
+      if (isStagePair(stage)) {
+        if (first.date !== second.date || raceEndDate(first) !== raceEndDate(second)) {
+          errors.push(`${where}: the short and the long race of its stage aren't run over the same days`)
+        }
+      } else if (stage.length > 1) {
+        errors.push(`${where}: its stage has ${stage.map(race => race.length).join(', ')} races - a stage holds one short and one long`)
+      } else if (first.length) {
+        warnings.push(`${where}: a ${first.length} race with no other race in its stage - is the other one missing, or in another week?`)
+      }
     }
   }
 }

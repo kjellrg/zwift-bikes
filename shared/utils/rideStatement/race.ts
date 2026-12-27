@@ -5,10 +5,13 @@ import {
   getRoundForRace,
   hasBeenRun,
   hasSplitCourses,
+  isRacePublishable,
   POWERUP_LABELS,
+  powerupsLabel,
   raceContextLabel,
   raceDisplayName,
   raceRouteNames,
+  stageRaces,
   type EventRace,
   type EventSeason,
   type RaceCategoryGroup,
@@ -116,6 +119,18 @@ export interface RaceStatement extends RideStatementBase {
   }
   /** "PowerUps: Feather, Aero." - absent where the organiser has published nothing about them. */
   powerupsLine: string | undefined
+  /**
+   * The other race of its Stage, where the stage holds a short and a long
+   * one: what it is, and its page when it has one. Absent for a race that is
+   * alone in its week.
+   */
+  otherRace: {
+    name: string
+    /** Site-relative; absent while the race has no page. */
+    to: string | undefined
+    /** "Tropic Rush, 42.9 km / 333 m, No PowerUps" - as the organiser publishes it. */
+    summary: string
+  } | undefined
   /** Whether the race has been run on `today`. */
   hasRun: boolean
   /** What the page says above its title once it has been run. */
@@ -265,6 +280,9 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     ? `PowerUps: ${powerups.allowed.length ? powerups.allowed.map(powerup => POWERUP_LABELS[powerup]).join(', ') : 'none'}${powerups.note ? ` - ${powerups.note}` : ''}.`
     : undefined
 
+  const other = round && stageRaces(round.races, race).find(entry => entry.slug !== race.slug)
+  const otherGroup = other && categoryGroup(other)
+
   // One setup on the card would be wrong for most readers where the groups
   // ride different ROUTES - narrower than `coursesDiffer`, which also splits
   // on lap count: the same route over more laps is the same terrain mix.
@@ -340,6 +358,18 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
       shown: rows.length > 0 || scoresWithoutSegments || tbd
     },
     powerupsLine,
+    otherRace: other && {
+      name: raceDisplayName(other),
+      to: isRacePublishable(other) ? `/events/${season.slug}/${other.slug}` : undefined,
+      summary: [
+        otherGroup?.routeName ?? 'Route TBC',
+        otherGroup && [
+          otherGroup.officialDistanceKm !== undefined ? formatDistance(otherGroup.officialDistanceKm) : undefined,
+          otherGroup.officialElevationM !== undefined ? formatElevation(otherGroup.officialElevationM) : undefined
+        ].filter(Boolean).join(' / '),
+        powerupsLabel(other.powerups)
+      ].filter(Boolean).join(', ')
+    },
     hasRun,
     runNotice: hasRun ? runRaceNotice(season, race, today) : undefined,
     // A card is only generated for a prerendered page, and a run race's page

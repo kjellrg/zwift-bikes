@@ -157,16 +157,27 @@ useHead({
             </p>
           </div>
           <ol>
-            <RaceCard
-              v-for="entry in group.races"
-              :key="`${entry.seasonSlug}/${entry.race.slug}`"
-              :race="entry.race"
-              :season-slug="entry.seasonSlug"
-              :shape="entry.race.silhouette"
-              :tag="entry.tag"
-              :theme="entry.theme"
-              :when="mounted ? relativeRaceDay(entry.race, today) : undefined"
-            />
+            <template
+              v-for="row in group.rows"
+              :key="`${row[0]!.seasonSlug}/${row[0]!.race.slug}`"
+            >
+              <StageCard
+                v-if="row.length > 1"
+                :races="row.map(entry => entry.race)"
+                :season-slug="row[0]!.seasonSlug"
+                :tag="row[0]!.tag"
+                :when="mounted ? relativeRaceDay(row[0]!.race, today) : undefined"
+              />
+              <RaceCard
+                v-else
+                :race="row[0]!.race"
+                :season-slug="row[0]!.seasonSlug"
+                :shape="row[0]!.race.silhouette"
+                :tag="row[0]!.tag"
+                :theme="row[0]!.theme"
+                :when="mounted ? relativeRaceDay(row[0]!.race, today) : undefined"
+              />
+            </template>
           </ol>
         </section>
       </div>

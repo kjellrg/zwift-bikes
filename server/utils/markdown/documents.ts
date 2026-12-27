@@ -657,7 +657,8 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
     ...facts([
       `- **Series**: ${raceContextLabel(season, round)}`,
       `- **Date**: ${statement.dateLabel}`,
-      `- **Format**: ${statement.rules.label}`
+      `- **Format**: ${statement.rules.label}`,
+      statement.otherRace && `- **Same stage**: ${statement.otherRace.to ? `[${statement.otherRace.name}](${origin}${statement.otherRace.to})` : `${statement.otherRace.name} (not ranked here yet)`} - ${statement.otherRace.summary}`
     ]),
     '',
     '### Category groups',
