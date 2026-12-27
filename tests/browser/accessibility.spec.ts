@@ -183,23 +183,27 @@ test.describe('accessibility', () => {
     await audit(page, 'mobile menu (light)')
   })
 
-  test('a season page\'s race rows, linked and not, have no blocking violations while hovered', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'a touch screen has no hover to scan')
-    // Pinned so the scan holds both kinds of row: week 2 has a page (the
-    // whole row is its link), week 6 is on a course with nothing to rank.
-    await page.clock.setFixedTime(EVENTS_DAY)
-    await visitPage(page, '/events/zrl-2026-27')
-    const row = (name: string) => page.locator('li').filter({ hasText: name })
-    await expect(row('Week 2').getByRole('link')).toHaveCount(1)
-    await expect(row('Week 6').getByRole('link')).toHaveCount(0)
-    // The tint is a different ground under the row's text, so its contrast
-    // is scanned with the pointer on it.
-    await row('Week 2').hover()
-    await audit(page, 'hovered race row (dark)')
-    await switchToLight(page)
-    await row('Week 2').hover()
-    await audit(page, 'hovered race row (light)')
-  })
+  // Week 2 is a row that is one link across; Tour de Zwift's stage 5 is a
+  // linked tile beside one on a course with nothing to rank.
+  for (const { label, season, race, hasUnlinked } of [
+    { label: 'race rows', season: '/events/zrl-2026-27', race: '/events/zrl-2026-27/round-1-week-2', hasUnlinked: false },
+    { label: 'stage tiles, linked and not,', season: '/events/tour-de-zwift-2027', race: '/events/tour-de-zwift-2027/stage-5-short', hasUnlinked: true }
+  ]) {
+    test(`a season page's ${label} have no blocking violations while hovered`, async ({ page, isMobile }) => {
+      test.skip(isMobile, 'a touch screen has no hover to scan')
+      await page.clock.setFixedTime(EVENTS_DAY)
+      await visitPage(page, season)
+      if (hasUnlinked) await expect(page.getByText('No ranking yet').first()).toBeVisible()
+      const link = page.locator(`main a[href="${race}"]`)
+      // The tint is a different ground under the text, so its contrast is
+      // scanned with the pointer on it.
+      await link.hover()
+      await audit(page, `hovered ${label} (dark)`)
+      await switchToLight(page)
+      await link.hover()
+      await audit(page, `hovered ${label} (light)`)
+    })
+  }
 
   test('the not-found page has no blocking violations in either Colour mode', async ({ page }) => {
     const path = '/segments/not-a-segment'
