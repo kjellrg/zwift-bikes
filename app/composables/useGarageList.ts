@@ -10,6 +10,8 @@
 export function useGarageList<T extends { name: string }>(list: {
   /** The catalog rows as last answered, already narrowed by the search. */
   items: Readonly<Ref<T[] | undefined>>
+  /** The search box as the rider types in it. */
+  typed: Readonly<Ref<string>>
   /** The search term those rows are asked with. */
   search: Readonly<Ref<string>>
   keyOf: (item: T) => string
@@ -28,18 +30,26 @@ export function useGarageList<T extends { name: string }>(list: {
   const opened = ref(new Set<string>())
   const closedInSearch = ref(new Set<string>())
 
-  function build() {
-    listedAsOwned.value = new Set(list.ownedKeys())
+  // What was owned when the rider last changed the search or a filter. A
+  // search answers later, by when they may have marked one of the rows.
+  let ownedAtLastChange: Set<string> | undefined
+  const readOwned = () => ownedAtLastChange = new Set(list.ownedKeys())
+  watch(list.typed, readOwned)
+
+  function snapshotOwnership() {
+    listedAsOwned.value = readOwned()
   }
+
+  const isSearch = (term: string) => term.trim() !== ''
 
   // On the answer arriving rather than on the typing, so the old rows are not
   // all thrown open while the search is still on its way.
   watch(list.items, () => {
-    searching.value = list.search.value !== ''
+    searching.value = isSearch(list.search.value)
     closedInSearch.value = new Set()
-    build()
+    listedAsOwned.value = ownedAtLastChange ?? new Set(list.ownedKeys())
   })
-  watch([category, ownedOnly], build)
+  watch([category, ownedOnly], snapshotOwnership)
 
   const visible = computed(() => (list.items.value ?? []).filter(item =>
     (category.value === 'all' || list.categoryOf(item) === category.value)
@@ -59,8 +69,8 @@ export function useGarageList<T extends { name: string }>(list: {
 
   /** Why the list is empty, naming the filter when it may be the filter's doing. */
   function noMatchText(noun: string) {
-    if (category.value === 'all') return `No ${noun} match your search.`
-    return list.search.value
+    if (category.value === 'all' && !ownedOnly.value) return `No ${noun} match your search.`
+    return isSearch(list.search.value)
       ? `No ${noun} match your search and filters.`
       : `No ${noun} match your filters.`
   }
@@ -71,10 +81,10 @@ export function useGarageList<T extends { name: string }>(list: {
     visible,
     grouped,
     /** Whether the list was built with anything owned in this tab. */
-    ownsCollection: computed(() => listedAsOwned.value.size > 0),
+    listsOwned: computed(() => listedAsOwned.value.size > 0),
     isOpen,
     toggle,
     noMatchText,
-    build
+    snapshotOwnership
   }
 }

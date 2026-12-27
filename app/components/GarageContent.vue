@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { ClassifiedBikeFrame, Wheelset } from '../../shared/types/catalog'
+import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 
 // Shared by `GarageModal.vue` (in-app UX) and `pages/garage.vue` (the
 // deep-linkable copy). Keep this component free of modal-specific markup so
@@ -51,23 +52,22 @@ const { data, status, refresh } = useFetch('/api/bikes', { query })
 // The last catalog the list drew, kept through the next search's request
 // rather than read straight off `data`: the rows stay mounted, so a stage
 // menu opened while the rider is still typing is not closed under them.
-const shownFrames = shallowRef<ClassifiedBikeFrame[]>()
-watch(data, (value) => {
-  if (value) shownFrames.value = value.frames
-}, { immediate: true })
+// A `computed`, because a watcher does not rerun during server rendering.
+const shownFrames = computed<ClassifiedBikeFrame[] | undefined>(previous => data.value?.frames ?? previous)
 
 const {
   category: frameCategory,
   ownedOnly: ownedFramesOnly,
   visible: frames,
   grouped: frameGroups,
-  ownsCollection: listsOwnedFrames,
+  listsOwned: listsOwnedFrames,
   isOpen: isFrameBrandOpen,
   toggle: toggleFrameBrand,
   noMatchText: frameNoMatchText,
-  build: buildFrameList
+  snapshotOwnership: snapshotOwnedFrames
 } = useGarageList<ClassifiedBikeFrame>({
   items: shownFrames,
+  typed: search,
   search: searchDebounced,
   keyOf: frame => String(frame.id),
   categoryOf: frame => frame.category,
@@ -111,23 +111,21 @@ const { data: wheelData, status: wheelStatus, refresh: refreshWheels } = useFetc
 )
 
 // Kept through a search's request, as the frames are.
-const shownWheelsets = shallowRef<Wheelset[]>()
-watch(wheelData, (value) => {
-  if (value) shownWheelsets.value = value.wheelsets
-}, { immediate: true })
+const shownWheelsets = computed<Wheelset[] | undefined>(previous => wheelData.value?.wheelsets ?? previous)
 
 const {
   category: wheelCategory,
   ownedOnly: ownedWheelsetsOnly,
   visible: wheelsets,
   grouped: wheelGroups,
-  ownsCollection: listsOwnedWheels,
+  listsOwned: listsOwnedWheels,
   isOpen: isWheelBrandOpen,
   toggle: toggleWheelBrand,
   noMatchText: wheelNoMatchText,
-  build: buildWheelList
+  snapshotOwnership: snapshotOwnedWheels
 } = useGarageList<Wheelset>({
   items: shownWheelsets,
+  typed: wheelSearch,
   search: wheelSearchDebounced,
   keyOf: wheelset => wheelset.key,
   categoryOf: wheelset => wheelset.rear.category,
@@ -138,16 +136,18 @@ const {
 // already have been built from the catalog.
 onMounted(() => {
   load()
-  buildFrameList()
-  buildWheelList()
+  snapshotOwnedFrames()
+  snapshotOwnedWheels()
 })
 
-const categoryOptions = (labels: Record<string, string>) => [
+const frameCategoryOptions: { label: string, value: string }[] = BIKE_CATEGORY_FILTERS.map(value => ({
+  label: value === 'all' ? 'All categories' : BIKE_CATEGORY_LABELS[value],
+  value
+}))
+const wheelCategoryOptions = [
   { label: 'All categories', value: 'all' },
-  ...Object.entries(labels).map(([value, label]) => ({ label, value }))
+  ...Object.entries(WHEEL_CATEGORY_LABELS).map(([value, label]) => ({ label, value }))
 ]
-const frameCategoryOptions = categoryOptions(BIKE_CATEGORY_LABELS)
-const wheelCategoryOptions = categoryOptions(WHEEL_CATEGORY_LABELS)
 
 function toggleWheelOwned(wheelset: Wheelset, value: boolean) {
   setWheelOwned(wheelset.key, value)

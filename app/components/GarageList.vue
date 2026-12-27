@@ -11,8 +11,8 @@ const props = defineProps<{
   isOpen: (brand: string) => boolean
   /** The level of the two section headings; a brand's header sits one below. */
   headingLevel: 2 | 3
-  /** "bike" or "wheelset", as a brand's count words it. */
-  noun: string
+  /** What a brand's count calls its rows. */
+  noun: 'bike' | 'wheelset'
 }>()
 const emit = defineEmits<{ toggle: [brand: string] }>()
 defineSlots<{ default: (props: { item: T }) => unknown }>()

@@ -52,7 +52,9 @@ a real throttle would leave the rest of the run throttled too; a stub is never
 used to make a real journey faster. The one other stub is `site-flags.spec.ts`, which answers
 `/api/site-flags` by hand: the flags live in Workers KV and the dev server
 only ever serves the defaults, so a hidden section or a message of the day
-cannot be seen any other way. `visit` waits for a ranking page's results;
+cannot be seen any other way. `garage.spec.ts` also holds a search's request
+back before letting the dev server answer it, since a late answer is what that
+journey is about. `visit` waits for a ranking page's results;
 `visitPage` is for the pages without one (the discovery pages, events,
 profile).
 
