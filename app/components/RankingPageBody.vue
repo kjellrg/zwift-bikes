@@ -15,8 +15,7 @@ import type { RankingPage } from '../composables/useRankingPage'
  *   page's card shows (`rider`, `refreshing`, `hasLongClimb`, `appliedLaps`)
  *   and the levers the Ride fixes, with the reason (`ttBarred`,
  *   `draftLocked`) or the Assigned bike that fixes the frames
- *   (`assignedBike`), and the draft its Race format is raced in
- *   (`formatDraft`), so the page adds only what is its own;
+ *   (`assignedBike`), and the Race format it is told (`raceFormat`), so the page adds only what is its own;
  * - `#report-link` - the page's report link, given the report line;
  * - `#scoring` - the course analysis's Scoring tab, whose presence adds it;
  * - `#related` - what the page links on to, between the comparison and the
@@ -74,7 +73,7 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
         :applied-laps="appliedLaps"
         :tt-barred="rules?.ttBarredReason"
         :draft-locked="rules?.draftLockedReason"
-        :format-draft="rules?.draftMode"
+        :race-format="rules?.format"
         :assigned-bike="appliedRide?.assignedBike"
       />
     </template>

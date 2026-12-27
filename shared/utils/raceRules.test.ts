@@ -34,13 +34,6 @@ describe('raceFormatRules', () => {
     for (const format of ['points', 'scratch', 'ttt'] as const) expect(rulesFor(format).draftLockedReason).toBeUndefined()
   })
 
-  it('names the draft each format is raced in, for the Rider card to start from', () => {
-    expect(rulesFor('points').draftMode).toBe('race')
-    expect(rulesFor('scratch').draftMode).toBe('race')
-    expect(rulesFor('ttt').draftMode).toBe('ttt')
-    expect(rulesFor('rot').draftMode).toBe('solo')
-  })
-
   it('leads the answer with the same sentences the Rider card gives as reasons', () => {
     expect(rulesFor('points').rulesLine).toBe('Zwift disables TT frames for points races.')
     expect(rulesFor('scratch').rulesLine).toBe('Zwift disables TT frames for scratch races.')

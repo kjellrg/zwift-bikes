@@ -249,11 +249,6 @@ describe('useRankingPage', () => {
       expect(page.rules.value).toMatchObject({ ttBarredReason: 'WTRL bans TT frames from a Race of Truth.', draftLockedReason: 'WTRL turns the draft off for a Race of Truth.' })
     })
 
-    it('gives the Rider card the draft of the format a segment is told, as the race page does, and none without one', () => {
-      expect(segmentSetup({ ...sprint, ...rideRulesForFormat('points') }).page.rules.value).toMatchObject({ draftMode: 'race', draftLockedReason: undefined })
-      expect(segmentSetup(sprint).page.rules.value).toBeUndefined()
-    })
-
     it('plans a TTT on the segment\'s own geometry, the one its times are simulated over', () => {
       const alpe = routeWithMetaForSegment(getSegmentSummary('alpe-du-zwift')!)
       const { page, appliedCourse, appliedInputs, combos } = segmentSetup({ course: { kind: 'segment', slug: 'alpe-du-zwift' } })

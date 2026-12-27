@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { EventSeasonWithRoutes } from '../../../../shared/types/events'
-import type { DraftMode } from '#shared/utils/physics/draft'
 import type { Ride } from '../../../utils/recommendRequest'
+import type { DraftChoice } from '../../../utils/sharedView'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
 
 /**
@@ -35,10 +35,10 @@ const categoryGroupOptions = race.categories.map((group, index) => ({
 }))
 
 /**
- * The draft the rider chose for this race, in place of the one its format is
+ * The draft the rider, or a link, chose for this race, in place of the one its format is
  * raced in. The page's own: never stored, and gone on the next page.
  */
-const draftChoice = ref<DraftMode>()
+const draftChoice = ref<DraftChoice>()
 
 /**
  * The Ride: this group's course and lap count, plus the rules a race has and
@@ -56,7 +56,7 @@ const draftChoice = ref<DraftMode>()
  */
 const ride = computed<Ride | undefined>(() => {
   const raced = raceRide(race, categoryGroupIndex.value)
-  return raced && { ...raced, draftMode: draftChoice.value }
+  return raced && { ...raced, draftMode: draftChoice.value?.mode }
 })
 // The SELECTED group's course, which follows the selector the moment it
 // moves and is absent for a group with no catalog route; the course the
@@ -335,7 +335,7 @@ if (shareCard) {
             :refreshing="card.refreshing"
             :has-long-climb="card.hasLongClimb"
             :draft-locked="card.draftLocked"
-            :format-draft="card.formatDraft"
+            :race-format="card.raceFormat"
             :tt-barred="card.ttBarred"
             :assigned-bike="card.assignedBike"
             :fixed-laps="statement.fixedLaps"

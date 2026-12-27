@@ -1,10 +1,13 @@
 <script setup lang="ts">
 import type { BikeCategory } from '../../shared/types/catalog'
+import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
+import { formatDraftMode } from '#shared/utils/events'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
-import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
+import { rideDraftMode, rideRulesForFormat, type AppliedRiderInputs, type AssignedBike } from '../utils/recommendRequest'
+import type { DraftChoice } from '../utils/sharedView'
 
 /**
  * The Rider card (see `CONTEXT.md`): the Applied rider beside the
@@ -49,8 +52,8 @@ const props = withDefaults(defineProps<{
   sprintPower?: boolean
   /** Why the ride is ridden with no draft, when its format says so; the draft is then fixed at solo. */
   draftLocked?: string
-  /** The draft the ride's Race format is raced in; absent on a ride told none, whose draft is the rider's stored mode. */
-  formatDraft?: DraftMode
+  /** The Race format the ride is told; absent on a ride told none, whose draft is the rider's stored mode. */
+  raceFormat?: RaceFormat
   /** Why TT frames are barred on this ride, when they are; the category lever then offers everything else. */
   ttBarred?: string
   /** The frame the organiser assigns, when it does; it then replaces the category lever outright. */
@@ -66,8 +69,8 @@ const props = withDefaults(defineProps<{
 }>(), { hasLongClimb: true, sprintPower: false })
 
 const laps = defineModel<number>('laps')
-/** The draft the rider chose for this page in place of `formatDraft`; undefined while they ride the format's own. */
-const draftChoice = defineModel<DraftMode | undefined>('draftChoice')
+/** What replaces the format's draft on this page, and who chose it; undefined while they ride the format's own. */
+const draftChoice = defineModel<DraftChoice | undefined>('draftChoice')
 /** Whether the Ride starts with the route's lead-in; the rider leaves it out, never the other way round by default. */
 const includeLeadIn = defineModel<boolean>('includeLeadIn', { default: true })
 // Some lead-ins are a few metres to the line, which one decimal of a km would call 0.0.
@@ -125,23 +128,19 @@ watch(tttClimbWkg, (value) => {
   if (value !== undefined) pendingClimbWkg.value = value
 })
 
-// What the draft lever shows, which is what the ranking is asked for: solo
-// when the ride has no draft, the page's own draft under a Race format, and
-// the rider's draft mode otherwise.
-const liveDraftMode = computed<DraftMode>(() => {
-  if (props.draftLocked) return 'solo'
-  return props.formatDraft ? draftChoice.value ?? props.formatDraft : draftMode.value
-})
+// What the draft lever shows: the draft the ranking is asked for, by the
+// request's own rule.
+const liveDraftMode = computed(() => rideDraftMode(draftMode.value, { ...rideRulesForFormat(props.raceFormat), draftMode: draftChoice.value?.mode }))
 function commitDraftMode(value: DraftMode) {
-  if (!props.formatDraft) setDraftMode(value)
-  else draftChoice.value = value === props.formatDraft ? undefined : value
+  if (!props.raceFormat) setDraftMode(value)
+  else draftChoice.value = value === formatDraftMode(props.raceFormat) ? undefined : { mode: value, fromLink: false }
 }
 /** The pill beside a draft that is not the ride's or the rider's own, and the way back; one per place the card names the draft. */
 const draftMarker = computed(() => {
   if (props.draftLocked) return undefined
-  if (props.formatDraft) {
+  if (props.raceFormat) {
     return draftChoice.value
-      ? { label: 'changed', restoreLabel: 'Restore the race format\'s draft', restore: () => { draftChoice.value = undefined } }
+      ? { label: draftChoice.value.fromLink ? 'from link' : 'changed', restoreLabel: 'Restore the race format\'s draft', restore: () => { draftChoice.value = undefined } }
       : undefined
   }
   return draftModeFromLink.value
@@ -327,10 +326,10 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           @update:model-value="(value: string) => commitDraftMode(value === 'ttt' || value === 'race' ? value : 'solo')"
         />
         <p
-          v-if="formatDraft && !draftLocked"
+          v-if="raceFormat && !draftLocked"
           class="mt-1 text-xs text-muted"
         >
-          {{ draftChoice ? 'Changed for this page only' : 'Set by the race format' }}
+          {{ draftChoice ? 'For this page only' : 'Set by the race format' }}
         </p>
       </div>
       <!-- Laps and Frames take the card's whole width on a phone: half of

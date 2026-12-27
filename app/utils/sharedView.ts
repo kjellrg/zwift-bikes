@@ -24,6 +24,15 @@ export interface SharedView {
 }
 
 /**
+ * The draft a page told a Race format is ridden in, where that is not the
+ * format's own: the mode, and whether a link chose it or the rider did.
+ */
+export interface DraftChoice {
+  mode: DraftMode
+  fromLink: boolean
+}
+
+/**
  * The query key a page's own selection rides under, and one page has at most
  * one. A route ranks by lap count, a race by which category group the rider is
  * in, a segment by the Race format it is ridden under (see **Race format** in

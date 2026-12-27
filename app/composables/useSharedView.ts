@@ -3,7 +3,7 @@ import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { draftingAllowed, formatDraftMode } from '#shared/utils/events'
 import { LEAD_IN_LINK_KEY, rideDraftMode, rideRulesForFormat } from '#shared/utils/recommendQuery'
-import { sharedViewFromQuery, sharedViewQueryPatch, type SharedViewSelectionBounds, type SharedViewState } from '../utils/sharedView'
+import { sharedViewFromQuery, sharedViewQueryPatch, type DraftChoice, type SharedViewSelectionBounds, type SharedViewState } from '../utils/sharedView'
 
 /**
  * What a page ranks by beyond the Ride's identity, where it has such a thing:
@@ -55,8 +55,8 @@ export interface SharedViewLeadIn {
  */
 export interface SharedViewRaceDraft {
   format: () => RaceFormat | undefined
-  /** The Ride's `draftMode`: what the rider chose in place of the format's draft, or undefined. */
-  choice: Ref<DraftMode | undefined>
+  /** What replaces the format's draft, whose `mode` is the Ride's `draftMode`; undefined while nothing does. */
+  choice: Ref<DraftChoice | undefined>
 }
 
 export interface SharedViewOptions {
@@ -134,7 +134,7 @@ export function useSharedView<Value extends string = string>(
 
   /** The draft the page ranks in: the page's own under a format, the rider's without one. */
   function liveDraft(): DraftMode {
-    return rideDraftMode(draftMode.value, { ...rideRulesForFormat(raceDraft?.format()), draftMode: raceDraft?.choice.value })
+    return rideDraftMode(draftMode.value, { ...rideRulesForFormat(raceDraft?.format()), draftMode: raceDraft?.choice.value?.mode })
   }
 
   onMounted(() => {
@@ -162,7 +162,7 @@ export function useSharedView<Value extends string = string>(
     const format = raceDraft?.format()
     if (view.draft !== undefined) {
       if (!format || !raceDraft) draftMode.value = view.draft
-      else if (draftingAllowed(format) && view.draft !== formatDraftMode(format)) raceDraft.choice.value = view.draft
+      else if (draftingAllowed(format) && view.draft !== formatDraftMode(format)) raceDraft.choice.value = { mode: view.draft, fromLink: true }
     }
 
     // A link's value follows the rider to the next ranking page (see
@@ -187,7 +187,8 @@ export function useSharedView<Value extends string = string>(
     // the race has no use for (a Race of Truth has none, a race's own needs no
     // key) comes out, and a link's draft from an earlier page is not carried.
     if (format) {
-      if (param('draft') !== raceDraft?.choice.value) carry.draft = raceDraft?.choice.value
+      const chosen = raceDraft?.choice.value?.mode
+      if (param('draft') !== chosen) carry.draft = chosen
     } else if (draftModeFromLink.value && param('draft') === undefined) {
       carry.draft = draftMode.value
     }

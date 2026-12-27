@@ -367,7 +367,9 @@ test.describe('race recommendation', () => {
     expect(query.has('draftMode')).toBe(false)
     await expect(riderLine(page)).toContainText('Solo')
     await expect(answer(page)).toContainText('/ solo;')
-    await expect(riderCard(page)).toContainText('Changed for this page only')
+    await expect(riderCard(page)).toContainText('For this page only')
+    // The rider's own pick, so not marked as a link's.
+    await expect(restoreRaceDraft(page)).toHaveText('changed')
     // Written out, although solo is what a route page's clean link means.
     await expect.poll(() => draftParam(page)).toBe('solo')
     expect(await storedProfile()).toEqual(profile)
@@ -384,6 +386,7 @@ test.describe('race recommendation', () => {
     // And the way back, on the first one: picking the race's own draft is not a change.
     await visit(page, `${SPLIT_BY_LAPS}?draft=solo`)
     await expect(answer(page)).toContainText('/ solo;')
+    await expect(restoreRaceDraft(page)).toHaveText('from link')
     await rerank(page, () => restoreRaceDraft(page).click())
     await expect(answer(page)).toContainText('/ race drafting;')
     await expect(restoreRaceDraft(page)).toHaveCount(0)
@@ -435,6 +438,11 @@ test.describe('race recommendation', () => {
       preferences: JSON.stringify({ bikeCategory: 'standard' }),
       profile: JSON.stringify({ draftMode: 'solo' })
     })
+
+    await expect(restoreRaceDraft(page)).toHaveText('from link')
+    // Picking over the link's draft makes it the rider's.
+    await pickDraft(page, 'Solo')
+    await expect(restoreRaceDraft(page)).toHaveText('changed')
 
     // Restoring goes back to the race's draft, not to the rider's saved solo.
     await rerank(page, () => restoreRaceDraft(page).click())

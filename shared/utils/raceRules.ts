@@ -1,5 +1,4 @@
-import { formatDraftMode, RACE_FORMAT_LABELS, raceFormatPhrase, type RaceFormat } from './events'
-import type { DraftMode } from './physics/draft'
+import { RACE_FORMAT_LABELS, raceFormatPhrase, type RaceFormat } from './events'
 import type { Ride } from './recommendQuery'
 
 /**
@@ -16,8 +15,6 @@ export interface RaceFormatRules {
   ttFramesBarred: boolean
   /** Why TT frames are barred, when they are: the Rider card's `ttBarred`. */
   ttBarredReason: string | undefined
-  /** The draft the format is raced in, which the Ride is ranked in until the rider picks another: the Rider card's `formatDraft`. */
-  draftMode: DraftMode
   /** Why there is no draft, when there is none: the Rider card's `draftLocked`. */
   draftLockedReason: string | undefined
   /** What leads the answer and the FAQ answer - see `rideRules` on `buildRecommendationAnswer`. */
@@ -44,8 +41,8 @@ export interface RaceFormatRules {
  * reason rather than just the verdict.
  *
  * Read off the Ride, which carries the format and the two rules
- * `rideRulesForFormat` derived from it; the format itself says who, what to
- * call it and which draft it is raced in. No format is no race, and then there is nothing to say.
+ * `rideRulesForFormat` derived from it; the format itself only says who and
+ * what to call it. No format is no race, and then there is nothing to say.
  *
  * In `shared/` because the markdown twins state the same rules as their
  * pages, and server code cannot import from `app/`. The MCP tools keep their
@@ -79,7 +76,6 @@ export function raceFormatRules(
     phrase,
     ttFramesBarred,
     ttBarredReason: ttFramesBarred ? `${ttClause}.` : undefined,
-    draftMode: formatDraftMode(format),
     draftLockedReason: draftClause && `${draftClause}.`,
     rulesLine: `${ttClause}.${draftClause ? ` ${draftClause}, so the time is for riding solo.` : ''}`,
     alert,

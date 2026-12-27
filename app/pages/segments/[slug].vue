@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { RaceFormat } from '#shared/utils/events'
-import type { DraftMode } from '#shared/utils/physics/draft'
 import type { Ride, RideCourse } from '../../utils/recommendRequest'
+import type { DraftChoice } from '../../utils/sharedView'
 import { RACE_FORMATS } from '#shared/utils/events'
 import { segmentStatement } from '#shared/utils/rideStatement'
 import { rideRulesForFormat } from '../../utils/recommendRequest'
@@ -43,11 +43,11 @@ const isSprint = computed(() => segmentData.value?.type === 'sprint')
  */
 const raceFormat = ref<RaceFormat>()
 /**
- * The draft the rider chose for this segment under that format, in place of
+ * The draft the rider, or a link, chose under that format, in place of
  * the one the format is raced in. Page-local like the format, and the
  * format's: another one starts from its own draft again.
  */
-const draftChoice = ref<DraftMode>()
+const draftChoice = ref<DraftChoice>()
 const RIDE_RULES_NONE = 'none'
 /**
  * Every format, in display order - most-common first rather than the schema's
@@ -90,7 +90,7 @@ const ride = computed<Ride>(() => ({
   course: course.value,
   power: isSprint.value ? 'sprint' : 'race',
   ...rideRulesForFormat(raceFormat.value),
-  draftMode: draftChoice.value
+  draftMode: draftChoice.value?.mode
 }))
 
 // The live Ride resolved: the segment on its own geometry, which the Course
@@ -220,7 +220,7 @@ if (statement.value) {
           :has-long-climb="card.hasLongClimb"
           :sprint-power="isSprint"
           :draft-locked="card.draftLocked"
-          :format-draft="card.formatDraft"
+          :race-format="card.raceFormat"
           :tt-barred="card.ttBarred"
           :fixed-laps="{ label: 'Once', reason: 'A segment is timed once, from its start' }"
         />
