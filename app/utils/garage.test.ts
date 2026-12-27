@@ -1,5 +1,35 @@
 import { describe, expect, it } from 'vitest'
-import { GARAGE_FALLBACK_SCOPES, garageFallback, garageListStatus } from './garage'
+import { GARAGE_FALLBACK_SCOPES, garageFallback, garageListStatus, groupGarage } from './garage'
+
+describe('groupGarage', () => {
+  const frames = [{ name: 'Allied Able' }, { name: 'Canyon Aeroad 2024' }, { name: 'Canyon Grail' }, { name: 'Trek Madone' }]
+  const none = () => false
+
+  it('groups by brand, the first word of the name, in the order given', () => {
+    // Allied has one frame, and still gets its own group.
+    expect(groupGarage(frames, none)).toEqual({
+      owned: [],
+      brands: [
+        { brand: 'Allied', items: [{ name: 'Allied Able' }] },
+        { brand: 'Canyon', items: [{ name: 'Canyon Aeroad 2024' }, { name: 'Canyon Grail' }] },
+        { brand: 'Trek', items: [{ name: 'Trek Madone' }] }
+      ]
+    })
+  })
+
+  it('lists owned items on their own, and never again under their brand', () => {
+    const owned = new Set(['Canyon Grail', 'Trek Madone'])
+
+    // Trek's only frame is owned, so Trek has no group left.
+    expect(groupGarage(frames, frame => owned.has(frame.name))).toEqual({
+      owned: [{ name: 'Canyon Grail' }, { name: 'Trek Madone' }],
+      brands: [
+        { brand: 'Allied', items: [{ name: 'Allied Able' }] },
+        { brand: 'Canyon', items: [{ name: 'Canyon Aeroad 2024' }] }
+      ]
+    })
+  })
+})
 
 describe('garageFallback', () => {
   it('names the four cases "my garage only" can be in', () => {

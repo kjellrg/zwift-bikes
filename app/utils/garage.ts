@@ -29,6 +29,37 @@ export const GARAGE_FALLBACK_SCOPES: Record<GarageFallback, string> = {
   empty: 'Garage empty – showing all equipment'
 }
 
+export interface GarageBrand<T> {
+  brand: string
+  items: T[]
+}
+
+/**
+ * One tab's list as the garage lays it out: what the rider owns on its own,
+ * then everything else under its brand, so nothing appears twice. The catalog
+ * carries no brand field; the first word of the name is the brand, which holds
+ * because it spells multi-word makers as one ("VanRysel", "DTSwiss",
+ * "BlackInc"). Both keep the order the items arrive in.
+ */
+export function groupGarage<T extends { name: string }>(
+  items: T[],
+  isOwned: (item: T) => boolean
+): { owned: T[], brands: GarageBrand<T>[] } {
+  const owned: T[] = []
+  const brands = new Map<string, T[]>()
+  for (const item of items) {
+    if (isOwned(item)) {
+      owned.push(item)
+      continue
+    }
+    const brand = item.name.split(' ', 1)[0]!
+    const group = brands.get(brand)
+    if (group) group.push(item)
+    else brands.set(brand, [item])
+  }
+  return { owned, brands: Array.from(brands, ([brand, items]) => ({ brand, items })) }
+}
+
 /**
  * What the garage shows in place of one of its two lists, or the list
  * itself. The catalog fetches behind them are unawaited (see

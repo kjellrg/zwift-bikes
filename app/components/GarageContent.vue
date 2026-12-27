@@ -8,6 +8,10 @@ import type { ClassifiedBikeFrame, Wheelset } from '../../shared/types/catalog'
 // header and would mark whatever page the modal happens to be open on as
 // noindex. That call stays on `pages/garage.vue`.
 
+// The page's `h1` and the Overlay's title (an `h2`) sit at different levels,
+// so the host says where this component's headings start.
+withDefaults(defineProps<{ headingLevel?: 2 | 3 }>(), { headingLevel: 2 })
+
 const {
   owned,
   ownedWheels,
@@ -20,10 +24,6 @@ const {
 // A plain `<a>` with a real `href` for the same reason as `AboutContent`'s
 // report link: a router link here would navigate underneath the Garage Overlay.
 const { openProfileFromGarage } = useOverlays()
-
-onMounted(() => {
-  load()
-})
 
 const search = ref('')
 const searchDebounced = ref('')
@@ -56,10 +56,22 @@ watch(data, (value) => {
   if (value) shownFrames.value = value.frames
 }, { immediate: true })
 
-const ownedFramesOnly = ref(false)
-const frames = computed<ClassifiedBikeFrame[]>(() => {
-  const all = shownFrames.value ?? []
-  return ownedFramesOnly.value ? all.filter(f => isOwned(f.id)) : all
+const {
+  category: frameCategory,
+  ownedOnly: ownedFramesOnly,
+  visible: frames,
+  grouped: frameGroups,
+  ownsCollection: listsOwnedFrames,
+  isOpen: isFrameBrandOpen,
+  toggle: toggleFrameBrand,
+  noMatchText: frameNoMatchText,
+  build: buildFrameList
+} = useGarageList<ClassifiedBikeFrame>({
+  items: shownFrames,
+  search: searchDebounced,
+  keyOf: frame => String(frame.id),
+  categoryOf: frame => frame.category,
+  ownedKeys: () => Object.keys(owned.value)
 })
 
 // Added at the rider's default stage for unowned bikes - the same stage the
@@ -104,13 +116,38 @@ watch(wheelData, (value) => {
   if (value) shownWheelsets.value = value.wheelsets
 }, { immediate: true })
 
-const ownedWheelsetsOnly = ref(false)
-const wheelsets = computed<Wheelset[]>(() => {
-  const all = shownWheelsets.value ?? []
-  return ownedWheelsetsOnly.value
-    ? all.filter(w => isWheelOwned(w.key))
-    : all
+const {
+  category: wheelCategory,
+  ownedOnly: ownedWheelsetsOnly,
+  visible: wheelsets,
+  grouped: wheelGroups,
+  ownsCollection: listsOwnedWheels,
+  isOpen: isWheelBrandOpen,
+  toggle: toggleWheelBrand,
+  noMatchText: wheelNoMatchText,
+  build: buildWheelList
+} = useGarageList<Wheelset>({
+  items: shownWheelsets,
+  search: wheelSearchDebounced,
+  keyOf: wheelset => wheelset.key,
+  categoryOf: wheelset => wheelset.rear.category,
+  ownedKeys: () => Object.keys(ownedWheels.value)
 })
+
+// The stored garage is only readable once mounted, after the lists above may
+// already have been built from the catalog.
+onMounted(() => {
+  load()
+  buildFrameList()
+  buildWheelList()
+})
+
+const categoryOptions = (labels: Record<string, string>) => [
+  { label: 'All categories', value: 'all' },
+  ...Object.entries(labels).map(([value, label]) => ({ label, value }))
+]
+const frameCategoryOptions = categoryOptions(BIKE_CATEGORY_LABELS)
+const wheelCategoryOptions = categoryOptions(WHEEL_CATEGORY_LABELS)
 
 function toggleWheelOwned(wheelset: Wheelset, value: boolean) {
   setWheelOwned(wheelset.key, value)
@@ -125,14 +162,14 @@ const frameListStatus = computed(() => garageListStatus({
   status: status.value,
   shown: shownFrames.value !== undefined,
   ownedOnly: ownedFramesOnly.value,
-  ownsCollection: ownedCount.value > 0,
+  ownsCollection: listsOwnedFrames.value,
   visible: frames.value.length
 }))
 const wheelListStatus = computed(() => garageListStatus({
   status: wheelStatus.value,
   shown: shownWheelsets.value !== undefined,
   ownedOnly: ownedWheelsetsOnly.value,
-  ownsCollection: ownedWheelCount.value > 0,
+  ownsCollection: listsOwnedWheels.value,
   visible: wheelsets.value.length
 }))
 
@@ -160,6 +197,8 @@ const wheelEmptyNote = computed(() => fallback.value === 'framesOnly'
 // profile's controls had.
 const bikeSearchId = useId()
 const wheelSearchId = useId()
+const bikeCategoryId = useId()
+const wheelCategoryId = useId()
 
 const tabItems = [
   { label: 'Bikes', value: 'bikes', icon: 'i-lucide-bike' },
@@ -172,8 +211,9 @@ const activeTab = ref('bikes')
   <div class="space-y-6">
     <p class="text-toned">
       Mark which frames and wheels you own, and each frame's upgrade stage
-      (0 is stock, 5 fully upgraded). Rankings can then be limited to your
-      own equipment, at its real per-stage performance.
+      (0 is stock, 5 fully upgraded). "My garage only" on every ranking page
+      reads this, and ranks your own equipment at its real per-stage
+      performance.
     </p>
 
     <SiteNotice title="Stored on this device only">
@@ -215,17 +255,35 @@ const activeTab = ref('bikes')
                 v-model="search"
                 icon="i-lucide-search"
                 placeholder="e.g. Tarmac, Aethos, Grail..."
+                class="w-full"
               />
             </div>
-            <p class="pb-1.5 text-sm text-toned">
-              {{ ownedCount }} bike{{ ownedCount === 1 ? "" : "s" }} owned
-            </p>
-            <div class="flex items-center gap-2 pb-1.5">
-              <USwitch
-                v-model="ownedFramesOnly"
-                aria-label="Only show bikes I own"
+            <div class="min-w-44 flex-1 sm:flex-none">
+              <label
+                :for="bikeCategoryId"
+                class="mb-1.5 block text-sm font-medium text-highlighted"
+              >Category</label>
+              <USelectMenu
+                :id="bikeCategoryId"
+                v-model="frameCategory"
+                value-key="value"
+                :items="frameCategoryOptions"
+                :search-input="false"
+                class="w-full sm:w-44"
+                aria-label="Bike category"
               />
-              <span class="text-sm text-toned">Only show bikes I own</span>
+            </div>
+            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+              <p class="text-sm text-toned">
+                {{ ownedCount }} bike{{ ownedCount === 1 ? "" : "s" }} owned
+              </p>
+              <div class="flex items-center gap-2">
+                <USwitch
+                  v-model="ownedFramesOnly"
+                  aria-label="Only show bikes I own"
+                />
+                <span class="text-sm text-toned">Only show bikes I own</span>
+              </div>
             </div>
           </div>
 
@@ -290,15 +348,24 @@ const activeTab = ref('bikes')
             </UButton>
           </div>
 
-          <div
-            v-else
-            class="border-t border-default"
+          <p
+            v-else-if="frameListStatus === 'noMatch'"
+            class="border-t border-default text-muted text-center py-10"
           >
-            <div
-              v-for="frame in frames"
-              :key="frame.id"
-              class="flex flex-wrap items-center justify-between gap-3 border-b border-default py-3"
-            >
+            {{ frameNoMatchText('bikes') }}
+          </p>
+
+          <GarageList
+            v-else
+            :owned="frameGroups.owned"
+            :brands="frameGroups.brands"
+            :item-key="frame => frame.id"
+            :is-open="isFrameBrandOpen"
+            :heading-level="headingLevel"
+            noun="bike"
+            @toggle="toggleFrameBrand"
+          >
+            <template #default="{ item: frame }">
               <!-- The name column must be allowed to shrink (`min-w-0`) and
                    the name itself to break: a flex child otherwise refuses to
                    go narrower than its longest unbreakable word, and the
@@ -345,15 +412,8 @@ const activeTab = ref('bikes')
                   "
                 />
               </UTooltip>
-            </div>
-
-            <p
-              v-if="frameListStatus === 'noMatch'"
-              class="text-muted text-center py-10"
-            >
-              No bikes match your search.
-            </p>
-          </div>
+            </template>
+          </GarageList>
         </div>
 
         <div
@@ -373,17 +433,35 @@ const activeTab = ref('bikes')
                 v-model="wheelSearch"
                 icon="i-lucide-search"
                 placeholder="e.g. Zipp, DICUT, Aeolus..."
+                class="w-full"
               />
             </div>
-            <p class="pb-1.5 text-sm text-toned">
-              {{ ownedWheelCount }} wheelset{{ ownedWheelCount === 1 ? "" : "s" }} owned
-            </p>
-            <div class="flex items-center gap-2 pb-1.5">
-              <USwitch
-                v-model="ownedWheelsetsOnly"
-                aria-label="Only show wheels I own"
+            <div class="min-w-44 flex-1 sm:flex-none">
+              <label
+                :for="wheelCategoryId"
+                class="mb-1.5 block text-sm font-medium text-highlighted"
+              >Category</label>
+              <USelectMenu
+                :id="wheelCategoryId"
+                v-model="wheelCategory"
+                value-key="value"
+                :items="wheelCategoryOptions"
+                :search-input="false"
+                class="w-full sm:w-44"
+                aria-label="Wheel category"
               />
-              <span class="text-sm text-toned">Only show wheels I own</span>
+            </div>
+            <div class="flex w-full flex-wrap items-center justify-between gap-3">
+              <p class="text-sm text-toned">
+                {{ ownedWheelCount }} wheelset{{ ownedWheelCount === 1 ? "" : "s" }} owned
+              </p>
+              <div class="flex items-center gap-2">
+                <USwitch
+                  v-model="ownedWheelsetsOnly"
+                  aria-label="Only show wheels I own"
+                />
+                <span class="text-sm text-toned">Only show wheels I own</span>
+              </div>
             </div>
           </div>
 
@@ -441,15 +519,24 @@ const activeTab = ref('bikes')
             </UButton>
           </div>
 
-          <div
-            v-else
-            class="border-t border-default"
+          <p
+            v-else-if="wheelListStatus === 'noMatch'"
+            class="border-t border-default text-muted text-center py-10"
           >
-            <div
-              v-for="wheelset in wheelsets"
-              :key="wheelset.key"
-              class="flex flex-wrap items-center justify-between gap-3 border-b border-default py-3"
-            >
+            {{ wheelNoMatchText('wheels') }}
+          </p>
+
+          <GarageList
+            v-else
+            :owned="wheelGroups.owned"
+            :brands="wheelGroups.brands"
+            :item-key="wheelset => wheelset.key"
+            :is-open="isWheelBrandOpen"
+            :heading-level="headingLevel"
+            noun="wheelset"
+            @toggle="toggleWheelBrand"
+          >
+            <template #default="{ item: wheelset }">
               <div class="flex min-w-0 flex-1 items-center gap-3">
                 <USwitch
                   :model-value="isWheelOwned(wheelset.key)"
@@ -467,15 +554,8 @@ const activeTab = ref('bikes')
                   </p>
                 </div>
               </div>
-            </div>
-
-            <p
-              v-if="wheelListStatus === 'noMatch'"
-              class="text-muted text-center py-10"
-            >
-              No wheels match your search.
-            </p>
-          </div>
+            </template>
+          </GarageList>
         </div>
       </template>
     </UTabs>
