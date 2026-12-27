@@ -52,6 +52,13 @@ describe('what a season page\'s header says is left', () => {
     expect(seasonStatsLeft([rounds[1]!, rounds[0]!], '2026-09-23')[0]).toEqual({ value: 1, label: 'race left in Round 1' })
   })
 
+  it('counts the races of a tour that is one unnamed round without naming the round', () => {
+    expect(seasonStatsLeft([rounds[0]!], '2026-09-23')).toEqual([
+      { value: 1, label: 'race left' },
+      { label: 'Calendar runs to Tue 29 Sep' }
+    ])
+  })
+
   it('says nothing once everything has been run, or before anything is on the calendar', () => {
     expect(seasonStatsLeft(rounds, '2027-02-01')).toEqual([])
     expect(seasonStatsLeft([], '2026-09-23')).toEqual([])

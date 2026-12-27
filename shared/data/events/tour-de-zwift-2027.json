@@ -1,0 +1,361 @@
+{
+  "slug": "tour-de-zwift-2027",
+  "label": "2027",
+  "seriesSlug": "tour-de-zwift",
+  "seriesName": "Tour de Zwift",
+  "seriesTag": "TdZ",
+  "organizer": "Zwift",
+  "organizerUrl": "https://www.zwift.com/events/tag/tourdezwift2027",
+  "description": "Zwift's annual tour of its worlds: six week-long stages, each with a short and a long race to choose from.",
+  "note": "The Stage 5 long race is on Ring Leader, a new route that isn't in our route data yet, so we can't rank it for now. Zwift hasn't formally announced the tour, so details may still change. The make-up week, 15-21 February, is group rides only.",
+  "curatorNote": "Races only: the Standard group rides and the runs are left out, and the make-up week has no races. All details are ZwiftInsider's, pieced together from Zwift's public event calendar before any official announcement. Each stage is two races, not two category groups - see 'Stages with a short and a long race' in docs/events-data.md. Format 'scratch' (mass start with draft, TT frames barred, first across the line) is an assumption carried over from ZRacing: the article gives no format and says nothing about TT bikes. Check it against the rules on Zwift's event listing once Stage 1 is in the feed. The long races are published as mass start with no PowerUps; the short races have a time-based GC.",
+  "sources": [
+    {
+      "url": "https://zwiftinsider.com/tour-de-zwift-2027/",
+      "checkedAt": "2026-12-27"
+    },
+    {
+      "url": "https://zwiftinsider.com/route/ring-leader/",
+      "checkedAt": "2026-12-27"
+    }
+  ],
+  "rounds": [
+    {
+      "number": 1,
+      "startDate": "2027-01-04",
+      "endDate": "2027-02-14",
+      "races": [
+        {
+          "slug": "stage-1-short",
+          "round": 1,
+          "week": 1,
+          "length": "short",
+          "date": "2027-01-04",
+          "endDate": "2027-01-10",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "tempus-fugit",
+              "routeName": "Tempus Fugit",
+              "laps": 1,
+              "officialDistanceKm": 19.6,
+              "officialElevationM": 31
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "draft",
+              "aero"
+            ]
+          },
+          "note": "Tempus Fugit is about as flat as Zwift gets, so expect most of the field to arrive together. The line comes at the end of the Fuego Flats sprint: hold a Draft or Aero PowerUp for that last half kilometre.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-1-long",
+          "round": 1,
+          "week": 1,
+          "length": "long",
+          "date": "2027-01-04",
+          "endDate": "2027-01-10",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "tropic-rush",
+              "routeName": "Tropic Rush",
+              "laps": 1,
+              "officialDistanceKm": 42.9,
+              "officialElevationM": 333
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "More than half of Tropic Rush is off the tarmac, on brick, sand and wood, so wheel choice matters more than on most road races. The Rooftop KOM, 1.9 km at 2.7%, tops out about 5 km from the finish and is the last good place to split the bunch. There are no PowerUps to close a gap with.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-2-short",
+          "round": 1,
+          "week": 2,
+          "length": "short",
+          "date": "2027-01-11",
+          "endDate": "2027-01-17",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "spinfinity",
+              "routeName": "Spinfinity",
+              "laps": 1,
+              "officialDistanceKm": 20.1,
+              "officialElevationM": 155
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "feather",
+              "draft"
+            ]
+          },
+          "note": "The Brooklyn Bridge KOM is the longest effort here, 2 km at a gentle 1.7%, and it comes in the first half with plenty of road left to chase. The rest rolls through New York on smooth tarmac. Feather and Draft are the available PowerUps.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-2-long",
+          "round": 1,
+          "week": 2,
+          "length": "long",
+          "date": "2027-01-11",
+          "endDate": "2027-01-17",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "the-london-pretzel",
+              "routeName": "The London Pretzel",
+              "laps": 1,
+              "officialDistanceKm": 56.2,
+              "officialElevationM": 576
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "A long, steady start gives way to two real climbs: Fox Hill, 2.4 km at 4.9%, after about 32 km, then Box Hill, 3 km at 4.3%. Box Hill tops out with under 6 km to ride, so whoever is in front there has a short run to the line and nobody has a PowerUp to help them back.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-3-short",
+          "round": 1,
+          "week": 3,
+          "length": "short",
+          "date": "2027-01-18",
+          "endDate": "2027-01-24",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "turf-n-surf",
+              "routeName": "Turf N Surf",
+              "laps": 1,
+              "officialDistanceKm": 24.7,
+              "officialElevationM": 196
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "feather",
+              "aero"
+            ]
+          },
+          "note": "Nearly half of Turf N Surf is off the tarmac, most of it sand, so look at the wheels as closely as the frame. The course rolls without one decisive climb. Feather and Aero are the available PowerUps.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-3-long",
+          "round": 1,
+          "week": 3,
+          "length": "long",
+          "date": "2027-01-18",
+          "endDate": "2027-01-24",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "knights-of-the-roundabout",
+              "routeName": "Knights of the Roundabout",
+              "laps": 1,
+              "officialDistanceKm": 54.5,
+              "officialElevationM": 359
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "Mostly smooth, rolling French roads with one climb that stands out: the Petit KOM, 2.7 km at 4%, around two thirds of the way in. It leaves some 14 km to the finish, which is long enough for a chasing bunch to come back. No PowerUps, so positioning does the work.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-4-short",
+          "round": 1,
+          "week": 4,
+          "length": "short",
+          "date": "2027-01-25",
+          "endDate": "2027-01-31",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "crepe-escape",
+              "routeName": "Crêpe Escape",
+              "laps": 1,
+              "officialDistanceKm": 19.6,
+              "officialElevationM": 123
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "feather",
+              "aero"
+            ]
+          },
+          "note": "Every metre of Crêpe Escape is cobbled. The Montmartre KOM, 1.2 km at 4.2%, is the main climb and comes about 6 km from the finish; a Feather there or an Aero for the final sprint are the two obvious plans.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-4-long",
+          "round": 1,
+          "week": 4,
+          "length": "long",
+          "date": "2027-01-25",
+          "endDate": "2027-01-31",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "road-to-sky",
+              "routeName": "Road to Sky",
+              "laps": 1,
+              "officialDistanceKm": 17.6,
+              "officialElevationM": 1044
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "The shortest of the long races and by far the hardest: 5 km of approach, then all of the Alpe du Zwift, 12.4 km at 8.5%, to finish at the top. At climbing speed there is little shelter behind other riders, so settle into your own pace early.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-5-short",
+          "round": 1,
+          "week": 5,
+          "length": "short",
+          "date": "2027-02-01",
+          "endDate": "2027-02-07",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "rgv",
+              "routeName": "R.G.V.",
+              "laps": 1,
+              "officialDistanceKm": 24.9,
+              "officialElevationM": 133
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "draft",
+              "aero"
+            ]
+          },
+          "note": "A fast, mostly flat run through France. The Aqueduc KOM in reverse is the one sharp rise, 400 m at 5% around halfway, and there is plenty of flat road after it to bring things back together. Draft and Aero are the available PowerUps.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-5-long",
+          "round": 1,
+          "week": 5,
+          "length": "long",
+          "date": "2027-02-01",
+          "endDate": "2027-02-07",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeName": "Ring Leader",
+              "laps": 1,
+              "officialDistanceKm": 57.7,
+              "officialElevationM": 219,
+              "curatorNote": "No routeSlug on purpose: checked 2026-12-27, Ring Leader is in neither zwift-data (2.1.0 installed, 2.3.0 latest) nor Zwift's game dictionary. ZwiftInsider's route page gives 57.1 km / 204 m plus a 0.6 km / 16 m event lead-in, and Strava segment 42490839. Once the route is in the package or a supplement, add its slug here and update the season note; the page then appears by itself. The stage starts 2027-02-01."
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "A new, long and flat Watopia route without a single hard climb, opened for this tour.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-6-short",
+          "round": 1,
+          "week": 6,
+          "length": "short",
+          "date": "2027-02-08",
+          "endDate": "2027-02-14",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "rolling-highlands",
+              "routeName": "Rolling Highlands",
+              "laps": 2,
+              "officialDistanceKm": 23,
+              "curatorNote": "UNCONFIRMED lap count, re-check before 2027-02-08. ZwiftInsider lists 14.1 km / 105 m (one lap) but adds '[CHECK: the short race is 2 laps (23km)]'. Two laps on our data is 5.144 + 2 x 8.953 = 23.05 km, which matches that note, so 2 laps is used. No elevation is published for two laps."
+            }
+          ],
+          "powerups": {
+            "allowed": [
+              "feather",
+              "draft"
+            ]
+          },
+          "note": "A 5 km lead-in from the countryside pens, then two short laps that are rarely flat. Each lap ends at the top of Breakaway Brae, 600 m at 2.4%, so you see the finish once before you race for it. Feather and Draft are the available PowerUps.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        },
+        {
+          "slug": "stage-6-long",
+          "round": 1,
+          "week": 6,
+          "length": "long",
+          "date": "2027-02-08",
+          "endDate": "2027-02-14",
+          "format": "scratch",
+          "categories": [
+            {
+              "cats": [],
+              "label": "All categories",
+              "routeSlug": "three-little-sisters",
+              "routeName": "Three Little Sisters",
+              "laps": 1,
+              "officialDistanceKm": 38.4,
+              "officialElevationM": 437
+            }
+          ],
+          "powerups": {
+            "allowed": []
+          },
+          "note": "Three climbs, spaced out so each one hurts: the Zwift KOM almost from the start, the Titans Grove KOM, then the Volcano KOM, 3.75 km at 3.2%. The Volcano leaves about 8 km to the finish. No PowerUps on any of them.",
+          "sourceUrl": "https://zwiftinsider.com/tour-de-zwift-2027/",
+          "updatedAt": "2026-12-27"
+        }
+      ]
+    }
+  ]
+}

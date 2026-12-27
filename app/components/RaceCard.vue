@@ -62,19 +62,7 @@ const dates = computed(() => formatRaceDateRange(props.race.date, props.race.end
  */
 const linkLabel = computed(() => `${name.value}, ${dates.value} – Fastest bike for it`)
 
-/**
- * Why a race has no page, in a rider's terms. The two reasons read
- * differently: either the organiser hasn't announced it, or they have and it
- * is run on a course the public catalog doesn't contain (ZRL's unlisted
- * "exclusive" routes), which is a course nothing can be ranked on.
- *
- * `isOnUnknownCourse` tells the two apart, the same test a hub series box
- * names such a race by, and it asks `isRacePublishable`, which is what
- * actually decides there is no page.
- */
-const noPageReason = computed(() => isOnUnknownCourse(props.race)
-  ? 'this course isn\'t in our route data, so there is nothing to rank on it'
-  : 'the organiser hasn\'t published the details yet')
+const noPageReason = computed(() => noRacePageReason(props.race))
 
 const courses = computed(() => raceCourseLines(props.race))
 </script>

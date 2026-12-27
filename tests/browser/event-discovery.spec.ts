@@ -76,7 +76,7 @@ test.describe('event discovery', () => {
     await expectNoHorizontalOverflow(page)
 
     // The headline names the series we cover, and claims no more.
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The fastest bike for ZRL and ZRacing races')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('The fastest bike for ZRL, ZRacing and TdZ races')
     await expect(page.getByText(/every Zwift race/i)).toHaveCount(0)
     // Events is a top-level nav item: no breadcrumb, and no season cards, round tiles or "Next race" strip.
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0)
@@ -153,8 +153,8 @@ test.describe('event discovery', () => {
         text: doc.querySelector('main')?.textContent ?? ''
       }
     }, html)
-    expect(served.heading).toBe('The fastest bike for ZRL and ZRacing races')
-    expect(served.title).toBe('The fastest bike for ZRL and ZRacing races | ZwiftBikes')
+    expect(served.heading).toBe('The fastest bike for ZRL, ZRacing and TdZ races')
+    expect(served.title).toBe('The fastest bike for ZRL, ZRacing and TdZ races | ZwiftBikes')
     // On the server's day, as the build would serve it: every race a real link.
     expect(served.groups).toEqual([
       { title: 'On now', links: ['/events/zracing-2026/september-stage-3'] },

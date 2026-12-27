@@ -1,4 +1,4 @@
-import { roundsLeftToRun, type EventRound } from '#shared/utils/events'
+import { hasUnnamedOnlyRound, roundsLeftToRun, type EventRound } from '#shared/utils/events'
 import { formatRaceDateShort } from '#shared/utils/raceDates'
 
 /** One figure in a season page's header: a number to set in bold, when there is one, and the words after it. */
@@ -22,7 +22,8 @@ export interface SeasonStat {
  * Asks `roundsLeftToRun`, so it counts what the page lists, on the same day.
  * A round with no races on it yet counts no races, and is not "the round a
  * rider is in", but its dates are still the calendar's. Rounds are taken in
- * date order, which the files do not promise. Nothing left, nothing said: the
+ * date order, which the files do not promise. A tour that is one round
+ * (`hasUnnamedOnlyRound`) just has races left. Nothing left, nothing said: the
  * page has its own sentence for a season that is over.
  */
 export function seasonStatsLeft(rounds: EventRound[], today: string): SeasonStat[] {
@@ -31,7 +32,8 @@ export function seasonStatsLeft(rounds: EventRound[], today: string): SeasonStat
   const [current, ...later] = counted
   if (!current) return []
 
-  const stats: SeasonStat[] = [{ value: current.races.length, label: `${current.races.length === 1 ? 'race' : 'races'} left in Round ${current.number}` }]
+  const racesLeft = `${current.races.length === 1 ? 'race' : 'races'} left`
+  const stats: SeasonStat[] = [{ value: current.races.length, label: hasUnnamedOnlyRound(rounds) ? racesLeft : `${racesLeft} in Round ${current.number}` }]
   if (later.length) {
     const numbers = later.length === 1 ? `Round ${later[0]!.number}` : `Rounds ${later[0]!.number}-${later.at(-1)!.number}`
     stats.push({ value: later.reduce((total, round) => total + round.races.length, 0), label: `more in ${numbers}` })

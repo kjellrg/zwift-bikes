@@ -1,5 +1,6 @@
 import zrl202627 from './zrl-2026-27.json'
 import zracing2026 from './zracing-2026.json'
+import tourDeZwift2027 from './tour-de-zwift-2027.json'
 
 /**
  * Registry of every hand-curated season file. Explicit static imports, no
@@ -13,4 +14,4 @@ import zracing2026 from './zracing-2026.json'
  * path-precise message, which is the actual type guarantee. Nothing else
  * should import this module.
  */
-export const seasonData: unknown[] = [zrl202627, zracing2026]
+export const seasonData: unknown[] = [zrl202627, zracing2026, tourDeZwift2027]

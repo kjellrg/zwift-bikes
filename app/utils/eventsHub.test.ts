@@ -24,7 +24,7 @@ describe('the events hub\'s list of races', () => {
     expect(listed(hubRaceGroups(getSeasons(), '2026-09-24'))).toEqual([
       { title: 'On now', races: ['ZRacing september-stage-3'] },
       { title: 'Next 7 days', races: ['ZRacing september-stage-4', 'ZRL round-1-week-2'] },
-      { title: 'Later', races: ['ZRacing october-stage-1', 'ZRL round-1-week-3', 'ZRacing october-stage-2', 'ZRL round-1-week-4', 'ZRacing october-stage-3', 'ZRL round-1-week-5', 'ZRacing october-stage-4', 'ZRL round-1-week-6', 'ZRacing october-stage-5', 'ZRacing november-stage-1', 'ZRacing november-stage-2', 'ZRL round-2-week-1', 'ZRacing november-stage-3', 'ZRL round-2-week-2', 'ZRacing november-stage-4', 'ZRL round-2-week-3', 'ZRacing december-stage-1', 'ZRL round-2-week-4', 'ZRacing december-stage-2', 'ZRL round-2-week-5', 'ZRacing december-stage-3', 'ZRL round-2-week-6', 'ZRacing december-stage-4'] }
+      { title: 'Later', races: ['ZRacing october-stage-1', 'ZRL round-1-week-3', 'ZRacing october-stage-2', 'ZRL round-1-week-4', 'ZRacing october-stage-3', 'ZRL round-1-week-5', 'ZRacing october-stage-4', 'ZRL round-1-week-6', 'ZRacing october-stage-5', 'ZRacing november-stage-1', 'ZRacing november-stage-2', 'ZRL round-2-week-1', 'ZRacing november-stage-3', 'ZRL round-2-week-2', 'ZRacing november-stage-4', 'ZRL round-2-week-3', 'ZRacing december-stage-1', 'ZRL round-2-week-4', 'ZRacing december-stage-2', 'ZRL round-2-week-5', 'ZRacing december-stage-3', 'ZRL round-2-week-6', 'ZRacing december-stage-4', ...[1, 2, 3, 4, 5, 6].flatMap(stage => [`TdZ stage-${stage}-short`, `TdZ stage-${stage}-long`])] }
     ])
   })
 
@@ -70,6 +70,29 @@ describe('the events hub\'s list of races', () => {
       { title: 'Next 7 days', races: ['ZRL round-1-week-2'] }
     ])
     expect(hubRaceGroups(seasons, '2026-10-01')).toEqual([])
+  })
+})
+
+describe('a stage with a short and a long race on the hub', () => {
+  const window = { date: '2027-02-01', endDate: '2027-02-07' }
+  const offCatalog = { categories: [{ cats: [], label: 'All categories', routeName: 'Ring Leader', laps: 1 }] }
+  const half = (length: 'short' | 'long', overrides: Record<string, unknown> = {}) =>
+    race(`stage-5-${length}`, window.date, { week: 5, length, endDate: window.endDate, ...overrides })
+  const rowsOf = (seasons: Parameters<typeof hubRaceGroups>[0]) =>
+    hubRaceGroups(seasons, '2027-02-02').flatMap(group => group.rows.map(row => row.map(entry => entry.race.slug)))
+
+  it('is one row, short first, even with another series\' race on the same day', () => {
+    expect(rowsOf([
+      { slug: 'tdz', seriesTag: 'TdZ', rounds: [{ races: [half('long'), half('short')] }] },
+      { slug: 'zracing', seriesTag: 'ZRacing', rounds: [{ races: [race('february-stage-1', window.date, { week: 5, endDate: window.endDate })] }] }
+    ])).toEqual([['stage-5-short', 'stage-5-long'], ['february-stage-1']])
+  })
+
+  it('keeps the race we can\'t rank beside the one we can, and leaves the stage out when neither can be', () => {
+    const tour = (...races: ReturnType<typeof half>[]) => [{ slug: 'tdz', seriesTag: 'TdZ', rounds: [{ races }] }]
+    expect(rowsOf(tour(half('short'), half('long', offCatalog)))).toEqual([['stage-5-short', 'stage-5-long']])
+    expect(rowsOf(tour(half('short', offCatalog), half('long', offCatalog)))).toEqual([])
+    expect(rowsOf(tour(half('short', { hidden: true }), half('long')))).toEqual([['stage-5-long']])
   })
 })
 
@@ -204,6 +227,14 @@ describe('what a series box on the hub says', () => {
     expect(seriesStatusLines(stages, '2026-10-01')[0]).toBe('October\'s stages start Mon 5 Oct. Zwift hasn\'t announced its routes yet.')
   })
 
+  it('speaks of a tour that is one unnamed round as itself, with nothing after it to wait on', () => {
+    const tour = getSeasonBySlug('tour-de-zwift-2027')!
+    const starts = seriesStatusLines(tour, '2026-12-27')
+    expect(starts).toHaveLength(1)
+    expect(starts[0]).toMatch(/^Starts Mon 4 Jan\./)
+    expect(seriesStatusLines(tour, '2027-02-09')).toEqual(['Runs until Sun 14 Feb.'])
+  })
+
   it('says nothing once the season has been run', () => {
     expect(seriesStatusLines(zrl([round1([week(1, 1, '2026-09-22')])]), '2026-09-23')).toEqual([])
   })
@@ -212,11 +243,11 @@ describe('what a series box on the hub says', () => {
 describe('what the hub says it covers', () => {
   it('names the series on the calendar, never every Zwift race', () => {
     expect(hubCopy(getSeasons())).toEqual({
-      headline: 'The fastest bike for ZRL and ZRacing races',
-      lede: 'We cover two series, Zwift Racing League and ZRacing, and work out the bike and wheels our physics model makes fastest for each of their races.',
-      description: 'Race dates, routes and the fastest bike and wheel combo for each Zwift Racing League and ZRacing race.',
-      ogTitle: 'ZRL and ZRacing race calendars',
-      ogAlt: 'ZwiftBikes – the fastest bike and wheelset for ZRL and ZRacing races'
+      headline: 'The fastest bike for ZRL, ZRacing and TdZ races',
+      lede: 'We cover three series, Zwift Racing League, ZRacing and Tour de Zwift, and work out the bike and wheels our physics model makes fastest for each of their races.',
+      description: 'Race dates, routes and the fastest bike and wheel combo for each Zwift Racing League, ZRacing and Tour de Zwift race.',
+      ogTitle: 'ZRL, ZRacing and TdZ race calendars',
+      ogAlt: 'ZwiftBikes – the fastest bike and wheelset for ZRL, ZRacing and TdZ races'
     })
   })
 

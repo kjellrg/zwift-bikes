@@ -1,5 +1,6 @@
 import type { EventRaceWithRoute } from '../../shared/types/events'
-import { formatCategoryGroup } from '#shared/utils/events'
+import type { Silhouette } from '#shared/utils/silhouette'
+import { formatCategoryGroup, isOnUnknownCourse, isRacePublishable, powerupsLabel, raceDisplayName, type EventRace } from '#shared/utils/events'
 import { formatDistance, formatElevation } from './labels'
 
 /** One course line of a race row: which groups ride it (when that needs saying) and what it is. */
@@ -49,5 +50,54 @@ export function raceCourseLines(race: EventRaceWithRoute): RaceCourseLine[] {
     label: lines.length > 1 ? line.labels.join(', ') : undefined,
     place: line.place,
     figures: line.figures
+  }))
+}
+
+/**
+ * Why a race has no page, in a rider's terms. The two reasons read
+ * differently: either the organiser hasn't announced it, or they have and it
+ * is run on a course the public catalog doesn't contain (ZRL's unlisted
+ * "exclusive" routes), which is a course nothing can be ranked on.
+ *
+ * `isOnUnknownCourse` tells the two apart, the same test a hub series box
+ * names such a race by, and it asks `isRacePublishable`, which is what
+ * actually decides there is no page.
+ */
+export function noRacePageReason(race: EventRace): string {
+  return isOnUnknownCourse(race)
+    ? 'this course isn\'t in our route data, so there is nothing to rank on it'
+    : 'the organiser hasn\'t published the details yet'
+}
+
+/** One race of a Stage as its tile draws it, on the events pages and on both race pages. */
+export interface StageTile {
+  key: string
+  /** `Short` or `Long`: the choice the pair puts to the rider. */
+  title: string
+  /** `Stage 1 short race`, which the link is named by away from its stage's heading. */
+  name: string
+  /** The race's page; absent while it has none, and `reason` then says why. */
+  to?: string
+  reason?: string
+  courses: RaceCourseLine[]
+  powerups?: string
+  shape?: Silhouette
+}
+
+/**
+ * The tiles of one Stage's races, in the order they are handed in
+ * (`stageRaces` and the hub's rows put the short one first). One builder for
+ * every place the pair is drawn, so the choice looks the same wherever a
+ * rider meets it.
+ */
+export function stageTiles(races: EventRaceWithRoute[], seasonSlug: string): StageTile[] {
+  return races.map(race => ({
+    key: race.slug,
+    title: race.length === 'long' ? 'Long' : 'Short',
+    name: raceDisplayName(race),
+    ...(isRacePublishable(race) ? { to: `/events/${seasonSlug}/${race.slug}` } : { reason: noRacePageReason(race) }),
+    courses: raceCourseLines(race),
+    powerups: powerupsLabel(race.powerups),
+    shape: race.silhouette
   }))
 }

@@ -35,6 +35,8 @@ import {
   roundsLeftToRun,
   seasonHasBeenRun,
   sortSeasonsNewestFirst,
+  stageName,
+  stageRaces,
   ttBikesAllowed, raceContextLabel } from './events'
 import { MAX_LAPS } from './routeLaps'
 
@@ -244,6 +246,31 @@ describe('derivations the pages are built from', () => {
     const sorted = sortRacesByDate(input)
     expect(sorted.map(r => r.slug)).toEqual(['round-1-week-1', 'round-1-week-2'])
     expect(input[0]).toBe(later)
+  })
+})
+
+describe('a Stage with a short and a long race', () => {
+  const half = (length: 'short' | 'long', week = 1, overrides: Record<string, unknown> = {}) =>
+    testRace({ slug: `stage-${week}-${length}`, week, length, ...overrides })
+
+  it('names each race by its stage and length, and a stage of one race as before', () => {
+    expect(raceDisplayName(half('short', 3))).toBe('Stage 3 short race')
+    expect(raceNameInRound(half('long', 3))).toBe('Stage 3 long race')
+    expect(stageName(half('long', 3))).toBe('Stage 3')
+    expect(raceDisplayName(testRace({ slug: 'december-stage-3' }))).toBe('Stage 3')
+  })
+
+  it('pairs the two of one round and week, short first, and nothing else', () => {
+    const races = [half('long'), half('short'), half('short', 2), half('long', 2, { hidden: true })]
+    expect(stageRaces(races, races[0]!).map(race => race.slug)).toEqual(['stage-1-short', 'stage-1-long'])
+    expect(stageRaces(races, races[2]!).map(race => race.slug)).toEqual(['stage-2-short'])
+    const single = testRace()
+    expect(stageRaces([single, testRace({ slug: 'other' })], single)).toEqual([single])
+  })
+
+  it('takes the short race as the next one, whichever is written first', () => {
+    const rounds = [{ races: [half('long'), half('short')] }]
+    expect(nextRaceToRun(rounds, '2026-09-01')?.slug).toBe('stage-1-short')
   })
 })
 

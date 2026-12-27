@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventRaceCategoryWithRoute, EventRaceRoute, EventRaceWithRoute } from '../../shared/types/events'
-import { raceCourseLines, type RaceCourseLine } from './raceRow'
+import { raceCourseLines, stageTiles, type RaceCourseLine } from './raceRow'
 
 const innsbruck: EventRaceRoute = { slug: 'innsbruckring', name: 'Innsbruckring', world: 'innsbruck', worldName: 'Innsbruck', distance: 8.8, elevation: 77 }
 
@@ -60,5 +60,27 @@ describe('raceCourseLines', () => {
   it('says the route is to come for a group with no course named', () => {
     const lines = raceCourseLines(race([group({ routeSlug: undefined, routeName: undefined, route: undefined })]))
     expect(printed(lines[0]!)).toBe('Route to come')
+  })
+})
+
+describe('stageTiles', () => {
+  const half = (length: 'short' | 'long', overrides: Partial<EventRaceWithRoute>): EventRaceWithRoute =>
+    ({ ...race([group({ cats: [], label: 'All categories' })]), slug: `stage-5-${length}`, week: 5, length, format: 'scratch', ...overrides })
+
+  it('puts each race\'s own PowerUps on its tile, and says when there are none', () => {
+    const tiles = stageTiles([half('short', { powerups: { allowed: ['draft', 'aero'] } }), half('long', { powerups: { allowed: [] } })], 'tdz')
+    expect(tiles.map(tile => [tile.title, tile.name, tile.to, tile.powerups])).toEqual([
+      ['Short', 'Stage 5 short race', '/events/tdz/stage-5-short', 'PowerUps: Draft, Aero'],
+      ['Long', 'Stage 5 long race', '/events/tdz/stage-5-long', 'No PowerUps']
+    ])
+    // Not published is not the same as none.
+    expect(stageTiles([half('short', {})], 'tdz')[0]!.powerups).toBeUndefined()
+  })
+
+  it('gives a race we can\'t rank no link, and says why', () => {
+    const [tile] = stageTiles([half('long', { categories: [group({ routeSlug: undefined, route: undefined, routeName: 'Ring Leader' })] })], 'tdz')
+    expect(tile!.to).toBeUndefined()
+    expect(tile!.reason).toContain('isn\'t in our route data')
+    expect(tile!.courses[0]!.place).toBe('Ring Leader')
   })
 })
