@@ -61,7 +61,7 @@ export function useRiderProfile() {
    * ref for the same reason as in `usePreferences`.
    */
   const storedDraftMode = useState<DraftMode>('rider-draft-mode-stored', () => draftMode.value)
-  /** Whether the page ranks under a draft mode a link supplied rather than the rider's own. */
+  /** Whether `draftMode` is one a link supplied rather than the rider's own. A page told a Race format ranks in neither - see `rideDraftMode`. */
   const draftModeFromLink = computed(() => draftMode.value !== storedDraftMode.value)
   /** The rider's own draft mode, for a control that edits the default rather than the visit - the profile page's select. */
   const savedDraftMode = computed(() => storedDraftMode.value)

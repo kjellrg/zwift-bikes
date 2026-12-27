@@ -104,8 +104,8 @@ Both recommend endpoints take it. A segment is ridden under a race format as
 readily as a whole route is — a scoring sprint opened from a race page carries
 that race's format in `?rules=` — and the bar is the same bar (see **Race
 format** in `CONTEXT.md`). The format → rules derivation itself lives only in
-`ttBikesAllowed` / `draftingAllowed`; `excludeTT` is just its result on the
-wire.
+`ttBikesAllowed` / `draftingAllowed` / `formatDraftMode`; `excludeTT` and
+`draftMode` are just its results on the wire.
 
 A route Ride may leave its lead-in out (`includeLeadIn=false`, see **Lead-in**
 in `CONTEXT.md`). That is decided before any stage runs: `rideForRoute` rides

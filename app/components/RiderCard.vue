@@ -3,11 +3,10 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
-import { formatDraftMode } from '#shared/utils/events'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
-import { rideDraftMode, rideRulesForFormat, type AppliedRiderInputs, type AssignedBike } from '../utils/recommendRequest'
-import type { DraftChoice } from '../utils/sharedView'
+import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
+import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/sharedView'
 
 /**
  * The Rider card (see `CONTEXT.md`): the Applied rider beside the
@@ -130,21 +129,21 @@ watch(tttClimbWkg, (value) => {
 
 // What the draft lever shows: the draft the ranking is asked for, by the
 // request's own rule.
-const liveDraftMode = computed(() => rideDraftMode(draftMode.value, { ...rideRulesForFormat(props.raceFormat), draftMode: draftChoice.value?.mode }))
+const liveDraftMode = computed(() => pageDraftMode(draftMode.value, props.raceFormat, draftChoice.value))
 function commitDraftMode(value: DraftMode) {
   if (!props.raceFormat) setDraftMode(value)
-  else draftChoice.value = value === formatDraftMode(props.raceFormat) ? undefined : { mode: value, fromLink: false }
+  else draftChoice.value = draftChoiceFor(props.raceFormat, value, false)
 }
-/** The pill beside a draft that is not the ride's or the rider's own, and the way back; one per place the card names the draft. */
+/** The pill beside a draft that is not the race format's, or not the rider's saved one, and the way back; one per place the card names the draft. */
 const draftMarker = computed(() => {
   if (props.draftLocked) return undefined
   if (props.raceFormat) {
     return draftChoice.value
-      ? { label: draftChoice.value.fromLink ? 'from link' : 'changed', restoreLabel: 'Restore the race format\'s draft', restore: () => { draftChoice.value = undefined } }
+      ? { label: draftChoice.value.fromLink ? undefined : 'changed', restoreLabel: 'Restore the race format\'s draft', restore: () => { draftChoice.value = undefined } }
       : undefined
   }
   return draftModeFromLink.value
-    ? { label: 'from link', restoreLabel: 'Restore my saved draft mode', restore: restoreDraftMode }
+    ? { label: undefined, restoreLabel: 'Restore my saved draft mode', restore: restoreDraftMode }
     : undefined
 })
 

@@ -299,6 +299,15 @@ test.describe('segment recommendation', () => {
     expect(solo.has('draftMode')).toBe(false)
     await expect.poll(draftParam).toBe('solo')
 
+    // Picking the format it already has is no change, so the draft stays: the
+    // next request, whatever asks for it, is still the rider's solo.
+    await rulesPicker(page).click()
+    await page.getByRole('option', { name: 'Points race', exact: true }).click()
+    const { query: same } = await rerank(page, () => page.getByRole('switch', { name: 'Include Halo bikes' }).click())
+    expect(same.has('draftMode')).toBe(false)
+    await expect(rider).toContainText('Solo')
+    expect(draftParam()).toBe('solo')
+
     // Another format is another draft: the choice was the points race's.
     const { query: ttt } = await pickRules(page, 'Team time trial')
     expect(ttt.get('draftMode')).toBe('ttt')

@@ -154,9 +154,10 @@ In both cases, the design goal is the same: **new content should never be blocke
 
 On a route or a segment every prediction models a **lone rider** by default — no
 draft, which is also exactly how ZwiftInsider's bot tests (the source of all
-equipment data) are ridden. A race is the exception: it is timed in the draft
-its format is raced in, a paceline for a team time trial and a bunch for a
-points or scratch race, until the rider picks another for that race. The
+equipment data) are ridden. A race, or a segment ridden as one, is the
+exception: it is timed in the draft its format is raced in, a paceline for a
+team time trial and a bunch for a points or scratch race, until the rider picks
+another for that page. A Race of Truth has no draft and stays solo. The
 **TTT paceline** draft mode models a rotating team:
 
 - **Your power still means your own average.** In a rotation you push well

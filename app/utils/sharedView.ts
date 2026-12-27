@@ -2,9 +2,9 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
-import { formatDraftMode } from '#shared/utils/events'
+import { draftingAllowed, formatDraftMode } from '#shared/utils/events'
 import { DRAFT_MODES } from '#shared/utils/physics/draft'
-import { LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF } from '#shared/utils/recommendQuery'
+import { LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, rideDraftMode, rideRulesForFormat } from '#shared/utils/recommendQuery'
 
 /**
  * The values a link to a ranking page carries so the recipient sees what the
@@ -30,6 +30,20 @@ export interface SharedView {
 export interface DraftChoice {
   mode: DraftMode
   fromLink: boolean
+}
+
+/**
+ * What choosing `mode` under a Race format comes to, for a link and the Rider
+ * card alike: nothing where it is the format's own draft, or where the format
+ * has none to choose.
+ */
+export function draftChoiceFor(format: RaceFormat, mode: DraftMode, fromLink: boolean): DraftChoice | undefined {
+  return draftingAllowed(format) && mode !== formatDraftMode(format) ? { mode, fromLink } : undefined
+}
+
+/** The draft a page ranks in, by the request's own rule: `stored` is the rider's draft mode, which only a page told no format uses. */
+export function pageDraftMode(stored: DraftMode, format: RaceFormat | undefined, choice: DraftChoice | undefined): DraftMode {
+  return rideDraftMode(stored, { ...rideRulesForFormat(format), draftMode: choice?.mode })
 }
 
 /**

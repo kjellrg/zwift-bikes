@@ -294,7 +294,7 @@ const tttClimbLabelId = useId()
           @update:model-value="(value: string) => setDraftMode(value === 'ttt' || value === 'race' ? value : 'solo')"
         />
         <p class="mt-1.5 text-sm text-toned">
-          Used on routes, and on segments not ridden as a race. A race uses its own format's draft instead, and you can change it on its page.
+          Used on routes, and on segments not ridden as a race. A race uses its own format's draft instead. You can change it on the race's page, except in a Race of Truth, which has no draft.
         </p>
         <p class="mt-1.5 text-sm text-toned">
           TTT (Team Time Trial) models a rotating paceline. Your W/kg still means your own average over a full rotation – you push well above it while pulling on the front and sit below it in the wheels – and the group moves at the speed that combined effort produces, which is a lot faster than riding alone at the same effort.

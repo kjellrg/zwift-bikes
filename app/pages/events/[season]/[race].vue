@@ -131,7 +131,7 @@ await Promise.all([courseReady, rankingPage.ready, stageData])
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
   { key: 'group', value: categoryGroupIndex, min: 0, max: () => categoryGroupOptions.length - 1 },
-  { filtersLocked: Boolean(race.assignedBike), raceDraft: { format: () => race.format, choice: draftChoice } }
+  { filtersLocked: Boolean(race.assignedBike), formatDraft: { format: () => race.format, choice: draftChoice } }
 )
 
 // Runtime site flags: with the events section hidden, this page swaps its

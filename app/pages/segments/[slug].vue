@@ -70,7 +70,10 @@ const rideRulesOptions = [
 const rideRulesSelection = computed({
   get: () => raceFormat.value ?? RIDE_RULES_NONE,
   set: (value) => {
-    raceFormat.value = value === RIDE_RULES_NONE ? undefined : value
+    const format = value === RIDE_RULES_NONE ? undefined : value
+    // The select also reports a pick of the option it already shows.
+    if (format === raceFormat.value) return
+    raceFormat.value = format
     draftChoice.value = undefined
   }
 })
@@ -122,7 +125,7 @@ await rankingPage.ready
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
   { key: 'rules', value: raceFormat, values: RACE_FORMATS },
-  { raceDraft: { format: () => raceFormat.value, choice: draftChoice } }
+  { formatDraft: { format: () => raceFormat.value, choice: draftChoice } }
 )
 
 useSeoMeta({

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RaceFormat } from '#shared/utils/events'
 import type { DraftMode } from '#shared/utils/physics/draft'
-import { SHARED_VIEW_SEARCH_MAX_LENGTH, sharedViewFromQuery, sharedViewQueryPatch } from './sharedView'
+import { draftChoiceFor, SHARED_VIEW_SEARCH_MAX_LENGTH, sharedViewFromQuery, sharedViewQueryPatch } from './sharedView'
 
 /** A query reader over a plain object - what `useUrlState.param` is over a route. */
 const query = (params: Record<string, string>) => (key: string) => params[key]
@@ -60,6 +60,19 @@ describe('sharedViewFromQuery', () => {
     // Each page reads its own key only: a `?laps=` on a race is somebody else's param.
     expect(sharedViewFromQuery(query({ laps: '3' }), GROUP)).toEqual({})
     expect(sharedViewFromQuery(query({ group: '1' }), LAPS)).toEqual({})
+  })
+})
+
+describe('draftChoiceFor', () => {
+  it('is a choice only where it differs from the draft the format is raced in', () => {
+    expect(draftChoiceFor('scratch', 'solo', true)).toEqual({ mode: 'solo', fromLink: true })
+    expect(draftChoiceFor('ttt', 'race', false)).toEqual({ mode: 'race', fromLink: false })
+    expect(draftChoiceFor('scratch', 'race', true)).toBeUndefined()
+    expect(draftChoiceFor('ttt', 'ttt', false)).toBeUndefined()
+  })
+
+  it('is never one in a Race of Truth, which has no draft to choose', () => {
+    for (const mode of ['solo', 'race', 'ttt'] as const) expect(draftChoiceFor('rot', mode, true)).toBeUndefined()
   })
 })
 
