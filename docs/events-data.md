@@ -133,6 +133,12 @@ Doing it by hand instead: find slugs with `npm run events:find-route -- "name"` 
 
 Under the list, one box per season still running (`seriesStatusLines`) says where it stands, straight from the calendar: the round a rider is in and when it ends (or, between rounds, when the next starts), naming any of its races we can't rank or the organiser hasn't announced — a race without a page is what the list leaves out — then the next round and whether its routes are out, or that nothing after the calendar's last day is announced yet. A race with a format and a named course but no page (`isOnUnknownCourse`) is on a course that isn't in our route data, and the box says so in those words, as the race's row on the season page does: usually a series' own exclusive route, but it could be a public one our catalog lacks. Nothing on the hub needs editing when a round starts or ends; the season's `note` does (above).
 
+## Fastest bike for every race
+
+A season page can answer for all its races at once, when the rider presses "Find my bikes". Each race still to run is sent exactly the request its own page sends (`raceRide`, then `buildRecommendQuery` with an empty search), so the two always agree. `app/utils/seasonBikes.ts` holds the rules (which races, which category group, what covers the season, the copied text) and `app/composables/useSeasonBikes.ts` sends the requests: at most three at a time, stopping on a 429 until its `Retry-After` has passed, since the recommend endpoints allow 30 requests a minute.
+
+Answers are kept in the browser under `zwift-bikes:season-bikes` (`app/utils/seasonBikesStore.ts`), by request, less whatever cannot change its rank 1 (`answerKey`), so only a question never answered before is sent. They are dropped when the site is built from another commit (`runtimeConfig.public.buildSha`), which is what a change to the equipment data or the physics is. A build without `BUILD_SHA`, such as the dev server, never drops them.
+
 ## Retiring races and seasons
 
 | Flag | Season calendar | Race page | Sitemap / prerender |

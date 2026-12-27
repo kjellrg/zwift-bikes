@@ -15,9 +15,9 @@ import {
   type AppliedRiderInputs,
   type RecommendEnvelope,
   type RecommendRequest,
-  type Ride,
-  type RiderInputs
+  type Ride
 } from '../utils/recommendRequest'
+import { useRiderInputs } from './useRiderInputs'
 
 /**
  * What both recommend endpoints return, as the pages read it.
@@ -127,18 +127,6 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
   const currentRide = computed(ride)
   const endpoint = computed(() => rideEndpoint(currentRide.value))
 
-  const { owned, ownedWheels, load: loadGarage } = useGarage()
-  // Read-only here: the controls that write these (sliders, draft
-  // disclosure, category and switches) live in `RideRiderSummary` -
-  // `RiderProfileControls` folded behind it - and `RideEquipmentFilters`,
-  // which every ranking page mounts and which bind and persist the same
-  // `useState`-backed state this reads.
-  const {
-    weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode, tttRiders, tttClimbWkg,
-    load: loadRiderProfile
-  } = useRiderProfile()
-  const { verifiedOnly, myBikesOnly, bikeCategory, includeHaloBikes, load: loadPreferences } = usePreferences()
-
   const bikeSearch = ref('')
   const bikeSearchDebounced = ref('')
   let bikeSearchDebounceTimer: ReturnType<typeof setTimeout> | undefined
@@ -150,23 +138,12 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
   })
   onScopeDispose(() => clearTimeout(bikeSearchDebounceTimer))
 
-  const inputs = computed<RiderInputs>(() => ({
-    weightKg: weightKg.value,
-    heightCm: heightCm.value,
-    powerW: powerW.value,
-    sprintPowerW: sprintPowerW.value,
-    defaultUnownedLevel: defaultUnownedLevel.value,
-    draftMode: draftMode.value,
-    tttRiders: tttRiders.value,
-    tttClimbWkg: tttClimbWkg.value,
-    verifiedOnly: verifiedOnly.value,
-    myBikesOnly: myBikesOnly.value,
-    bikeCategory: bikeCategory.value,
-    includeHaloBikes: includeHaloBikes.value,
-    owned: owned.value,
-    ownedWheels: ownedWheels.value,
-    search: bikeSearchDebounced.value
-  }))
+  // Read-only here: the controls that write these (sliders, draft
+  // disclosure, category and switches) live in `RideRiderSummary` -
+  // `RiderProfileControls` folded behind it - and `RideEquipmentFilters`,
+  // which every ranking page mounts and which bind and persist the same
+  // `useState`-backed state this reads.
+  const { inputs, load: loadRiderInputs } = useRiderInputs(() => bikeSearchDebounced.value)
   const query = computed(() => buildRecommendQuery(inputs.value, currentRide.value))
   const serializedQuery = computed(() => serializeRecommendQuery(query.value))
 
@@ -424,9 +401,7 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     // check. Either way a repeat call assigns nothing, so running them from
     // every mount costs nothing, fires no refetch, and cannot undo a value
     // `useSharedView` assigned for the visit.
-    loadGarage()
-    loadRiderProfile()
-    loadPreferences()
+    loadRiderInputs()
   })
 
   /**

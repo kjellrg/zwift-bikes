@@ -69,6 +69,17 @@ const unannouncedRaceCount = computed(() => roundGroups.value.unannounced.reduce
  */
 const stats = computed(() => seasonStatsLeft(season!.rounds, today.value))
 
+/**
+ * Fastest bike for every race (see `CONTEXT.md`), worked out only when the
+ * rider presses for it. Its races come off the calendar module, as the
+ * header's counts do, and there is nothing to offer once none left to run can
+ * be ranked.
+ */
+const upcomingRaces = computed(() => racesToRank(season!, today.value))
+const canRank = computed(() => upcomingRaces.value.some(isRacePublishable))
+const seasonBikes = useSeasonBikes(season.slug, () => upcomingRaces.value)
+const bikeLines = seasonBikes.lines
+
 /** A round's heading: its number and name, or "Stages" for a tour that is one round and is never called one. */
 function roundHeading(round: { number: number, name?: string, races: EventRace[] }): string {
   if (hasUnnamedOnlyRound(season!.rounds)) return round.races.some(stageName) ? 'Stages' : 'Races'
@@ -235,6 +246,14 @@ useHead(() => ({
       </SiteNotice>
     </div>
 
+    <SeasonBikesPanel
+      v-if="canRank"
+      :season-bikes="seasonBikes"
+      :title="title"
+      :path="`/events/${season!.slug}`"
+      class="mt-8"
+    />
+
     <!-- The pending skeletons and a failed fetch's retry are
          `DiscoveryStatus`, shared with the homepage and the segments page;
          the round groups it holds are this page's. Its count line is not:
@@ -291,6 +310,7 @@ useHead(() => ({
                 :races="stage"
                 :season-slug="season!.slug"
                 :next="stage.some(race => race.slug === nextRaceSlug)"
+                :bike-lines="bikeLines"
               />
               <RaceCard
                 v-else
@@ -298,6 +318,7 @@ useHead(() => ({
                 :season-slug="season!.slug"
                 :next="stage[0]!.slug === nextRaceSlug"
                 :shape="stage[0]!.silhouette"
+                :bike-line="bikeLines[stage[0]!.slug]"
                 in-round
               />
             </template>

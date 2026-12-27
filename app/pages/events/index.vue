@@ -117,6 +117,27 @@ useHead({
       <p class="mt-4 max-w-2xl text-lg text-toned">
         {{ copy.lede }}
       </p>
+      <!-- The season pages, where a rider can get a bike for every race, near
+           the top: the series boxes that also lead there are below them all. -->
+      <p
+        v-if="runningSeasons.length"
+        class="mt-3 text-toned"
+      >
+        Season schedules:
+        <template
+          v-for="(season, index) in runningSeasons"
+          :key="season.slug"
+        >
+          <span
+            v-if="index"
+            class="text-muted"
+          > · </span>
+          <NuxtLink
+            :to="`/events/${season.slug}`"
+            class="font-medium text-primary hover:underline"
+          >{{ season.seriesName }} {{ season.label }}</NuxtLink>
+        </template>
+      </p>
     </div>
 
     <!-- The skeleton and a failed fetch's retry are `DiscoveryStatus`, as on
