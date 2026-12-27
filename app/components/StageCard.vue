@@ -17,6 +17,8 @@ const props = defineProps<{
   tag?: string
   /** How far off the stage is, as on `RaceCard`. */
   when?: string
+  /** The rider's fastest setups, by race slug. */
+  bikeLines?: Record<string, BikeLine>
 }>()
 
 const race = computed(() => props.races[0]!)
@@ -46,6 +48,7 @@ const dates = computed(() => formatRaceDateRange(race.value.date, race.value.end
       </p>
       <StageTiles
         :tiles="stageTiles(races, seasonSlug)"
+        :bike-lines="bikeLines"
         class="mt-3"
       />
     </div>

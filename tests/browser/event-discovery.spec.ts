@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, hydrated, servedEventsDay, visitPage } from './support'
+import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, hydrated, isListingUrl, ready, servedEventsDay, visitPage } from './support'
 
 /**
  * The events Discovery pages (issues #216, #257, #276, #279, #280): the hub that
@@ -476,7 +476,7 @@ test.describe('event discovery', () => {
     await visitAt(page, '/events', DURING)
     await page.route('**/_payload.json*', route => route.abort())
     await page.route('**/api/events/**', route => route.fulfill({ status: 500, body: '{}' }))
-    await page.getByRole('link', { name: 'Zwift Racing League 2026/27' }).click()
+    await seriesBox(page, 'Zwift Racing League 2026/27').getByRole('link', { name: 'Zwift Racing League 2026/27' }).click()
     await page.waitForURL(`**${SEASON}`)
 
     const notice = page.getByRole('alert').filter({ hasText: 'Couldn\'t load races.' })
@@ -525,5 +525,235 @@ test.describe('event discovery', () => {
     // `events.test.ts`, through `getIndexedSeasons`).
     expect(served.robots).toMatch(/^index, follow/)
     expect(served.structuredData).toEqual(expect.arrayContaining(['BreadcrumbList', 'ItemList']))
+  })
+})
+
+test.describe('fastest bike for every race', () => {
+  const findButton = (page: Page) => page.getByRole('button', { name: /^(Find my bikes|Update results|Ranking…|Retry \d+ races?|Up to date)/ })
+  const summary = (page: Page) => page.locator('[data-coverage]')
+  /** A race's fastest setup on its card, inside its one link: a row's, or a stage tile's. */
+  const cardLine = (page: Page, path: string) => page.locator(`main section ol a[href="${path}"] [data-race-bike]`)
+  const cardLines = (page: Page) => page.locator('main [data-race-bike]')
+  const tableRows = (page: Page) => page.getByRole('table').locator('tbody tr')
+  /** Every recommend request the page sends from here on. */
+  function recommendRequests(page: Page): URL[] {
+    const requests: URL[] = []
+    page.on('request', (request) => {
+      if (isListingUrl(request.url())) requests.push(new URL(request.url()))
+    })
+    return requests
+  }
+  /** Late November: ZRacing has two stages of November left, and December's four, each on an assigned bike. */
+  const SIX_TO_RUN = new Date('2026-11-23T12:00:00Z')
+  /** A garage of one frame, so that "My garage only" has something to restrict. */
+  async function seedGarage(page: Page) {
+    await page.addInitScript(() => localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 })))
+  }
+
+  test('asks for nothing until pressed, names each race\'s own answer, and is kept through a visit to one', async ({ page }) => {
+    const requests = recommendRequests(page)
+    await visitAt(page, TOUR, DURING)
+    await expect(findButton(page)).toHaveText('Find my bikes')
+    await expect(cardLines(page)).toHaveCount(0)
+    await expect(page.getByRole('table')).toHaveCount(0)
+    await expect(page.getByText('For the default rider, 75 kg at 225 W')).toBeVisible()
+    expect(requests).toHaveLength(0)
+
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    await expect(summary(page)).toContainText(/frames? covers? all 11 races: /)
+    expect(requests).toHaveLength(11)
+    await expectNoHorizontalOverflow(page)
+
+    // The table lists every race still to run, the one with nothing to rank among them.
+    await expect(tableRows(page)).toHaveCount(12)
+    await expect(tableRows(page).filter({ hasText: 'Stage 5 long race' })).toContainText('this course isn\'t in our route data')
+
+    const path = `${TOUR}/stage-1-long`
+    const raceCard = page.locator(`main section ol a[href="${path}"]`)
+    const onCard = (await cardLine(page, path).innerText()).replace(/\s+/g, ' ')
+    const time = onCard.split(' · ').at(-1)!
+    const names = onCard.split(' · ')[0]!.split(', ')
+    await expect(raceCard).toHaveAccessibleName(new RegExp(`Your fastest: .+, ${time}$`))
+    const tableRow = tableRows(page).filter({ has: page.locator(`a[href="${path}"]`) })
+    await expect(tableRow).toContainText('Tropic Rush')
+    for (const text of [...names, time]) await expect(tableRow).toContainText(text)
+
+    await raceCard.click()
+    await page.waitForURL(`**${path}`)
+    await ready(page)
+    await expect(page.locator('#ride-finish-time')).toHaveText(time)
+    const recommendation = page.locator('section:has(#ride-recommendation-heading)')
+    for (const name of names) await expect(recommendation).toContainText(name)
+
+    const before = requests.length
+    await page.goBack()
+    await page.waitForURL(`**${TOUR}`)
+    await expect(cardLine(page, path)).toContainText(time)
+    await expect(cardLines(page)).toHaveCount(11)
+    expect(requests).toHaveLength(before)
+  })
+
+  test('asks for nothing again when "My garage only" meets an empty garage, and says all bikes were used', async ({ page }) => {
+    const requests = recommendRequests(page)
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    await expect(summary(page)).toContainText('4 more races are on an assigned bike')
+    expect(requests).toHaveLength(6)
+    await expect(page.getByText('Garage empty – showing all equipment')).toHaveCount(0)
+
+    await page.getByRole('switch', { name: 'My garage only' }).click()
+    await expect(page.getByText('Garage empty – showing all equipment')).toBeVisible()
+    await expect(findButton(page)).toHaveText('Up to date')
+    await expect(findButton(page)).toBeDisabled()
+    expect(requests).toHaveLength(6)
+  })
+
+  test('marks the results out of date when the garage switch moves', async ({ page }) => {
+    const requests = recommendRequests(page)
+    await seedGarage(page)
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    expect(requests).toHaveLength(6)
+
+    await page.getByRole('switch', { name: 'My garage only' }).click()
+    await expect(page.getByText('Your rider, garage, filters or the calendar have changed since these results.')).toBeVisible()
+    await expect(cardLines(page)).toHaveCount(6)
+    expect(requests).toHaveLength(6)
+
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    await expect(page.getByText('Your frames / all wheels. Other filters')).toBeVisible()
+    await expect(cardLines(page).first()).toContainText(/\d:\d\d/)
+    // An Assigned bike ranks the same whatever the garage filter says, so only the two other races are asked again.
+    expect(requests.slice(6).map(url => url.searchParams.get('ownedOnly'))).toEqual(['true', 'true'])
+  })
+
+  test('keeps the races it ranked through a throttle, and retries only the rest', async ({ page }) => {
+    await seedGarage(page)
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    let sent = 0
+    await page.route(url => isListingUrl(url.toString()), async (route) => {
+      if (++sent <= 2) return route.continue()
+      await route.fulfill({ status: 429, headers: { 'retry-after': '8' }, body: '{}' })
+    })
+    await findButton(page).click()
+
+    await expect(findButton(page)).toHaveText('Retry 4 races', { timeout: 60_000 })
+    await expect(findButton(page)).toBeDisabled()
+    await expect(page.getByText('Too many requests. You can retry in a minute.')).toBeVisible()
+    await expect(cardLines(page).filter({ hasText: /\d:\d\d/ })).toHaveCount(2)
+    await expect(cardLines(page).filter({ hasText: 'Not ranked yet.' })).toHaveCount(4)
+    // Three at a time: the third was throttled, and nothing more was sent.
+    expect(sent).toBe(3)
+
+    // Settings changed during the wait: the button still says why it does nothing.
+    const garageOnly = page.getByRole('switch', { name: 'My garage only' })
+    await garageOnly.click()
+    await expect(findButton(page)).toHaveText('Update results')
+    await expect(findButton(page)).toBeDisabled()
+    await expect(page.getByText('Too many requests. You can retry in a minute.')).toBeVisible()
+    await garageOnly.click()
+
+    await page.unrouteAll()
+    const requests = recommendRequests(page)
+    await expect(findButton(page)).toBeEnabled({ timeout: 15_000 })
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    await expect(cardLines(page).filter({ hasText: /\d:\d\d/ })).toHaveCount(6)
+    expect(requests).toHaveLength(4)
+  })
+
+  test('keeps its results in the browser, and asks only for what was never answered', async ({ page }) => {
+    const requests = recommendRequests(page)
+    await seedGarage(page)
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    const first = await cardLines(page).allInnerTexts()
+
+    // A fresh visit finds them there, with nothing to ask for.
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    await expect(findButton(page)).toHaveText('Up to date')
+    await expect(findButton(page)).toBeDisabled()
+    await expect(cardLines(page)).toHaveText(first)
+    expect(requests).toHaveLength(6)
+
+    // Garage only asks for the two races it changes; going back asks for nothing.
+    const garageOnly = page.getByRole('switch', { name: 'My garage only' })
+    await garageOnly.click()
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    expect(requests).toHaveLength(8)
+    await garageOnly.click()
+    await expect(findButton(page)).toHaveText('Up to date')
+    await expect(page.getByText('Your frames / all wheels. Other filters')).toHaveCount(0)
+    expect(requests).toHaveLength(8)
+  })
+
+  test('copies the results as text', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await visitAt(page, ZRACING, SIX_TO_RUN)
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    const time = (await cardLines(page).first().innerText()).split('·').at(-1)!.trim()
+
+    await page.getByRole('button', { name: 'Copy as text' }).click()
+    await expect(page.getByText('Results copied', { exact: true }).first()).toBeVisible()
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    expect(text).toMatch(/^ZRacing 2026 – fastest bike for every race\nFor the default rider, 75 kg at 225 W\n/)
+    expect(text).toContain(`– ${time}`)
+    expect(text).toContain('(assigned bike)')
+    expect(text).toMatch(/\/events\/zracing-2026$/)
+  })
+
+  test('asks for the category group once, where the races split riders, and opens a race on it', async ({ page, context }) => {
+    const requests = recommendRequests(page)
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await visitAt(page, SEASON, DURING)
+    await findButton(page).click()
+    await expect(page.getByRole('alert').filter({ hasText: 'Pick your category group first.' })).toBeVisible()
+    expect(requests).toHaveLength(0)
+
+    await page.getByRole('radio', { name: 'C/D' }).click()
+    await findButton(page).click()
+    await expect(findButton(page)).toHaveText('Up to date', { timeout: 60_000 })
+    // Week 2's two groups ride different lap counts: A/B four of Innsbruckring, C/D three.
+    const week2Request = requests.find(url => url.pathname.endsWith('/innsbruckring'))
+    expect(week2Request?.searchParams.get('laps')).toBe('3')
+
+    // So week 2 opens on the second group, and a race with one group as ever.
+    const split = `${week(2)}?group=1`
+    await expect(cardLine(page, split)).toContainText(/\d:\d\d/)
+    await expect(cardLine(page, week(4))).toContainText(/\d:\d\d/)
+    await expect(tableRows(page).filter({ hasText: 'Round 1 Week 2' }).getByRole('link')).toHaveAttribute('href', split)
+    const time = (await cardLine(page, split).innerText()).split('·').at(-1)!.trim()
+
+    const whose = 'For the default rider, 75 kg at 225 W, C/D category group'
+    await expect(page.getByText(whose)).toBeVisible()
+    await page.getByRole('button', { name: 'Copy as text' }).click()
+    await expect(page.getByText('Results copied', { exact: true }).first()).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(`\n${whose}\n`)
+
+    // Another group leaves these results on screen, still said to be C/D's.
+    await page.getByRole('radio', { name: 'A/B' }).click()
+    await expect(page.getByText('Your rider, garage, filters, category group or the calendar have changed since these results.')).toBeVisible()
+    await expect(page.getByText(whose)).toBeVisible()
+
+    await page.locator(`main section ol a[href="${split}"]`).click()
+    await page.waitForURL(`**${split}`)
+    await ready(page)
+    await expect(page.locator('#ride-finish-time')).toHaveText(time)
+  })
+
+  test('is offered from the top of the events hub', async ({ page }) => {
+    await visitAt(page, '/events', DURING)
+    const link = page.locator('main h1 ~ p').getByRole('link', { name: 'Tour de Zwift 2027' })
+    expect((await link.boundingBox())!.y).toBeLessThan((await page.getByRole('heading', { level: 2 }).first().boundingBox())!.y)
+    await link.click()
+    await page.waitForURL(`**${TOUR}`)
+    await expect(findButton(page)).toBeVisible()
   })
 })

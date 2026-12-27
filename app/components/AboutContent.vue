@@ -134,8 +134,8 @@ const contactMailto = `mailto:${contactAddress}`
       </h2>
       <p>
         No accounts, no analytics, no tracking, no database, and no cookies
-        of our own. Your garage and rider profile are saved only in your own
-        browser's local storage.
+        of our own. Your garage, your rider profile and the season results you
+        ask for are saved only in your own browser's local storage.
       </p>
       <p>
         Your weight, height and power are sent to the server with each

@@ -16,7 +16,13 @@ defineProps<{
   tiles: StageTile[]
   /** The race the page is about, by its slug. None on a listing. */
   current?: string
+  /** The rider's fastest setups, by race slug. */
+  bikeLines?: Record<string, BikeLine>
 }>()
+
+/** What a tile's link is called: the race, what it leads to, and the rider's fastest setup for it. */
+const linkName = (tile: StageTile, current: boolean, line: BikeLine | undefined) =>
+  bikeLinkName(`${tile.name}${current ? ', this race' : ' – Fastest bike for it'}`, line)
 </script>
 
 <template>
@@ -28,8 +34,8 @@ defineProps<{
     >
       <component
         :is="tile.to ? NuxtLink : 'div'"
-        :to="tile.to"
-        :aria-label="tile.to ? `${tile.name}${tile.key === current ? ', this race' : ' – Fastest bike for it'}` : undefined"
+        :to="tile.to && (bikeLines?.[tile.key]?.to ?? tile.to)"
+        :aria-label="tile.to ? linkName(tile, tile.key === current, bikeLines?.[tile.key]) : undefined"
         class="grid h-full grid-cols-[minmax(0,1fr)_6rem] content-start gap-x-4 rounded-xl border px-4 py-3 transition-colors sm:grid-cols-1 sm:py-4"
         :class="[
           tile.key === current ? 'border-primary bg-elevated' : 'border-default',
@@ -73,6 +79,11 @@ defineProps<{
             class="block text-sm text-toned sm:mt-1"
           >{{ tile.powerups }}</span>
         </span>
+        <RaceBikeText
+          v-if="tile.to && bikeLines?.[tile.key]"
+          :line="bikeLines[tile.key]!"
+          class="col-span-full mt-2 border-t border-default pt-2"
+        />
         <span
           v-if="tile.reason"
           class="col-span-full mt-2 text-sm text-muted"

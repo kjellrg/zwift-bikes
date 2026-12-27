@@ -20,7 +20,9 @@ or `npm run build`.
 A check gets 10 s (`expect.timeout`) and a test 90 s, so that a failure costs
 seconds. What keeps a cold compile out of those limits is `warmup.ts`, which
 loads one page of each kind before the first test; a new kind of page belongs on
-its list. `rider-settings.spec.ts` gives one poll 60 s of its own.
+its list. `rider-settings.spec.ts` gives one poll 60 s of its own, and the
+season page journeys in `event-discovery.spec.ts` give Fastest bike for every
+race 60 s to rank a whole season.
 
 `playwright.config.ts` starts the dev server with three settings. A server
 already on the port is reused as it is, without any of them:
@@ -45,7 +47,9 @@ cannot be brought up to date is the whole subject of both), the aborted
 refetch in `segment-discovery.spec.ts`,
 and the failed season calendar in `event-discovery.spec.ts` (which closes two doors: the API
 and the route's extracted payload, which Nuxt would otherwise answer that
-navigation from); a stub is never used to make a real journey faster. The one other stub is `site-flags.spec.ts`, which answers
+navigation from), and the 429 in the same spec's season page journey, since
+a real throttle would leave the rest of the run throttled too; a stub is never
+used to make a real journey faster. The one other stub is `site-flags.spec.ts`, which answers
 `/api/site-flags` by hand: the flags live in Workers KV and the dev server
 only ever serves the defaults, so a hidden section or a message of the day
 cannot be seen any other way. `visit` waits for a ranking page's results;

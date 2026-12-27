@@ -23,7 +23,7 @@ The one frame an organiser prescribes for a race, so the race's ranking is of th
 _Avoid_: forced bike, locked bike, prescribed frame, bike lock
 
 **Category group**:
-The set of racing categories an organiser runs together over one course, written the way they write it: WTRL's `A/B` and `C/D`, or a single group covering all four. It fixes the route and the lap count, which is what makes it the thing a race page ranks by. It belongs to the race, never to the rider: a rider says which group they are in, and the laps arrive with it rather than being picked. A link carries the chosen group as its Shared view's selection, the way a route's carries a lap count. It is not the bike category (road, TT, gravel), which is a persisted equipment preference and sits a viewport away on the same page.
+The set of racing categories an organiser runs together over one course, written the way they write it: WTRL's `A/B` and `C/D`, or a single group covering all four. It fixes the route and the lap count, which is what makes it the thing a race page ranks by. It belongs to the race, never to the rider: a rider says which group they are in, and the laps arrive with it rather than being picked. In Fastest bike for every race, one choice covers the whole Season: each race takes the group that shares a category with it, and a race with none is left out. A link carries the chosen group as its Shared view's selection, the way a route's carries a lap count. It is not the bike category (road, TT, gravel), which is a persisted equipment preference and sits a viewport away on the same page.
 _Avoid_: category, class, pen, division
 
 **Shared view**:
@@ -64,8 +64,12 @@ The Ranking accepted for display, together with the rider and Ride, Directed sea
 _Avoid_: current results, result snapshot, accepted response
 
 **Discovery page**:
-A page that lists Rides to choose from and ranks nothing: the homepage lists routes, the segments page lists climbs and sprints, the events hub lists the Races still to run across every Season and a season page lists its own. When a discovery page has search or filters they belong to the page and are kept in its URL so that returning to it restores them; they are never a Shared view and never touch the rider's stored preferences. The events pages have none. What a discovery page shows about a Ride is its identity and the numbers a rider scans to choose it, not anything a ranking would answer.
+A page that lists Rides to choose from and ranks nothing: the homepage lists routes, the segments page lists climbs and sprints, the events hub lists the Races still to run across every Season and a season page lists its own. A season page can also show Fastest bike for every race, whose answers come from the Races' own Rankings. When a discovery page has search or filters they belong to the page and are kept in its URL so that returning to it restores them; they are never a Shared view and never touch the rider's stored preferences. The events pages have none. What a discovery page shows about a Ride is its identity and the numbers a rider scans to choose it, not anything a ranking would answer, except where the rider has asked for Fastest bike for every race.
 _Avoid_: hub, list page, index page, landing page
+
+**Fastest bike for every race**:
+The fastest setup for each Race a Season has still to run, for one rider, worked out when the rider asks for it on the season page. Each entry is rank 1 of that Race's own Ranking, under the same rider, filters and Garage fallback, so it always agrees with the race's page. It is not a Ranking: it orders nothing and compares no setups. What it has answered is kept in the rider's browser until the site changes, so it is asked for once.
+_Avoid_: season plan, race plan (which the glossary already rules out for the TTT plan), schedule, calendar
 
 **World page**:
 A Discovery page that lists every Ride in one of the game's worlds: its routes, then its climbs and sprints. It is where a world's name leads from wherever the site says it - the homepage, a route page's breadcrumb trail, the heading over its related rides. It lists the whole world at once, with no search or filters and nothing held back for a button to show; the homepage is where a rider narrows the catalog, a world page is where a world is read in full.
@@ -88,7 +92,7 @@ The markdown representation of a page, served at the page's own URL to a caller 
 _Avoid_: markdown version, agent view, export
 
 **Season**:
-One organiser's run of rounds under a series name, with the dates the rounds span and the organiser's own note on where the season stands. A season page schedules it, round by round, and the events hub gives each season still running a box that says where it stands and what its organiser has yet to announce; its races go into the hub's one list with every other season's, each tagged with its series' short name. A season has been run once every one of its Rounds has been, and a season whose organiser has months still to fill carries those as Rounds with nothing announced, so it stays open until they are run. A run season is not listed and not indexed: the events hub leaves it out and nothing links to it, but its page stays at its URL, says that it has finished and points to the hub.
+One organiser's run of rounds under a series name, with the dates the rounds span and the organiser's own note on where the season stands. A season page schedules it, round by round, and can show Fastest bike for every race for what is left of it; the events hub gives each season still running a box that says where it stands and what its organiser has yet to announce; its races go into the hub's one list with every other season's, each tagged with its series' short name. A season has been run once every one of its Rounds has been, and a season whose organiser has months still to fill carries those as Rounds with nothing announced, so it stays open until they are run. A run season is not listed and not indexed: the events hub leaves it out and nothing links to it, but its page stays at its URL, says that it has finished and points to the hub.
 _Avoid_: series (the name a season runs under, not the season), calendar, event
 
 **Round**:

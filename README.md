@@ -43,6 +43,9 @@ numbers are backed by verified test data or an estimate.*
 - **Browse race events** on the events calendar — a hand-picked selection of
   race series (not every event on Zwift), with bike recommendations for each
   event's route.
+- **Get the fastest bike for every race in a season.** One press on a season
+  page lists your fastest setup and estimated time for each race still to run,
+  says how few frames cover them, and copies the lot as text.
 - **Set a rider profile once** (weight, height, sustained power) and every estimate uses
   it. It's stored only in your browser — nothing is sent to a server. To move
   your profile, garage and preferences to another browser, copy a settings code

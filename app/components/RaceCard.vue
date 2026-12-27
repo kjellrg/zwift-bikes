@@ -44,9 +44,12 @@ const props = defineProps<{
    * one: a list of links is also heard away from the headings above it.
    */
   inRound?: boolean
+  /** The rider's fastest setup for it, once they have asked for every race's. */
+  bikeLine?: BikeLine
 }>()
 
-const href = computed(() => isRacePublishable(props.race) ? `/events/${props.seasonSlug}/${props.race.slug}` : undefined)
+// The rider's line knows which Category group to open the race on.
+const href = computed(() => isRacePublishable(props.race) ? props.bikeLine?.to ?? `/events/${props.seasonSlug}/${props.race.slug}` : undefined)
 
 const name = computed(() => [props.tag, raceDisplayName(props.race), props.theme && `(${props.theme})`].filter(Boolean).join(' '))
 const shownName = computed(() => props.inRound ? raceNameInRound(props.race) : raceDisplayName(props.race))
@@ -60,7 +63,7 @@ const dates = computed(() => formatRaceDateRange(props.race.date, props.race.end
  * cue a rider sees, which keeps what a speech-control user reads on screen
  * inside the name they can say - "Week 2" is inside "Round 1 Week 2".
  */
-const linkLabel = computed(() => `${name.value}, ${dates.value} – Fastest bike for it`)
+const linkLabel = computed(() => bikeLinkName(`${name.value}, ${dates.value} – Fastest bike for it`, props.bikeLine))
 
 const noPageReason = computed(() => noRacePageReason(props.race))
 
@@ -132,6 +135,11 @@ const courses = computed(() => raceCourseLines(props.race))
         >
           Route to come
         </p>
+        <RaceBikeText
+          v-if="href && bikeLine"
+          :line="bikeLine"
+          class="mt-1.5"
+        />
       </div>
       <p
         v-if="href"
