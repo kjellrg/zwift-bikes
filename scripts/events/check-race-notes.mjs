@@ -37,7 +37,7 @@ const ENDPOINT = 'https://api.typesafe.ai/v1/systemone'
 /** A claim below this probability is treated as unread, never as a contradiction. */
 const CLAIM_THRESHOLD = 0.8
 
-const { isRacePublishable, ttBikesAllowed, draftingAllowed } = loadSharedModule('shared/utils/events.ts')
+const { isRacePublishable, ttBikesAllowed, formatDraftMode } = loadSharedModule('shared/utils/events.ts')
 const { getRouteBySlug } = loadSharedModule('shared/utils/catalog.ts')
 const { getWheelsets } = loadSharedModule('shared/utils/wheelsets.ts')
 const { classifyBikeFrame, FIXED_WHEEL_FRAMES, PURCHASABLE_HALO_FRAMES } = loadSharedModule('shared/utils/classifyBikeFrame.ts')
@@ -88,7 +88,7 @@ function referenceBuilds() {
 /** Lightweight build minus full aero build, in seconds, for every group whose course resolves. Negative: the lightweight build is faster. */
 function physicsGaps(race, builds) {
   const pair = ttBikesAllowed(race.format) ? builds.tt : builds.road
-  const draftMode = !draftingAllowed(race.format) ? 'solo' : race.format === 'ttt' ? 'ttt' : 'race'
+  const draftMode = formatDraftMode(race.format)
   const gaps = []
   for (const group of race.categories) {
     const route = group.routeSlug && getRouteBySlug(group.routeSlug)

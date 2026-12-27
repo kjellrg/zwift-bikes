@@ -12,7 +12,12 @@ describe('curatedExampleRoute', () => {
 
 describe('exampleRiderLabel', () => {
   it('says whose numbers the time is for', () => {
-    expect(exampleRiderLabel({ weightKg: 75, powerW: 225 }, false)).toBe('For the default rider, 75 kg at 225 W')
-    expect(exampleRiderLabel({ weightKg: 68, powerW: 260 }, true)).toBe('For you, 68 kg at 260 W')
+    expect(exampleRiderLabel({ weightKg: 75, powerW: 225, draftMode: 'solo' }, false)).toBe('For the default rider, 75 kg at 225 W')
+    expect(exampleRiderLabel({ weightKg: 68, powerW: 260, draftMode: 'solo' }, true)).toBe('For you, 68 kg at 260 W')
+  })
+
+  it('names the draft the time was made in, unless it is solo', () => {
+    expect(exampleRiderLabel({ weightKg: 75, powerW: 225, draftMode: 'race' }, false)).toBe('For the default rider, 75 kg at 225 W, Race draft')
+    expect(exampleRiderLabel({ weightKg: 68, powerW: 260, draftMode: 'ttt' }, true)).toBe('For you, 68 kg at 260 W, TTT paceline')
   })
 })

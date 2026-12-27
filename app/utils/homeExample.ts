@@ -1,6 +1,7 @@
 import type { BikeCategory } from '../../shared/types/catalog'
 import type { DraftMode } from '../../shared/utils/physics/draft'
-import type { RiderInputs } from './recommendRequest'
+import { DRAFT_MODE_LABELS } from './labels'
+import type { AppliedRiderInputs, RiderInputs } from './recommendRequest'
 
 /**
  * The homepage's live example (see issue #257): one real route answered by
@@ -58,7 +59,11 @@ export function exampleRiderInputs(rider: ExampleRider): RiderInputs {
   return { ...rider, myBikesOnly: false, owned: {}, ownedWheels: {}, search: '' }
 }
 
-/** Whose numbers the card shows, in its own words. */
-export function exampleRiderLabel(rider: Pick<ExampleRider, 'weightKg' | 'powerW'>, stored: boolean): string {
-  return `${stored ? 'For you' : 'For the default rider'}, ${rider.weightKg} kg at ${rider.powerW} W`
+/** Whose numbers the card shows, and the draft they were ridden in, where there is one. */
+export function exampleRiderLabel(rider: Pick<AppliedRiderInputs, 'weightKg' | 'powerW' | 'draftMode'>, stored: boolean): string {
+  return [
+    stored ? 'For you' : 'For the default rider',
+    `${rider.weightKg} kg at ${rider.powerW} W`,
+    rider.draftMode === 'solo' ? undefined : DRAFT_MODE_LABELS[rider.draftMode]
+  ].filter(Boolean).join(', ')
 }

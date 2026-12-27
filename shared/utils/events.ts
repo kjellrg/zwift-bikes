@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { seasonData } from '../data/events'
+import type { DraftMode } from './physics/draft'
 import { MAX_LAPS } from './routeLaps'
 
 /**
@@ -440,7 +441,8 @@ export function isOnUnknownCourse(race: EventRace): boolean {
 export interface PublishableRace {
   season: EventSeason
   round: EventRound
-  race: EventRace
+  /** Has a format: `isRacePublishable` gives no page to a race without one. */
+  race: EventRace & { format: RaceFormat }
   /** Site-absolute path of the race page. */
   path: string
 }
@@ -544,13 +546,23 @@ export function ttBikesAllowed(format: RaceFormat | undefined): boolean {
 
 /**
  * Drafting is off only in WTRL's Race of Truth - every other covered format is
- * a draft-legal mass start, or a TTT where the whole point is the rotation. A
- * race page uses this to rank on solo physics regardless of the rider's saved
- * draft preference, which it deliberately leaves untouched. Same `undefined`
- * rule as `ttBikesAllowed` above.
+ * a draft-legal mass start, or a TTT where the whole point is the rotation.
+ * Where it is off there is no draft to choose, so the ride is solo whatever
+ * the rider asks for. Same `undefined` rule as `ttBikesAllowed` above.
  */
 export function draftingAllowed(format: RaceFormat | undefined): boolean {
   return format !== 'rot'
+}
+
+/**
+ * The draft a format is raced in: a team time trial in a paceline, a Race of
+ * Truth alone, and every other format in the bunch of a mass start. What a
+ * Ride told this format is ranked in unless the rider picks another draft for
+ * it - see `rideDraftMode` in `recommendQuery.ts`.
+ */
+export function formatDraftMode(format: RaceFormat): DraftMode {
+  if (!draftingAllowed(format)) return 'solo'
+  return format === 'ttt' ? 'ttt' : 'race'
 }
 
 /**

@@ -15,9 +15,8 @@ import type { RankingPage } from '../composables/useRankingPage'
  *   page's card shows (`rider`, `refreshing`, `hasLongClimb`, `appliedLaps`)
  *   and the levers the Ride fixes, with the reason (`ttBarred`,
  *   `draftLocked`) or the Assigned bike that fixes the frames
- *   (`assignedBike`), so the page adds only what is its own;
+ *   (`assignedBike`), and the Race format it is told (`raceFormat`), so the page adds only what is its own;
  * - `#report-link` - the page's report link, given the report line;
- * - `#page-block` - a block above the answer band (the Race format's draft nudge);
  * - `#scoring` - the course analysis's Scoring tab, whose presence adds it;
  * - `#related` - what the page links on to, between the comparison and the
  *   physics note.
@@ -63,13 +62,6 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
     :hide-tt-category="hideTtCategory"
   >
     <template
-      v-if="$slots['page-block']"
-      #page-block
-    >
-      <slot name="page-block" />
-    </template>
-
-    <template
       v-if="$slots.rider"
       #rider
     >
@@ -81,6 +73,7 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
         :applied-laps="appliedLaps"
         :tt-barred="rules?.ttBarredReason"
         :draft-locked="rules?.draftLockedReason"
+        :race-format="rules?.format"
         :assigned-bike="appliedRide?.assignedBike"
       />
     </template>

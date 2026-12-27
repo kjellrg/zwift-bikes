@@ -103,7 +103,8 @@ the page and the document share:
    Assigned bike, when the organiser prescribes one.
 2. **The page's query.** `buildRecommendQuery` - the browser's own builder -
    applied to `DEFAULT_RIDER_INPUTS`, the values the page's composables seed
-   their state with: the phantom 75 kg / 175 cm / 225 W rider, solo, road
+   their state with: the phantom 75 kg / 175 cm / 225 W rider, solo unless the
+   Ride has a Race format (a race is ridden in its format's draft), road
    frames, verified equipment only, Halo frames left out, upgrade stage 5,
    no Garage. Both live in
    [`shared/utils/recommendQuery.ts`](../shared/utils/recommendQuery.ts), so
@@ -141,7 +142,8 @@ Three things are said out loud that the page can leave to its UI:
 
 - **Whose time this is.** Nobody chose 75 kg / 175 cm / 225 W, so every
   document names the default rider and points at the open JSON API for the
-  reader's own.
+  reader's own. Where the times are drafted it also gives the `draftMode` to
+  send, because the API rides solo without one.
 - **What narrowed "fastest".** Road frames only, verified equipment only,
   upgrade stage 5, Halo frames excluded, one wheelset per frame, one row per
   frame however many paints Zwift sells it in. On a race, what the

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { RaceFormat } from '#shared/utils/events'
 import type { Ride, RideCourse } from '../../utils/recommendRequest'
+import type { DraftChoice } from '../../utils/sharedView'
 import { RACE_FORMATS } from '#shared/utils/events'
 import { segmentStatement } from '#shared/utils/rideStatement'
 import { rideRulesForFormat } from '../../utils/recommendRequest'
@@ -41,6 +42,12 @@ const isSprint = computed(() => segmentData.value?.type === 'sprint')
  * never stored, never carried to the next ranking page.
  */
 const raceFormat = ref<RaceFormat>()
+/**
+ * The draft the rider, or a link, chose under that format, in place of
+ * the one the format is raced in. Page-local like the format, and the
+ * format's: another one starts from its own draft again.
+ */
+const draftChoice = ref<DraftChoice>()
 const RIDE_RULES_NONE = 'none'
 /**
  * Every format, in display order - most-common first rather than the schema's
@@ -50,9 +57,7 @@ const RIDE_RULES_NONE = 'none'
  * accepted from a link but missing here is one a rider cannot reproduce
  * through the control.
  *
- * `ttt` earns its place even though it changes no ranking: it answers "what am
- * I riding this in", and it keeps the race page from having to branch on its
- * own format when it builds the link.
+ * `ttt` bars no frames, but it is ranked in a paceline as the race is.
  */
 const RIDE_RULES_ORDER: Record<RaceFormat, number> = { points: 0, scratch: 1, ttt: 2, rot: 3 }
 const rideRulesOptions = [
@@ -64,7 +69,13 @@ const rideRulesOptions = [
 // "Not a race" is the absence of a format, but a select needs a value for it.
 const rideRulesSelection = computed({
   get: () => raceFormat.value ?? RIDE_RULES_NONE,
-  set: value => raceFormat.value = value === RIDE_RULES_NONE ? undefined : value
+  set: (value) => {
+    const format = value === RIDE_RULES_NONE ? undefined : value
+    // The select also reports a pick of the option it already shows.
+    if (format === raceFormat.value) return
+    raceFormat.value = format
+    draftChoice.value = undefined
+  }
 })
 /**
  * No lap count: a segment is ridden exactly once and its endpoint has no lap
@@ -73,15 +84,16 @@ const rideRulesSelection = computed({
  * lap count changes the total distance.
  *
  * The format's rules ride along when there is one. `useRecommendRequest` then
- * makes the rider's stored settings legal for it exactly as it does on a race
- * page - a stored `tt` category ranks across all legal categories where TT
- * frames are outlawed, a Race of Truth ranks solo - without either stored
- * preference being touched.
+ * treats the rider's stored settings exactly as it does on a race page - a
+ * stored `tt` category ranks across all legal categories where TT frames are
+ * outlawed, and the draft is the format's rather than the stored one - without
+ * either stored preference being touched.
  */
 const ride = computed<Ride>(() => ({
   course: course.value,
   power: isSprint.value ? 'sprint' : 'race',
-  ...rideRulesForFormat(raceFormat.value)
+  ...rideRulesForFormat(raceFormat.value),
+  draftMode: draftChoice.value?.mode
 }))
 
 // The live Ride resolved: the segment on its own geometry, which the Course
@@ -91,7 +103,7 @@ const liveRide = useResolvedRide(() => ride.value, () => segmentRoute.value)
 const siteConfig = useSiteConfig()
 // Everything this page shows about its Ranking - see `useRankingPage` - and
 // everything it says about its Ride on its own, in its Ride statement (see
-// `segmentStatement`), Race format rules and draft nudge included. What
+// `segmentStatement`), Race format rules included. What
 // stays here is the page's selection - its Race format - its markup and its
 // share card. A segment Ride has no lap count, so the module rides it once,
 // times the answer over the segment's own length and leaves the lap count
@@ -103,13 +115,18 @@ const rankingPage = useRankingPage({
   key: `recommend-segment-${slug.value}`,
   statement: answer => segmentData.value && segmentStatement({ segment: segmentData.value, resolvedRide: liveRide.value, ride: ride.value, siteUrl: siteConfig.url, answer })
 })
-const { statement, rules, tttPlan, bikeSearch, bikeSearchDebounced } = rankingPage
+const { statement, tttPlan, bikeSearch, bikeSearchDebounced } = rankingPage
 await rankingPage.ready
 
 // `?rules=points&bike=tarmac&category=tt&draft=ttt` - see `useSharedView`. No
 // `laps`: there is no lap count here (see the Ride above). `rules` is this
 // page's one selection, and "not a race" is the clean URL its link keeps.
-useSharedView({ bikeSearch, bikeSearchDebounced }, { key: 'rules', value: raceFormat, values: RACE_FORMATS })
+// `draft` is the rider's until there is a format, and the page's under one.
+useSharedView(
+  { bikeSearch, bikeSearchDebounced },
+  { key: 'rules', value: raceFormat, values: RACE_FORMATS },
+  { formatDraft: { format: () => raceFormat.value, choice: draftChoice } }
+)
 
 useSeoMeta({
   title: () => statement.value?.title ?? 'ZwiftBikes',
@@ -132,15 +149,6 @@ if (statement.value) {
   const { frameName, wheelName, silhouette } = rankingPage.shareCard.value
   defineOgImage('SegmentCard', { ...card, frameName, wheelName, profile: silhouette }, { alt })
 }
-
-/**
- * The draft nudge, until the rider dismisses it - for the visit, as on a race
- * page, or until they pick another format, whose nudge is news again.
- */
-const draftNudgeDismissed = ref(false)
-watch(raceFormat, () => {
-  draftNudgeDismissed.value = false
-})
 </script>
 
 <template>
@@ -207,23 +215,15 @@ watch(raceFormat, () => {
     />
 
     <RankingPageBody :page="rankingPage">
-      <!-- A segment told a format "is ranked as that race is raced", so it
-           nudges towards the format's draft mode as a race page does. -->
-      <template #page-block>
-        <RaceFormatDraftNudge
-          v-if="rules?.draftNudge && !draftNudgeDismissed"
-          :nudge="rules.draftNudge"
-          @dismiss="draftNudgeDismissed = true"
-        />
-      </template>
-
       <template #rider="card">
         <RiderCard
+          v-model:draft-choice="draftChoice"
           :rider="card.rider"
           :refreshing="card.refreshing"
           :has-long-climb="card.hasLongClimb"
           :sprint-power="isSprint"
           :draft-locked="card.draftLocked"
+          :race-format="card.raceFormat"
           :tt-barred="card.ttBarred"
           :fixed-laps="{ label: 'Once', reason: 'A segment is timed once, from its start' }"
         />

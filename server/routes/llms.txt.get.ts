@@ -101,7 +101,7 @@ export default defineEventHandler(async (event) => {
     '',
     `## Races (${races.length})`,
     '',
-    'Each is ranked under its own format rules - which decide whether TT frames may be started on, and whether there is a draft at all.',
+    'Each is ranked under its own format rules - which decide whether TT frames may be started on, and the draft it is timed in: a paceline for a team time trial, a bunch for a points or scratch race, none for a Race of Truth.',
     '',
     ...races.map(({ season, round, race, path }) =>
       `- [${raceContextLabel(season, round)} ${raceDisplayName(race)}](${origin}${path}): ${RACE_FORMAT_LABELS[race.format!].toLowerCase()}, ${race.date}.`),

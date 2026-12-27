@@ -246,15 +246,7 @@ describe('useRankingPage', () => {
       expect(page.answer.value?.summary).toMatch(/^WTRL bans TT frames from a Race of Truth\. WTRL turns the draft off for a Race of Truth, so the time is for riding solo\. ZwiftBikes predicts /)
       expect(page.hideTtCategory.value).toBe(true)
       // The Rider card's fixed levers, in the race page's words.
-      expect(page.rules.value).toMatchObject({ ttBarredReason: 'WTRL bans TT frames from a Race of Truth.', draftLockedReason: 'WTRL turns the draft off for a Race of Truth.', draftNudge: undefined })
-    })
-
-    it('nudges a segment told a mass-start format towards race draft mode, as the race page does', () => {
-      const { page, appliedInputs } = segmentSetup({ ...sprint, ...rideRulesForFormat('points') })
-      expect(page.rules.value?.draftNudge).toMatchObject({ mode: 'race', text: expect.stringMatching(/^This is a points race, but the ranking below is computed for a lone rider/) })
-      appliedInputs.value = { ...appliedInputs.value, draftMode: 'race' }
-      expect(page.rules.value?.draftNudge).toBeUndefined()
-      expect(segmentSetup(sprint).page.rules.value).toBeUndefined()
+      expect(page.rules.value).toMatchObject({ ttBarredReason: 'WTRL bans TT frames from a Race of Truth.', draftLockedReason: 'WTRL turns the draft off for a Race of Truth.' })
     })
 
     it('plans a TTT on the segment\'s own geometry, the one its times are simulated over', () => {

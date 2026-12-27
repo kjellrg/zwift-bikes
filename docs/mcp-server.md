@@ -178,10 +178,13 @@ both rather than leaving them to be inferred:
   it is always ranked solo and a `ttt` or `race` mode passed alongside it is
   overridden. The header says when that happened: an override a model cannot
   see is one it will confidently misreport.
-- **`raceFormat: "ttt"` does NOT imply `draftMode: "ttt"`.** The website's race
-  page does not make that leap either, and a rider asking which bike to take to
-  a team time trial may well want the solo baseline. Pass both if paceline
-  times are what is wanted.
+- **`raceFormat` does NOT imply a `draftMode`.** The website does make that leap:
+  a race page ranks in its format's draft (`rideDraftMode`), so the same race
+  asked for here without a `draftMode` comes back with slower, solo times. The
+  tools leave the draft to the caller, because a rider asking which bike to take
+  to a race may well want the solo baseline. Pass `draftMode: "ttt"` with a
+  `ttt` format, or `draftMode: "race"` with `points` or `scratch`, to match the
+  race page.
 
 An unknown value is rejected with a message naming the four, rather than
 ignored: `raceFormat` is translated into a legality filter and a draft mode

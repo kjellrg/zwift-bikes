@@ -70,7 +70,7 @@ const leadInKm = computed(() => routeData.value?.leadInDistance ?? 0)
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
   { key: 'laps', value: laps, min: 1, max: () => lapOptions.value.length },
-  { value: includeLeadIn, offered: () => leadInKm.value > 0 }
+  { leadIn: { value: includeLeadIn, offered: () => leadInKm.value > 0 } }
 )
 
 // The head quotes one lap with the lead-in once, as the share card does, so

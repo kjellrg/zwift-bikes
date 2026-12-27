@@ -1,8 +1,10 @@
 import type { BikeCategory } from '../../shared/types/catalog'
+import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
+import { draftingAllowed, formatDraftMode } from '#shared/utils/events'
 import { DRAFT_MODES } from '#shared/utils/physics/draft'
-import { LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF } from '#shared/utils/recommendQuery'
+import { LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, rideDraftMode, rideRulesForFormat } from '#shared/utils/recommendQuery'
 
 /**
  * The values a link to a ranking page carries so the recipient sees what the
@@ -19,6 +21,29 @@ export interface SharedView {
   bike?: string
   category?: BikeCategory | 'all'
   draft?: DraftMode
+}
+
+/**
+ * The draft a page told a Race format is ridden in, where that is not the
+ * format's own: the mode, and whether a link chose it or the rider did.
+ */
+export interface DraftChoice {
+  mode: DraftMode
+  fromLink: boolean
+}
+
+/**
+ * What choosing `mode` under a Race format comes to, for a link and the Rider
+ * card alike: nothing where it is the format's own draft, or where the format
+ * has none to choose.
+ */
+export function draftChoiceFor(format: RaceFormat, mode: DraftMode, fromLink: boolean): DraftChoice | undefined {
+  return draftingAllowed(format) && mode !== formatDraftMode(format) ? { mode, fromLink } : undefined
+}
+
+/** The draft a page ranks in, by the request's own rule: `stored` is the rider's draft mode, which only a page told no format uses. */
+export function pageDraftMode(stored: DraftMode, format: RaceFormat | undefined, choice: DraftChoice | undefined): DraftMode {
+  return rideDraftMode(stored, { ...rideRulesForFormat(format), draftMode: choice?.mode })
 }
 
 /**
@@ -112,14 +137,18 @@ export interface SharedViewState {
   includeLeadIn?: boolean
   bike: string
   category: BikeCategory | 'all'
+  /** The draft the page ranks in. */
   draft: DraftMode
+  /** The Race format the Ride is told, whose own draft is then the one a clean link omits. */
+  raceFormat?: RaceFormat
 }
 
 /**
  * The query patch that carries `state` - for `useUrlState.replaceQuery`, so
  * `undefined` removes the key. Only non-default values are written, and
  * "default" means the HARD default (the lowest selection, no search,
- * `standard`, `solo`), not the rider's stored preference: a rider with a
+ * `standard`, and `solo` or, on a Ride told a Race format, that format's own
+ * draft), not the rider's stored preference: a rider with a
  * saved `tt` category sees
  * `?category=tt`, which is exactly what makes their link reproduce their view
  * for someone whose stored category is something else - and for `rules`,
@@ -131,7 +160,7 @@ export function sharedViewQueryPatch(state: SharedViewState): Record<string, str
   const patch: Record<string, string | number | undefined> = {
     bike: state.bike || undefined,
     category: state.category !== 'standard' ? state.category : undefined,
-    draft: state.draft !== 'solo' ? state.draft : undefined
+    draft: state.draft !== (state.raceFormat ? formatDraftMode(state.raceFormat) : 'solo') ? state.draft : undefined
   }
   if (state.includeLeadIn !== undefined) patch[LEAD_IN_LINK_KEY] = state.includeLeadIn ? undefined : LEAD_IN_LINK_OFF
   if (state.selection) {

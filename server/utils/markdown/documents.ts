@@ -198,6 +198,8 @@ function defaultRiderNote(rider: AppliedRiderInputs): string {
   const wkg = (rider.powerW / rider.weightKg).toFixed(2)
   return `Ranked for the site's default rider - ${rider.weightKg} kg, ${rider.heightCm} cm, ${rider.powerW} W (${wkg} W/kg), ${draftWords(rider)} - because a request carries no profile. `
     + 'Every time below scales with those three numbers, so quote them alongside any time you repeat, and rank the reader\'s own with the API described at the end.'
+    // The API rides solo by default, which is not how these times were made.
+    + (rider.draftMode === 'solo' ? '' : ` Add \`draftMode=${rider.draftMode}\` to that request: without it the ride is solo.`)
 }
 
 /**
@@ -295,13 +297,13 @@ function rankingHeader(question: string, answer: string, canonical: string): str
 
 /**
  * How the default rider rides the Ride, as the rider note says it: the
- * Applied draft mode, which is the default's own unless the Ride's Race
- * format rules the draft out.
+ * Applied draft mode, which is the default's own unless the Ride has a Race
+ * format, whose draft it then is.
  */
 function draftWords(rider: AppliedRiderInputs): string {
   switch (rider.draftMode) {
     case 'solo': return 'riding solo'
-    case 'ttt': return `riding in a ${rider.tttRiders}-rider TTT paceline`
+    case 'ttt': return `riding in ${rider.tttRiders === 8 ? 'an' : 'a'} ${rider.tttRiders}-rider TTT paceline`
     case 'race': return 'riding in a race bunch'
   }
 }
@@ -341,7 +343,7 @@ function categoryAssumption(category: BikeCategory | 'all'): string {
  * the page as the recommendation's small print.
  *
  * Each line follows `DEFAULT_RIDER_INPUTS` - the category and draft through
- * the Applied rider, which is those defaults made legal for the Ride - so a
+ * the Applied rider, which is those defaults as the Ride is ridden - so a
  * changed default changes what the document says it ranked. The one line
  * that does not is "one row per bike": that cap is `buildRecommendQuery`'s
  * own, sent with every request, not a rider default. A Ride with an Assigned
@@ -620,9 +622,9 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
   const canonical = `${siteUrl}/events/${season.slug}/${race.slug}`
   // The page's Ride (`app/pages/events/[season]/[race].vue`): the first
   // group's course and laps, and every rule the Race format fixes - the
-  // TT-frame bar AND the draft. `buildRecommendQuery` makes the default rider
-  // legal for them exactly as it does for the page's own request, so a format
-  // with no draft is ranked solo whatever the default draft mode is. A group
+  // TT-frame bar AND the draft. `buildRecommendQuery` applies them to the
+  // default rider exactly as it does for the page's own request, so a race is
+  // ranked in its format's draft whatever the default draft mode is. A group
   // whose course the catalog does not have (ZRL runs C/D on an unlisted
   // "exclusive" route in week 6) can still be described, just not ranked.
   const ride = raceRide(race, 0)

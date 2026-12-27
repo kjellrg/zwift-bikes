@@ -152,9 +152,13 @@ In both cases, the design goal is the same: **new content should never be blocke
 
 ## Team Time Trial draft mode
 
-By default every prediction models a **lone rider** — no draft, which is also
-exactly how ZwiftInsider's bot tests (the source of all equipment data) are
-ridden. Switching the draft mode to **TTT paceline** models a rotating team:
+On a route or a segment every prediction models a **lone rider** by default — no
+draft, which is also exactly how ZwiftInsider's bot tests (the source of all
+equipment data) are ridden. A race, or a segment ridden as one, is the
+exception: it is timed in the draft its format is raced in, a paceline for a
+team time trial and a bunch for a points or scratch race, until the rider picks
+another for that page. A Race of Truth has no draft and stays solo. The
+**TTT paceline** draft mode models a rotating team:
 
 - **Your power still means your own average.** In a rotation you push well
   above it while pulling on the front and sit well below it in the wheels; it
@@ -201,7 +205,8 @@ plateau) and their draft-savings-by-speed measurements. See
 ## Race draft mode
 
 **Race draft** is for anything ridden in a bunch — a points or
-scratch race, a crit, a group ride. Unlike TTT it asks for nothing extra:
+scratch race, a crit, a group ride — and what a points or scratch race's page
+starts from. Unlike TTT it asks for nothing extra:
 
 - **One number, measured from real races.** Sitting in a typical mass-start bunch
   is worth about **31% less power** for the same speed on the flat. That figure

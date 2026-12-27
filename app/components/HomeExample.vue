@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import type { ComboScore, RouteWithMeta } from '../../shared/types/catalog'
 import { rideForRoute } from '#shared/utils/recommendRide'
+import { raceRide } from '#shared/utils/rideStatement'
 import { rideSilhouette } from '#shared/utils/silhouette'
-import { buildRecommendQuery, recommendEndpoint, rideRulesForFormat, type Ride } from '../utils/recommendRequest'
+import { buildRecommendQuery, recommendEndpoint, riderInputsForRide, type Ride } from '../utils/recommendRequest'
 import { curatedExampleRoute, exampleRiderInputs, exampleRiderLabel, type ExampleRider } from '../utils/homeExample'
 
 /**
@@ -13,9 +14,8 @@ import { curatedExampleRoute, exampleRiderInputs, exampleRiderLabel, type Exampl
  * Prerendered for the build date's curated route and the default rider,
  * through the recommend endpoint a route page uses, so the indexed homepage
  * carries a real answer. Once mounted it asks again for what is actually
- * current: the next upcoming race's route (its first Category group, at that
- * group's lap count, under the race's format rules) when a race is coming
- * up, or today's curated route by the visitor's own date otherwise - and for
+ * current: the next upcoming race's route (its first Category group, on the
+ * Ride that race's own page ranks) when a race is coming up, or today's curated route by the visitor's own date otherwise - and for
  * the visitor's own rider when they have stored one. The card keeps its
  * size through the swap; a failed swap keeps the prerendered answer.
  *
@@ -79,9 +79,10 @@ interface ExampleLabel {
 
 async function answer(ride: Ride, label: ExampleLabel, href: string, rider: ExampleRider, stored: boolean): Promise<ExampleCard | undefined> {
   const laps = ride.laps ?? 1
+  const inputs = exampleRiderInputs(rider)
   const [route, ranking] = await Promise.all([
     $fetch<RouteWithMeta>(`/api/routes/${ride.course.slug}`),
-    $fetch<{ combos: ComboScore[] }>(recommendEndpoint(ride.course), { query: buildRecommendQuery(exampleRiderInputs(rider), ride) })
+    $fetch<{ combos: ComboScore[] }>(recommendEndpoint(ride.course), { query: buildRecommendQuery(inputs, ride) })
   ])
   const top = ranking.combos[0]
   if (!top || top.finishTimeSec === undefined) return undefined
@@ -97,7 +98,7 @@ async function answer(ride: Ride, label: ExampleLabel, href: string, rider: Exam
     frameName: top.frame.name,
     wheelName: top.wheelset?.name,
     finishTimeSec: top.finishTimeSec,
-    riderLabel: exampleRiderLabel(rider, stored),
+    riderLabel: exampleRiderLabel(riderInputsForRide(inputs, ride), stored),
     shape: rideSilhouette(live, CARD_SAMPLES)
   }
 }
@@ -123,12 +124,14 @@ onMounted(async () => {
   const today = new Date().toISOString().slice(0, 10)
   const stored = profile.hasStoredProfile.value
   const next = preferences.showUpcomingRaces.value && eventsVisible.value ? getNextUpcomingRace(today) : undefined
-  const group = next?.race.categories.find(candidate => candidate.routeSlug)
+  const groupIndex = next?.race.categories.findIndex(candidate => candidate.routeSlug) ?? -1
+  const group = next?.race.categories[groupIndex]
+  const raced = next && raceRide(next.race, groupIndex)
   let ride: Ride
   let label: ExampleLabel
   let href: string
-  if (next && group?.routeSlug) {
-    ride = { course: { kind: 'route', slug: group.routeSlug }, laps: group.laps, ...rideRulesForFormat(next.race.format) }
+  if (next && group && raced) {
+    ride = raced
     label = {
       context: `Next race: ${raceDisplayName(next.race)}, ${formatCategoryGroup(group)}`,
       detail: `${formatRaceDateRange(next.race.date, next.race.endDate)} · ${raceContextLabel(next.season, next.round)}`
