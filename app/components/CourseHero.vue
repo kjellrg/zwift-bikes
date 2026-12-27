@@ -149,11 +149,11 @@ function leave(event: PointerEvent) {
   <figure
     v-if="shape"
     id="course-hero"
-    class="mt-5 sm:mt-7"
+    class="mt-3 sm:mt-7"
   >
     <div
       ref="plot"
-      class="relative h-28 touch-pan-y select-none sm:h-40 md:h-56"
+      class="relative h-24 touch-pan-y select-none sm:h-40 md:h-56"
       role="img"
       :aria-label="summary"
       @pointermove="read"
