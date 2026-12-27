@@ -21,7 +21,7 @@ const HILLY = '/routes/hilly-route'
 /** A 4.1 km lap with a 2.8 km lead-in and nothing mapped on it. */
 const VOLCANO = '/routes/volcano-circuit'
 /** Event-only and unverified: no elevation profile, no surface locations. */
-const FLAT_REV = '/routes/flat-route-rev'
+const UNMEASURED = '/routes/climb-portal-volcano'
 /** An HC climb with a measured profile and positioned surfaces. */
 const CLIMB = '/segments/alpe-du-zwift'
 /** A positional sprint: a profile, but no standing-start speed chart. */
@@ -174,7 +174,7 @@ test.describe('course analysis tabs', () => {
   })
 
   test('names what is missing on a route without a profile or surface locations, and keeps the ride-only tabs', async ({ page }) => {
-    await visit(page, FLAT_REV)
+    await visit(page, UNMEASURED)
     await expect(hero(page)).toHaveCount(0)
     await expect(page.locator('#course-hero-unavailable')).toContainText('terrain is approximated from its distance and total climbing')
     await tab(page, 'Speed by surface').click()
@@ -328,7 +328,7 @@ test.describe('course analysis tabs', () => {
   })
 
   test('withholds the analysis without elevation locations, in the Fact row and the tab alike', async ({ page }) => {
-    await visitInTtt(page, FLAT_REV)
+    await visitInTtt(page, UNMEASURED)
     const withheld = 'TTT sector analysis unavailable: elevation locations are missing.'
     await expect(briefing(page)).toContainText(withheld)
     await expect(briefing(page).getByRole('button', { name: 'View TTT plan' })).toHaveCount(0)

@@ -24,14 +24,12 @@ import { EVENTS_SERVER_DAY, servedEventsDay, visit } from './support'
 const RUN = '/events/zrl-2026-27/round-1-week-1'
 /** Raced on Tue 29 Sep, after the server's day. */
 const TO_RUN = '/events/zrl-2026-27/round-1-week-2'
-/** The last race ZRacing 2026 has, a stage that closes on Sun 4 Oct; its months after that have none yet. */
-const LAST_STAGE = '/events/zracing-2026/september-stage-4'
-/** The last race of ZRL 2026/27 with a page, raced on Tue 20 Oct. */
-const LAST_ZRL_RACE = '/events/zrl-2026-27/round-1-week-5'
+/** A ZRL race raced on Tue 20 Oct; `AFTER` is past the end of its season. */
+const ZRL_RACE = '/events/zrl-2026-27/round-1-week-5'
 
 /** The day after round 1 week 2 was raced. */
 const AFTER_WEEK_2 = new Date('2026-09-30T12:00:00Z')
-/** Past every race in both curated seasons. */
+/** Past every race in ZRL's season. */
 const AFTER = new Date('2027-05-01T12:00:00Z')
 
 const notice = (page: Page) => page.getByRole('region', { name: 'This race has been run' })
@@ -42,12 +40,9 @@ async function served(page: Page, html: string) {
     const doc = new DOMParser().parseFromString(html, 'text/html')
     const notice = doc.querySelector('[aria-label="This race has been run"]')
     const heading = doc.querySelector('h1')
-    // The dev server marks every page noindex, nofollow (it is not the site),
-    // and keeps what production would say beside it; a page's own rule
-    // replaces both, which is the one a run race's page sets.
     const robots = doc.querySelector('meta[name="robots"]')
     return {
-      robots: robots?.getAttribute('data-production-content') ?? robots?.getAttribute('content'),
+      robots: robots?.getAttribute('content'),
       ogImage: doc.querySelector('meta[property="og:image"]')?.getAttribute('content'),
       notice: notice?.textContent?.replace(/\s+/g, ' ').trim(),
       noticeLinks: [...notice?.querySelectorAll('a') ?? []].map(link => ({ text: link.textContent?.trim(), href: link.getAttribute('href') })),
@@ -147,22 +142,14 @@ test.describe('a race that has been run', () => {
     expect(markdown).not.toContain('This race has been run')
   })
 
+  // A season whose next round has nothing on it at all is not over either, and
+  // the notice points to that round; no curated calendar has one, so that is
+  // held in `runRaceNotice.test.ts`.
   test('points to the events hub once its season has nothing left to run', async ({ page }) => {
     await page.clock.setFixedTime(AFTER)
-    await visit(page, LAST_ZRL_RACE)
+    await visit(page, ZRL_RACE)
     await expect(notice(page)).toContainText('Every race this season has been run.')
     await notice(page).getByRole('link', { name: 'Races still to come' }).click()
     await page.waitForURL('**/events')
-  })
-
-  test('points to the next round with nothing announced when no race is left but the season is not over', async ({ page }) => {
-    // ZRacing's September was its last month with stages; October-December
-    // are on the calendar without them, so the season is not over.
-    await page.clock.setFixedTime(new Date('2026-10-10T12:00:00Z'))
-    await visit(page, LAST_STAGE)
-    await expect(notice(page)).toContainText('Next ZRacing round:')
-    await expect(notice(page)).not.toContainText('Every race this season has been run')
-    await notice(page).getByRole('link', { name: 'October, not announced yet' }).click()
-    await page.waitForURL('**/events/zracing-2026#round-10')
   })
 })

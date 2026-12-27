@@ -26,7 +26,8 @@ export default defineNuxtConfig({
   ],
 
   devtools: {
-    enabled: true
+    // Off for the browser tests (`playwright.config.ts`).
+    enabled: process.env.DEVTOOLS_DISABLED !== 'true'
   },
 
   css: ['~/assets/css/main.css'],

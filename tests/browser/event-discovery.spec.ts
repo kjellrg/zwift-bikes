@@ -23,24 +23,58 @@ import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, hydrated, servedEventsDa
 
 const SEASON = '/events/zrl-2026-27'
 const ZRACING = '/events/zracing-2026'
+const TOUR = '/events/tour-de-zwift-2027'
+/** The page of a week of ZRL's round 1, and of a stage of ZRacing's September. */
+const week = (number: number) => `${SEASON}/round-1-week-${number}`
+const septemberStage = (number: number) => `${ZRACING}/september-stage-${number}`
 /**
- * Mid-round 1: week 1 has been run, week 2 is next, rounds 2-4 are unannounced.
+ * Mid-round 1: week 1 has been run, week 2 is next, rounds 3-4 are unannounced.
  * ZRacing's August round is over, and September's third stage is mid-window.
  */
 const DURING = new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`)
 /** The day after ZRacing's September stage 3 closed (Sun 27 Sep). */
 const STAGE_3_RUN = new Date('2026-09-28T00:30:00Z')
-/** Past every race in both curated seasons (ZRacing's unthemed months have none). */
+/** Past every race in ZRL's season. */
 const AFTER = new Date('2027-05-01T12:00:00Z')
+/**
+ * ZRacing's and Tour de Zwift's last races run, and ZRL's round 3 too, with its
+ * round 4 still to come: a season running and nothing to list. Holds while
+ * WTRL has not announced round 4's routes.
+ */
+const ROUND_4_TO_COME = new Date('2027-02-17T12:00:00Z')
+/** Years past the calendar, so that a season added later is over by then too. */
+const LONG_AFTER = new Date('2030-01-01T12:00:00Z')
 
-/** A race's row on a season page, by the name it is listed under ("Week 2", "Stage 3") - rows are the items of a round section's list. */
-const raceRow = (page: Page, name: RegExp) => page.locator('main section ol > li').filter({ hasText: name })
+/**
+ * A race's row on a season page, by the page it links to: "Week 2" and
+ * "Stage 3" each name a row in more than one round.
+ */
+const raceRow = (page: Page, path: string) => page.locator('main section ol > li').filter({ has: page.locator(`a[href="${path}"]`) })
 /** The row's way into its race page - the whole row, and absent for a race with no page yet. */
-const raceLink = (page: Page, name: RegExp) => raceRow(page, name).getByRole('link')
+const raceLink = (page: Page, path: string) => page.locator(`main section ol > li a[href="${path}"]`)
+/** The rows of an announced round's section, by its `#round-N` anchor. */
+const roundRows = (page: Page, number: number) => page.locator(`main section#round-${number} ol > li`)
 /** The header's counts of what is left, above the calendar. */
 const headerStats = (page: Page) => page.locator('main ul').first()
 /** A round with nothing announced, on its one line under "Not announced yet" - by its `#round-N` anchor. */
 const unannouncedRound = (page: Page, number: number) => page.locator(`main li#round-${number}`)
+const notAnnouncedYet = (page: Page) => page.locator('main section').filter({ has: page.getByRole('heading', { level: 2, name: 'Not announced yet' }) })
+/**
+ * `expected`, in the order `hrefs` has them: a check of order that a race the
+ * calendar gains does not break.
+ */
+const inPageOrder = (hrefs: (string | null)[], expected: string[]) => hrefs.filter(href => expected.includes(href!))
+/** Races of the hub's "Later" group on the server's day, by date, from all three seasons. */
+const LATER = [
+  `${ZRACING}/october-stage-1`,
+  week(3),
+  `${ZRACING}/october-stage-2`,
+  week(4),
+  week(6),
+  `${SEASON}/round-2-week-1`,
+  `${TOUR}/stage-1-short`,
+  `${TOUR}/stage-1-long`
+]
 /** Whatever used to hold, or label, what has been run. None of it is on either page any more. */
 async function expectNothingLabelledPast(page: Page) {
   await expect(page.getByRole('button', { name: /^Past (races|seasons)/ })).toHaveCount(0)
@@ -86,19 +120,19 @@ test.describe('event discovery', () => {
     await expect(page.getByRole('heading', { level: 2 })).toHaveText(['On now', 'Next 7 days', 'Later', 'The series'])
     await expect(hubGroup(page, 'On now')).toContainText('1 race')
     await expect(hubGroup(page, 'Next 7 days')).toContainText('2 races')
-    await expect(hubGroup(page, 'Later')).toContainText('3 races')
 
-    // One list across both series, by date, each row one link named with its tag.
+    // One list across the series, by date, each row one link named with its tag.
     const links = (title: string) => hubRows(page, title).getByRole('link')
-    await expect(links('On now')).toHaveAttribute('href', '/events/zracing-2026/september-stage-3')
-    await expect(links('On now')).toHaveAccessibleName(/^ZRacing Stage 3, 21-27 Sep?\b.*Fastest bike for it$/)
-    await expect(links('Next 7 days').nth(0)).toHaveAttribute('href', '/events/zracing-2026/september-stage-4')
-    await expect(links('Next 7 days').nth(1)).toHaveAttribute('href', '/events/zrl-2026-27/round-1-week-2')
+    await expect(links('On now')).toHaveAttribute('href', septemberStage(3))
+    await expect(links('On now')).toHaveAccessibleName(/^ZRacing Stage 3 \(Zwift Racing Powered by DURA-ACE\), 21–27 Sep – Fastest bike for it$/)
+    await expect(links('Next 7 days').nth(0)).toHaveAttribute('href', septemberStage(4))
+    await expect(links('Next 7 days').nth(1)).toHaveAttribute('href', week(2))
     await expect(links('Next 7 days').nth(1)).toHaveAccessibleName(/^ZRL Round 1 Week 2, Tue 29 Sep?\b/)
-    expect(await links('Later').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href'))))
-      .toEqual([3, 4, 5].map(week => `/events/zrl-2026-27/round-1-week-${week}`))
-    // Week 6 is on a course we can't rank, so it has no page and no row; its series box says why.
-    await expect(page.locator('a[href="/events/zrl-2026-27/round-1-week-6"]')).toHaveCount(0)
+    const later = await links('Later').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))
+    expect(inPageOrder(later, LATER)).toEqual(LATER)
+    // Rounds 3 and 4 have no routes, so no page and no row; the series box says where the season stands.
+    await expect(page.locator(`a[href^="${SEASON}/round-4-"]`)).toHaveCount(0)
+    await expect(hubGroup(page, 'Later')).not.toContainText('Round 4')
 
     // A row is the season page's: the course with distance / climbing per course, and the Silhouette.
     const week2 = hubRows(page, 'Next 7 days').nth(1)
@@ -109,19 +143,19 @@ test.describe('event discovery', () => {
     await expect(hubRows(page, 'On now')).toContainText('ends Sun')
     await expect(hubRows(page, 'Next 7 days').nth(0)).toContainText('starts Mon')
     await expect(week2).toContainText('in 4 days')
-    await expect(hubRows(page, 'Later').nth(0)).toContainText('in 11 days')
+    await expect(hubRows(page, 'Later').filter({ has: page.locator(`a[href="${week(3)}"]`) })).toContainText('in 11 days')
 
     await expectNothingLabelledPast(page)
     await week2.getByText('A/B: Innsbruckring').click()
-    await page.waitForURL('**/events/zrl-2026-27/round-1-week-2')
+    await page.waitForURL(`**${week(2)}`)
   })
 
   test('says where each series stands, and links to its season, its organiser and its schedule', async ({ page }) => {
     await visitAt(page, '/events', DURING)
     const zrl = seriesBox(page, 'Zwift Racing League 2026/27')
     await expect(zrl.locator('li')).toHaveText([
-      'Round 1, Fresh & Fast, runs until Tue 27 Oct. Its last race is on a course that isn\'t in our route data, so we can\'t rank it.',
-      'Round 2, Team Tempo, starts Tue 17 Nov. WTRL hasn\'t announced its routes yet.'
+      'Round 1, Fresh & Fast, runs until Tue 27 Oct.',
+      'Round 2, Team Tempo, starts Tue 17 Nov. Its races are listed above.'
     ])
     await expect(zrl.getByRole('link', { name: 'Zwift Racing League 2026/27' })).toHaveAttribute('href', SEASON)
     // We complement the organisers, so their own page is one click away.
@@ -129,9 +163,13 @@ test.describe('event discovery', () => {
     const zracing = seriesBox(page, 'ZRacing 2026')
     await expect(zracing.locator('li')).toHaveText([
       'September\'s stages, Zwift Racing Powered by DURA-ACE, run until Sun 4 Oct.',
-      'Zwift hasn\'t announced October\'s theme yet.'
+      'October\'s stages, Tour of Watopia, start Mon 5 Oct. Its races are listed above.'
     ])
     await expect(zracing.getByRole('link', { name: 'Zwift', exact: true })).toHaveAttribute('href', /zwift\.com/)
+    // A race the list cannot hold is named here, with the reason.
+    await expect(seriesBox(page, 'Tour de Zwift 2027').locator('li')).toHaveText([
+      'Starts Mon 4 Jan. Stage 5 long race is on a course that isn\'t in our route data, so we can\'t rank it.'
+    ])
 
     await zrl.getByRole('link', { name: 'Full ZRL schedule' }).click()
     await page.waitForURL(`**${SEASON}`)
@@ -156,12 +194,12 @@ test.describe('event discovery', () => {
     expect(served.heading).toBe('The fastest bike for ZRL, ZRacing and TdZ races')
     expect(served.title).toBe('The fastest bike for ZRL, ZRacing and TdZ races | ZwiftBikes')
     // On the server's day, as the build would serve it: every race a real link.
-    expect(served.groups).toEqual([
-      { title: 'On now', links: ['/events/zracing-2026/september-stage-3'] },
-      { title: 'Next 7 days', links: ['/events/zracing-2026/september-stage-4', '/events/zrl-2026-27/round-1-week-2'] },
-      { title: 'Later', links: [3, 4, 5].map(week => `/events/zrl-2026-27/round-1-week-${week}`) },
-      { title: 'The series', links: [] }
-    ])
+    expect(served.groups.map(group => group.title)).toEqual(['On now', 'Next 7 days', 'Later', 'The series'])
+    const [onNow, nextDays, later, series] = served.groups.map(group => group.links)
+    expect(onNow).toEqual([septemberStage(3)])
+    expect(nextDays).toEqual([septemberStage(4), week(2)])
+    expect(inPageOrder(later!, LATER)).toEqual(LATER)
+    expect(series).toEqual([])
     // "In 4 days" holds on one day only, so the served page does not say it.
     expect(served.text).not.toMatch(/ends Sun|starts Mon|in \d+ days|tomorrow/)
     expect(served.text).not.toMatch(/Past (races|seasons)|Completed/)
@@ -170,28 +208,37 @@ test.describe('event discovery', () => {
   test('regroups the races by the rider\'s own clock once loaded', async ({ page }) => {
     // Served on a day stage 3 is on; read on the day after it closed.
     await visitAt(page, '/events', STAGE_3_RUN)
-    await expect(page.locator('a[href="/events/zracing-2026/september-stage-3"]')).toHaveCount(0)
+    await expect(page.locator(`a[href="${septemberStage(3)}"]`)).toHaveCount(0)
     await expect(hubRows(page, 'On now')).toHaveCount(1)
     await expect(hubRows(page, 'On now')).toContainText('Stage 4')
     await expect(hubRows(page, 'On now')).toContainText('ends Sun')
-    await expect(hubRows(page, 'Next 7 days')).toHaveCount(1)
-    await expect(hubRows(page, 'Next 7 days')).toContainText('Round 1 Week 2')
-    await expect(hubRows(page, 'Next 7 days')).toContainText('tomorrow')
-    // Week 3 is eight days off, so it is still later.
-    await expect(hubRows(page, 'Later')).toHaveCount(3)
-    await expect(hubGroup(page, 'Later')).toContainText('3 races')
+    const nextDays = hubRows(page, 'Next 7 days').filter({ has: page.locator(`a[href="${week(2)}"]`) })
+    await expect(nextDays).toContainText('Round 1 Week 2')
+    await expect(nextDays).toContainText('tomorrow')
+    // October's first stage is now within the week; ZRL's week 3 is eight days off, so it is still later.
+    await expect(hubGroup(page, 'Next 7 days').locator(`a[href="${ZRACING}/october-stage-1"]`)).toHaveCount(1)
+    await expect(hubGroup(page, 'Later').locator(`a[href="${week(3)}"]`)).toHaveCount(1)
   })
 
   test('leaves a season off the hub once its last race has been run', async ({ page }) => {
-    await visitAt(page, '/events', AFTER)
-    // ZRL's season is over: no race, no series box. ZRacing's is not: the
-    // months Zwift hasn't themed are rounds with no races, and those are still
-    // to come however late it gets, so its box stays and the page says why
-    // the list is empty rather than standing bare.
-    await expect(page.getByText('None of the races announced so far is one we can rank – the series below say what is coming.')).toBeVisible()
+    await visitAt(page, '/events', ROUND_4_TO_COME)
+    // ZRacing and Tour de Zwift are over: no race, no series box. ZRL is not:
+    // its round 4 has dates and no routes, so its box stays and the page says
+    // why the list is empty rather than standing bare.
+    const nothingToRank = page.getByText('None of the races announced so far is one we can rank – the series below say what is coming.')
+    await expect(nothingToRank).toBeVisible()
     await expect(page.locator('main ol > li')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Zwift Racing League 2026/27' })).toHaveCount(0)
-    await expect(seriesBox(page, 'ZRacing 2026')).toBeVisible()
+    await expect(seriesBox(page, 'ZRacing 2026')).toHaveCount(0)
+    await expect(seriesBox(page, 'Tour de Zwift 2027')).toHaveCount(0)
+    await expect(seriesBox(page, 'Zwift Racing League 2026/27')).toBeVisible()
+    await expectNothingLabelledPast(page)
+
+    // With every season over there is no box left, and the page says that instead.
+    await visitAt(page, '/events', LONG_AFTER)
+    await expect(page.getByText('No races are left to run on the calendars we cover. Check back when the next season is announced.')).toBeVisible()
+    await expect(nothingToRank).toHaveCount(0)
+    await expect(page.locator('main ol > li')).toHaveCount(0)
+    await expect(page.locator('main article')).toHaveCount(0)
     await expectNothingLabelledPast(page)
   })
 
@@ -219,12 +266,12 @@ test.describe('event discovery', () => {
 
   test('lands a link to a round of the season page clear of the header', async ({ page }) => {
     // A run race whose next race has no page yet links to its round (`nextRaceLink`).
-    await visitAt(page, `${SEASON}#round-3`, DURING)
-    // Nothing of round 3 is announced, so it is one line under "Not
+    await visitAt(page, `${SEASON}#round-4`, DURING)
+    // Nothing of round 4 is announced, so it is one line under "Not
     // announced yet" - and that line is where the link lands, clear of the
     // sticky header rather than under it: its own `scroll-mt`.
-    const line = unannouncedRound(page, 3)
-    await expect(line).toContainText('Round 3: Racecraft Rush')
+    const line = unannouncedRound(page, 4)
+    await expect(line).toContainText('Round 4: Final Charge')
     await expect(line).toBeInViewport()
     expect((await line.boundingBox())!.y).toBeGreaterThan(64)
   })
@@ -240,7 +287,8 @@ test.describe('event discovery', () => {
     // and still listed, and is the next race.
     await expect(page.locator('a[href="/events/zracing-2026/september-stage-1"]')).toHaveCount(0)
     await expect(page.locator('a[href="/events/zracing-2026/september-stage-2"]')).toHaveCount(0)
-    await expect(raceRow(page, /Stage 3/)).toContainText('Next race')
+    await expect(raceRow(page, septemberStage(3))).toContainText('Next race')
+    await expect(roundRows(page, 9).filter({ hasText: /Stage [12]/ })).toHaveCount(0)
     await expectNothingLabelledPast(page)
 
     // On the hub its stages are gone too, rather than standing there as "Past".
@@ -258,13 +306,13 @@ test.describe('event discovery', () => {
     // The browser's clock is the day after its window closed, which is what
     // the page goes by once loaded: stage 3 goes and stage 4 becomes the next race.
     await visitAt(page, ZRACING, STAGE_3_RUN)
-    await expect(raceRow(page, /Stage 4/)).toContainText('Next race')
-    await expect(raceRow(page, /Stage 3/)).toHaveCount(0)
-    await expect(page.locator('a[href="/events/zracing-2026/september-stage-3"]')).toHaveCount(0)
+    await expect(raceRow(page, septemberStage(4))).toContainText('Next race')
+    await expect(roundRows(page, 9).filter({ hasText: 'Stage 3' })).toHaveCount(0)
+    await expect(page.locator(`a[href="${septemberStage(3)}"]`)).toHaveCount(0)
 
     // A week-long stage stays listed to the end of its last day.
     await visitAt(page, ZRACING, new Date('2026-09-27T23:30:00Z'))
-    await expect(raceRow(page, /Stage 3/)).toContainText('Next race')
+    await expect(raceRow(page, septemberStage(3))).toContainText('Next race')
   })
 
   test('shows the season round by round, with the next race marked and run ones gone', async ({ page }) => {
@@ -283,28 +331,27 @@ test.describe('event discovery', () => {
     // Week 1 has been run, so week 2 is marked the next race and week 1 is
     // nowhere on the page - not in its round, and not tucked away below.
     // Under its round's heading a row is named by its week alone.
-    const next = raceRow(page, /Week 2/)
+    const next = raceRow(page, week(2))
     await expect(next).toContainText('Next race')
     await expect(next).not.toContainText('Round 1 Week 2')
-    await expect(raceLink(page, /Week 2/)).toHaveAttribute('href', '/events/zrl-2026-27/round-1-week-2')
+    await expect(next).toContainText('Week 2')
     // A schedule row draws its primary route's Silhouette, as every listing does.
     await expect(next.locator('svg[data-silhouette]')).toHaveCount(1)
-    await expect(raceRow(page, /Week 1/)).toHaveCount(0)
-    await expect(page.locator('a[href="/events/zrl-2026-27/round-1-week-1"]')).toHaveCount(0)
+    await expect(roundRows(page, 1).filter({ hasText: 'Week 1' })).toHaveCount(0)
+    await expect(page.locator(`a[href="${week(1)}"]`)).toHaveCount(0)
     await expectNothingLabelledPast(page)
   })
 
   test('makes the whole row of a race with a page its one way in', async ({ page }) => {
     await visitAt(page, SEASON, DURING)
-    const row = raceRow(page, /Week 2/)
+    const row = raceRow(page, week(2))
     // One link, named for the race rather than for the cue it shows, and
     // no link inside it. The name is the race's full one, which holds the
     // "Week 2" the row shows: a link is heard away from its round's heading.
     await expect(row.getByRole('link')).toHaveCount(1)
     await expect(row.locator('a a')).toHaveCount(0)
-    const link = raceLink(page, /Week 2/)
+    const link = raceLink(page, week(2))
     await expect(link).toHaveAccessibleName(/^Round 1 Week 2, Tue 29 Sep?\b.*Fastest bike for it$/)
-    await expect(link).toHaveAttribute('href', '/events/zrl-2026-27/round-1-week-2')
 
     // Each course line carries its distance and climbing together - the
     // organiser's figures, one line per group since A/B and C/D ride
@@ -333,52 +380,54 @@ test.describe('event discovery', () => {
     await page.waitForURL('**/events/zrl-2026-27/round-1-week-2')
   })
 
-  test('keeps a race on a course we cannot rank as a plain row saying why', async ({ page }) => {
-    await visitAt(page, SEASON, DURING)
-    // Week 6 runs on one of WTRL's unlisted routes: nothing to rank, so no page.
-    const row = raceRow(page, /Week 6/)
-    await expect(row.getByRole('link')).toHaveCount(0)
-    await expect(row).toContainText('ZRL Exclusive Route · 24.0 km / 284 m')
-    await expect(row).toContainText('this course isn\'t in our route data')
+  test('keeps a race on a course we cannot rank unlinked, saying why', async ({ page }) => {
+    await visitAt(page, TOUR, DURING)
+    // Stage 5's long race is on Ring Leader, which isn't in our route data:
+    // nothing to rank, so no page. Its short race has one, and links.
+    const stage5 = raceRow(page, `${TOUR}/stage-5-short`)
+    const tile = stage5.locator('ul > li').filter({ hasText: 'Ring Leader' })
+    await expect(tile.getByRole('link')).toHaveCount(0)
+    await expect(tile).toContainText('57.7 km / 219 m')
+    await expect(tile).toContainText('this course isn\'t in our route data')
     // Not a destination, so it does not answer a pointer as one.
-    const resting = await row.evaluate(element => getComputedStyle(element.firstElementChild!).backgroundColor)
-    await row.hover()
-    expect(await row.evaluate(element => getComputedStyle(element.firstElementChild!).backgroundColor)).toBe(resting)
+    const resting = await tile.evaluate(element => getComputedStyle(element.firstElementChild!).backgroundColor)
+    await tile.hover()
+    expect(await tile.evaluate(element => getComputedStyle(element.firstElementChild!).backgroundColor)).toBe(resting)
   })
 
   test('lists a round with nothing announced as one line, not a row per race', async ({ page }) => {
     await visitAt(page, SEASON, DURING)
-    // Round 1 has what is left of it race by race: weeks 2-6, week 6 a row
-    // too although it can't be ranked.
-    const round1 = page.locator('main section').filter({ has: page.getByRole('heading', { level: 2, name: 'Round 1: Fresh & Fast' }) })
-    await expect(round1.locator('ol > li')).toHaveCount(5)
-    await expect(round1.locator('ol > li').first()).toContainText('Week 2')
-    await expect(round1.locator('ol > li').last()).toContainText('Week 6')
+    // Round 1 has what is left of it race by race: weeks 2-6.
+    const round1 = roundRows(page, 1)
+    await expect(round1).toHaveCount(5)
+    await expect(round1.first()).toContainText('Week 2')
+    await expect(round1.last()).toContainText('Week 6')
 
-    // Rounds 2-4 have dates and nothing else, so each is one line under a
-    // heading that counts their races - no heading per round, no placeholder rows.
-    const notAnnounced = page.locator('main section').filter({ has: page.getByRole('heading', { level: 2, name: 'Not announced yet' }) })
-    await expect(notAnnounced).toContainText('18 races')
-    await expect(notAnnounced.locator('li')).toHaveCount(3)
-    const round2 = unannouncedRound(page, 2)
-    await expect(round2).toContainText('Round 2: Team Tempo')
-    await expect(round2).toContainText('6 races, Tue 17 Nov – Tue 22 Dec')
-    await expect(round2).toContainText('Routes to come from WTRL')
-    await expect(unannouncedRound(page, 4)).toContainText('Round 4: Final Charge')
-    await expect(page.getByRole('heading', { name: /^Round [234]/ })).toHaveCount(0)
+    // Round 4 has dates and nothing else, so it is one line under a heading
+    // that counts the races of the rounds below it - no heading of its own, no
+    // placeholder rows.
+    const notAnnounced = notAnnouncedYet(page)
+    const lines = await notAnnounced.locator('li').allInnerTexts()
+    const counted = lines.reduce((total, line) => total + Number(/(\d+) races,/.exec(line)?.[1]), 0)
+    await expect(notAnnounced).toContainText(`${counted} races`)
+    await expect(notAnnounced.locator('ol')).toHaveCount(0)
+    const round4 = unannouncedRound(page, 4)
+    await expect(round4).toContainText('Round 4: Final Charge')
+    await expect(round4).toContainText('6 races, Tue 2 Mar – Tue 6 Apr')
+    await expect(round4).toContainText('Routes to come from WTRL')
+    await expect(page.getByRole('heading', { name: /^Round 4/ })).toHaveCount(0)
     await expect(page.getByText('Format to come')).toHaveCount(0)
   })
 
-  test('keeps a monthly season open past its last announced month, with the months to come not announced yet', async ({ page }) => {
-    // September's last stage ended Sun 4 Oct; Zwift has themed nothing after
-    // it, so October-December are rounds with dates and nothing else.
-    await visitAt(page, ZRACING, new Date('2026-10-10T12:00:00Z'))
+  test('keeps a season open past its last announced round, with the round to come not announced yet', async ({ page }) => {
+    // Every race WTRL has announced has been run; round 4 has dates and no
+    // routes. A month a monthly series has put on its calendar with no races
+    // at all keeps its season open the same way (`events.test.ts`).
+    await visitAt(page, SEASON, ROUND_4_TO_COME)
     await expect(page.getByText('Every race this season has been run')).toHaveCount(0)
-    const notAnnounced = page.locator('main section').filter({ has: page.getByRole('heading', { level: 2, name: 'Not announced yet' }) })
-    await expect(notAnnounced.locator('li')).toHaveCount(3)
-    await expect(unannouncedRound(page, 10)).toContainText('Round 10: October')
-    await expect(unannouncedRound(page, 10)).toContainText('Mon 5 Oct – Sat 31 Oct')
-    await expect(unannouncedRound(page, 12)).toContainText('Round 12: December')
+    await expect(unannouncedRound(page, 4)).toContainText('Round 4: Final Charge')
+    await expect(unannouncedRound(page, 4)).toContainText('Tue 2 Mar – Tue 6 Apr')
+    await expect(page.getByRole('heading', { level: 2, name: /^Round [12]/ })).toHaveCount(0)
   })
 
   test('counts what is left from the rider\'s own clock once loaded', async ({ page, request }) => {
@@ -388,14 +437,15 @@ test.describe('event discovery', () => {
     // ...and read on a day it has been run: one fewer left, and the row gone.
     await visitAt(page, SEASON, new Date('2026-09-30T12:00:00Z'))
     await expect(headerStats(page)).toHaveText(/^4 races left in Round 1\s*18 more in Rounds 2-4/)
-    await expect(raceRow(page, /Week 2/)).toHaveCount(0)
-    await expect(raceRow(page, /Week 3/)).toContainText('Next race')
+    await expect(page.locator(`a[href="${week(2)}"]`)).toHaveCount(0)
+    await expect(roundRows(page, 1).filter({ hasText: 'Week 2' })).toHaveCount(0)
+    await expect(raceRow(page, week(3))).toContainText('Next race')
   })
 
   test('reaches a race page from its row and comes back', async ({ page }) => {
     await visitAt(page, SEASON, DURING)
-    await raceLink(page, /Week 2/).click()
-    await page.waitForURL('**/events/zrl-2026-27/round-1-week-2')
+    await raceLink(page, week(2)).click()
+    await page.waitForURL(`**${week(2)}`)
     await hydrated(page)
     await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'Zwift Racing League 2026/27' }).click()
     await page.waitForURL(`**${SEASON}`)
@@ -431,7 +481,7 @@ test.describe('event discovery', () => {
 
     const notice = page.getByRole('alert').filter({ hasText: 'Couldn\'t load races.' })
     await expect(notice).toBeVisible()
-    await expect(raceRow(page, /Week 2/)).toHaveCount(0)
+    await expect(page.locator(`a[href="${week(2)}"]`)).toHaveCount(0)
 
     await page.unroute('**/api/events/**')
     await page.unroute('**/_payload.json*')
@@ -439,7 +489,7 @@ test.describe('event discovery', () => {
     await notice.getByRole('button', { name: 'Try again' }).click()
     await responded
     await expect(notice).toHaveCount(0)
-    await expect(raceRow(page, /Week 2/)).toContainText('Next race')
+    await expect(raceRow(page, week(2))).toContainText('Next race')
   })
 
   test('serves real race links in the HTML a crawler reads, and none that has been run', async ({ page, request }) => {
@@ -450,21 +500,19 @@ test.describe('event discovery', () => {
       return {
         heading: doc.querySelector('h1')?.textContent?.trim(),
         raceLinks: [...doc.querySelectorAll('a[href^="/events/zrl-2026-27/"]')].map(link => link.getAttribute('href')),
-        rows: [...doc.querySelectorAll('main section ol > li')].map(row => row.textContent ?? ''),
+        rows: [...doc.querySelectorAll('main section#round-1 ol > li')].map(row => row.textContent ?? ''),
         stats: [...doc.querySelector('main ul')?.children ?? []].map(stat => stat.textContent?.replace(/\s+/g, ' ').trim()),
         text: doc.querySelector('main')?.textContent ?? '',
-        // The dev server marks every page noindex, nofollow (it is not the
-        // site) and keeps what production would say beside it.
-        robots: (robots => robots?.getAttribute('data-production-content') ?? robots?.getAttribute('content'))(doc.querySelector('meta[name="robots"]')),
+        robots: doc.querySelector('meta[name="robots"]')?.getAttribute('content'),
         structuredData: [...doc.querySelectorAll('script[type="application/ld+json"]')].map(script => JSON.parse(script.textContent ?? '{}')['@type'])
       }
     }, html)
     expect(served.heading).toBe('Zwift Racing League 2026/27 schedule')
-    // Round 1's rankable races still to run on the server's day, weeks 2-5,
-    // every one a real destination in the served markup - the calendar is not
-    // an empty grid awaiting hydration. (Week 6 is run on an unlisted route,
-    // so it has no page.)
-    expect(served.raceLinks).toEqual([2, 3, 4, 5].map(week => `/events/zrl-2026-27/round-1-week-${week}`))
+    // Round 1's races still to run on the server's day, weeks 2-6, every one a
+    // real destination in the served markup - the calendar is not an empty
+    // grid awaiting hydration.
+    expect(served.raceLinks.filter(link => link!.includes('/round-1-'))).toEqual([2, 3, 4, 5, 6].map(week))
+    expect(served.raceLinks).toContain(`${SEASON}/round-2-week-1`)
     // Week 1 was run on Tue 22 Sep, before the server's day, so the served
     // page already leaves it out and does not count it: a crawler never sees it.
     expect(served.rows).toHaveLength(5)

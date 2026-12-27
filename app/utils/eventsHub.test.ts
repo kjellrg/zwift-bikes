@@ -162,6 +162,8 @@ describe('what a series box on the hub says', () => {
     expect(seriesStatusLines(two, '2026-09-24')[0]).toBe('Round 1, Fresh & Fast, runs until Tue 13 Oct. Week 2 and Week 3 are on courses that aren\'t in our route data, so we can\'t rank them.')
     // Once it has been run, a race is no longer the round's to explain.
     expect(seriesStatusLines(season, '2026-10-07')[0]).toBe('Round 1, Fresh & Fast, runs until Tue 13 Oct.')
+    const last = zrl([round1([week(1, 1, '2026-09-22'), week(1, 2, '2026-09-29', 'exclusive')]), round2()])
+    expect(seriesStatusLines(last, '2026-09-24')[0]).toBe('Round 1, Fresh & Fast, runs until Tue 13 Oct. Its last race is on a course that isn\'t in our route data, so we can\'t rank it.')
   })
 
   it('says a round starts, rather than runs, before its first race', () => {

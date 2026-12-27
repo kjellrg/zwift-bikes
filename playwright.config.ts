@@ -5,12 +5,13 @@ import { EVENTS_SERVER_DAY } from './tests/browser/support'
  * The browser journeys under `tests/browser/` - complete page flows through
  * the real app (issue #201's test boundary), asserting what a rider or a
  * crawler sees rather than component internals. They drive the dev server,
- * which Playwright starts here unless one is already listening on the port:
- * a cold `nuxt dev` compiles the first route page in ~20 s and a recommend
- * request takes several seconds, which is why every timeout below is
- * generous. Not part of `npm test` (the vitest suite stays plain-node and
- * fast) and not run in CI yet - `npm run test:browser` by hand, and never
- * alongside `npm run typecheck` or `npm run build` on a small machine.
+ * which Playwright starts here unless one is already listening on the port.
+ * A cold `nuxt dev` compiles a route page in ~20 s, so `warmup.ts` loads each
+ * kind of page before the first test, and the test and expect timeouts only
+ * have to cover a warm server, where a recommend request takes several seconds. Not
+ * part of `npm test` (the vitest suite stays plain-node and fast) and not run
+ * in CI yet - `npm run test:browser` by hand, and never alongside
+ * `npm run typecheck` or `npm run build` on a small machine.
  */
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 3010)
 const baseURL = `http://127.0.0.1:${port}`
@@ -23,8 +24,9 @@ export default defineConfig({
   // and two journeys racing each other only produce timeouts.
   workers: 1,
   retries: 0,
-  timeout: 240_000,
-  expect: { timeout: 60_000 },
+  timeout: 90_000,
+  expect: { timeout: 10_000 },
+  globalSetup: './tests/browser/warmup.ts',
   reporter: [['list']],
   use: {
     baseURL,
@@ -43,11 +45,20 @@ export default defineConfig({
   ],
   webServer: {
     command: `npm run dev -- --port ${port}`,
-    // Pins the day the server renders the events pages on (`useToday`), so
-    // what they list does not move with the real date. A server already on
-    // the port was not started with it: `event-discovery.spec.ts` checks and
-    // says so rather than asserting against the wrong day.
-    env: { EVENTS_TODAY: EVENTS_SERVER_DAY },
+    // A server already on the port was started with none of these.
+    env: {
+      // Pins the day the server renders the events pages on (`useToday`), so
+      // what they list does not move with the real date.
+      // `event-discovery.spec.ts` checks it and says so rather than
+      // asserting against the wrong day.
+      EVENTS_TODAY: EVENTS_SERVER_DAY,
+      // A dev server otherwise marks every page `noindex, nofollow`, over the
+      // page's own robots rule, which is what the specs read.
+      NUXT_SITE_INDEXABLE: 'true',
+      // Nuxt devtools adds a hidden `role="dialog"` to every page, which is
+      // not an Overlay.
+      DEVTOOLS_DISABLED: 'true'
+    },
     url: baseURL,
     reuseExistingServer: true,
     timeout: 300_000,

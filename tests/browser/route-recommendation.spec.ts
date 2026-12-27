@@ -120,8 +120,10 @@ test.describe('route recommendation', () => {
     expect(served.heading).toBe('The fastest bike for Watopia Hilly Route')
     expect(served.answer).toMatch(/^ZwiftBikes predicts the /)
     expect(served.faq).toMatch(/^ZwiftBikes predicts the /)
-    // The search phrase, then the default rider's rank 1 - never a time.
-    expect(served.description).toMatch(/^The best bike and wheels for Watopia Hilly Route.*: ZwiftBikes predicts the .+, fastest on road bikes\.$/)
+    // The search phrase, then the default rider's rank 1 - never a time. The
+    // closing clause is dropped when a long setup name would take the text
+    // past 160 characters (`rideDescription.test.ts`).
+    expect(served.description).toMatch(/^The best bike and wheels for Watopia Hilly Route.*: ZwiftBikes predicts the .+(, fastest on road bikes)?\.$/)
     expect(served.description!.length).toBeLessThanOrEqual(160)
     expect(served.facts).toContain('m/km')
     expect(served.rows).toBeGreaterThan(1)
@@ -351,7 +353,7 @@ test.describe('route recommendation', () => {
   })
 
   test('replaces the hero with a line, and says what data is missing, on a route with no measured profile', async ({ page }) => {
-    await visit(page, '/routes/flat-route-rev')
+    await visit(page, '/routes/climb-portal-volcano')
     await expect(hero(page)).toHaveCount(0)
     await expect(page.locator('#course-hero-unavailable')).toContainText('terrain is approximated')
     await expect(facts(page)).toBeVisible()

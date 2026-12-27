@@ -13,10 +13,24 @@ npm run test:browser -- --ui      # Playwright's UI mode, needs a display
 
 Chromium is installed once with `npx playwright install chromium`. The suite is
 not part of `npm test` and does not run in CI yet: a cold dev server compiles a
-route page in ~20 s and each recommend request takes seconds, so the timeouts
-in `playwright.config.ts` are generous and the suite runs one worker. On a
-small machine run it on its own, not alongside `npm run typecheck` or
-`npm run build`.
+route page in ~20 s and each recommend request takes seconds, so it runs one
+worker. On a small machine run it on its own, not alongside `npm run typecheck`
+or `npm run build`.
+
+A check gets 10 s (`expect.timeout`) and a test 90 s, so that a failure costs
+seconds. What keeps a cold compile out of those limits is `warmup.ts`, which
+loads one page of each kind before the first test; a new kind of page belongs on
+its list. `rider-settings.spec.ts` gives one poll 60 s of its own.
+
+`playwright.config.ts` starts the dev server with three settings. A server
+already on the port is reused as it is, without any of them:
+
+- `EVENTS_TODAY` pins the day the events pages are rendered on (below).
+- `NUXT_SITE_INDEXABLE=true`, or the dev server marks every page
+  `noindex, nofollow` over the page's own robots rule.
+- `DEVTOOLS_DISABLED=true` turns Nuxt devtools off (`nuxt.config.ts`): it adds a
+  hidden `role="dialog"` to every page, which a check that an Overlay has closed
+  then finds.
 
 Every test gets a fresh browser context, so localStorage starts empty - the
 rider is the composable default (75 kg, 175 cm, 225 W, solo) unless a test
@@ -56,7 +70,7 @@ discharge.
 The events pages list only what is still to be run, and a race page says so
 once its race has been run, decided on the server's day and then, after load,
 on the browser's own clock (`useToday`). Neither is the real date in this
-suite. `playwright.config.ts` starts the dev server with `EVENTS_TODAY` set to
+suite. `playwright.config.ts` sets `EVENTS_TODAY` to
 `EVENTS_SERVER_DAY` from `support.ts`, which pins the day the server renders on
 (a dev-server-only setting: a production build compiles it out), and
 `event-discovery.spec.ts`, `race-has-been-run.spec.ts`,
@@ -68,6 +82,22 @@ message if a dev server already on the port was started without it. `setFixedTim
 `clock.install`: only `Date` has to be deterministic here, and freezing the
 timers with it would leave the app's own scheduling waiting for a tick the
 test never grants.
+
+The pinned day does not pin the calendar: the events specs read the real one in
+`shared/data/events/`, which grows. So that it can:
+
+- **Find a race's row by the link to its page**
+  (`a[href="/events/…/round-1-week-2"]`, `raceRow` in
+  `event-discovery.spec.ts`) or inside its Round's section (`section#round-1`).
+  "Week 2" and "Stage 3" each name a race in more than one round.
+- **Check order, grouping and that run races are gone**, and check an exact
+  count only where the count is the point.
+- A state the calendar cannot be relied on to hold belongs in a unit test with
+  made-up data (`shared/utils/events.test.ts`, `runRaceNotice.test.ts`,
+  `app/utils/eventsHub.test.ts`). Some journeys still lean on something that
+  has yet to be published: the routes of WTRL's round 4, and the Ring Leader
+  route that Tour de Zwift's long stage 5 is run on. A failure in one of those
+  after either arrives is the calendar moving, not the site breaking.
 
 Failure traces and screenshots land in `test-results/`, which is gitignored:
 screenshots are local evidence, not fixtures, and none are committed.
@@ -85,19 +115,16 @@ error overlay are excluded from the scan, since neither ships.
 `nuxt dev` gets slower the longer a run goes on, and it is the dev server that
 degrades, not the tests. Measured on the dev box: mobile journeys that finish in
 5.9 s and 7.9 s early in a run take 34.4 s and 20.4 s late in a long one, and a
-journey that passes in 8.8 s on its own can sit past the 240 s test timeout in a
+journey that passes in 8.8 s on its own can sit past the test timeout in a
 full two-project run. The failure always looks the same - `page.waitForResponse`
-or `ready()` timing out, never an assertion - and the same test passes on its own
+or `ready()` timing out, never a wrong value - and the same test passes on its own
 seconds later, so a single timeout of that shape is not evidence of a regression.
 
 What keeps a long run honest:
 
-- **Start the dev server by hand and warm the pages first.** `curl` each route,
-  segment and discovery page the specs visit before starting Playwright, so the
-  first spec does not pay a cold compile inside a test timeout.
 - **Run one project at a time** (`--project=desktop`, then `--project=mobile`),
   restarting `nuxt dev` between them. Two projects back to back is where the
-  degradation shows, and a restart costs less than a 240 s timeout.
+  degradation shows, and a restart costs less than a timed-out test.
 - **Split a full run by spec file** when even one project is shaky, and never run
   the suite next to `npm run typecheck`, `npm run build` or a second dev server.
 - **Confirm before believing a failure.** Re-run the failing test alone, then its
@@ -107,3 +134,8 @@ What keeps a long run honest:
 - **Prefer waiting on real signals.** Every wait in `support.ts` is for hydration,
   a response or `aria-busy`; a sleep tuned to a fast run is what turns
   degradation into a false failure.
+
+On a large machine the opposite holds, and a full run splits well: run
+`--shard=1/4` to `--shard=4/4` at once, each from its own copy of the repository
+with its own `PLAYWRIGHT_PORT`. A copy is needed per shard because Nuxt allows
+one dev server per folder.

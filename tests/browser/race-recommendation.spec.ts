@@ -257,7 +257,7 @@ test.describe('race recommendation', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Round 1 Week 3: Urumaze$/)
     await expect(panel(page, 'Speed by surface')).toContainText('225 W')
     await expect(panel(page, 'Speed by surface')).not.toContainText('on Makuri 40')
-    await expect(answer(page)).toContainText('of Urumaze in Makuri Islands')
+    await expect(answer(page)).toContainText('for Urumaze in Makuri Islands')
   })
 
   test('keeps its draft explanation on the Applied rider when a new mode fails', async ({ page }) => {

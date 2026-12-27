@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { isDrillDownUrl, isListingResponse, ready, rerank, visit } from './support'
+import { isDrillDownUrl, isListingResponse, ready, rerank, visit, type ListingBody } from './support'
 
 /**
  * The equipment drawer and the wheel drill-down beside it (issue #206): what
@@ -55,10 +55,7 @@ test.describe('equipment drawer', () => {
     await visit(page, ROUTE)
     // Entered from the table rather than the answer: both open the drawer
     // the same way.
-    const row = rows(page).first()
-    const frameName = normalise(await row.getByRole('button', { name: /^Details for / }).innerText())
-    await row.getByRole('button', { name: /^Details for / }).click()
-    await expect(drawer(page)).toBeVisible()
+    const frameName = await openBikeThatKeepsItsWheels(page)
 
     const timeAtDefault = await finishEstimate(page).innerText()
     const curveAtDefault = await routeCurve(page).getAttribute('aria-label')
@@ -275,7 +272,9 @@ test.describe('equipment drawer', () => {
     // business - on a segment this tight it usually does.
     await expect(routeCurveMarker(page)).toContainText('now +0.0')
     await expect(routeCurveCaption(page)).toContainText(segmentName)
-    expect(secondsOf(await finishEstimate(page).innerText())).toBeGreaterThan(secondsOf(timeAtDefault))
+    // Polled: a bike that has dropped off the rows keeps its old time until
+    // its numbers at this stage have been fetched.
+    await expect.poll(async () => secondsOf(await finishEstimate(page).innerText())).toBeGreaterThan(secondsOf(timeAtDefault))
   })
 
   test('keeps the comparison across a drawer visit and the refetch one triggers', async ({ page, isMobile }) => {
@@ -307,6 +306,35 @@ test.describe('equipment drawer', () => {
     }
   })
 })
+
+/**
+ * Opens the drawer on the first bike whose fastest wheels are the same at
+ * upgrade stages 0, 4 and 5, and returns its name. The upgrade curve is for a
+ * frame and its wheels, so the drawer clears it on purpose when a stage change
+ * swaps them - and which bikes that happens to moves with the equipment data.
+ */
+async function openBikeThatKeepsItsWheels(page: Page) {
+  for (let index = 0; index < 4; index++) {
+    const details = rows(page).nth(index).getByRole('button', { name: /^Details for / })
+    const name = normalise(await details.innerText())
+    // Opening the drawer asks for this frame's wheels: the same question,
+    // asked again with the frame owned at another stage.
+    const drillDown = page.waitForRequest(request => isDrillDownUrl(request.url()))
+    await details.click()
+    await expect(drawer(page)).toBeVisible()
+    const url = new URL((await drillDown).url())
+    const wheelsAt = async (stage: number) => {
+      url.searchParams.set('owned', JSON.stringify({ [url.searchParams.get('wheelsForFrame')!]: stage }))
+      const body = await (await page.request.get(url.href)).json() as ListingBody
+      return body.combos[0]?.wheelset?.name
+    }
+    const wheels = await wheelsAt(5)
+    if (await wheelsAt(4) === wheels && await wheelsAt(0) === wheels) return name
+    await page.keyboard.press('Escape')
+    await expect(drawer(page)).toBeHidden()
+  }
+  throw new Error('none of the first four bikes keeps its wheels from upgrade stage 0 to 5')
+}
 
 /** "1:23:45 · 31.2 km/h" or "12:34 · ..." as seconds, so two estimates can be ordered. */
 function secondsOf(text: string) {
