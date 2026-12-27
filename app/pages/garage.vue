@@ -14,20 +14,15 @@ useRobotsRule('noindex, follow')
 </script>
 
 <template>
-  <UContainer class="max-w-3xl py-10 space-y-8">
+  <UContainer class="max-w-3xl py-10 space-y-4">
     <!-- The one width every secondary page and Overlay shares (`max-w-3xl`,
          see the modals): the page and the Overlay show the same content, and
          a different width here would read as a different site. -->
-    <div>
-      <h1 class="text-3xl font-bold font-display text-highlighted">
-        My Garage
-      </h1>
-      <p class="mt-2 text-toned">
-        Mark the frames and wheels you own and the stage each frame has
-        reached. "My garage only" on every ranking page reads this.
-      </p>
-    </div>
+    <h1 class="text-3xl font-bold font-display text-highlighted">
+      My Garage
+    </h1>
 
+    <!-- The introduction is the content's own: the Overlay needs it too. -->
     <GarageContent />
   </UContainer>
 </template>

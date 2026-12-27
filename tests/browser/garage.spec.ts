@@ -9,10 +9,11 @@ import { expectNoHorizontalOverflow, isListingResponse, ready, rerank, resolvedC
  * which of its four states it is in, and Garage fallback is explained where a
  * rider meets an empty tab rather than left to the ranking to imply.
  *
- * One journey stubs a response. The rule, as in `rider-settings.spec.ts`: a
- * stub is allowed ONLY when the stub itself is the condition under test -
- * here, a catalog fetch that fails - never to make a real journey faster.
- * Everything else goes through the dev server's real endpoints.
+ * One journey stubs a response and one holds a real one back. The rule, as in
+ * `rider-settings.spec.ts`: that is allowed ONLY when it is itself the
+ * condition under test - here, a catalog fetch that fails, and a search that
+ * answers late - never to make a real journey faster. Everything else goes
+ * through the dev server's real endpoints.
  *
  * Both projects run: the garage rows carry the catalog's longest names next
  * to a select, which is a layout question on a phone. Waits come from
@@ -44,6 +45,11 @@ const ownedBikesOnly = (within: Locator | Page) => within.getByRole('switch', { 
 const ownedWheelsOnly = (within: Locator | Page) => within.getByRole('switch', { name: 'Only show wheels I own' })
 const ownSwitch = (within: Locator | Page, name: string) => within.getByRole('switch', { name: `Mark ${name} as owned` })
 const stageSelect = (within: Locator | Page, name: string) => within.getByRole('button', { name: `Upgrade stage for ${name}` })
+const brandHeader = (within: Locator | Page, brand: string) => within.getByRole('button', { name: new RegExp(`^${brand} \\d+ (bike|wheelset)s?$`) })
+const brandHeaders = (within: Locator | Page) => within.getByRole('button', { name: /^\S+ \d+ (bike|wheelset)s?$/ })
+const openBrandHeaders = (within: Locator | Page) => within.getByRole('button', { name: /^\S+ \d+ (bike|wheelset)s?$/, expanded: true })
+const ownedSection = (within: Locator | Page) => within.getByRole('region', { name: 'In your garage' })
+const ownSwitches = (within: Locator | Page) => within.getByRole('switch', { name: /^Mark .+ as owned$/ })
 
 test.describe('garage', () => {
   test('reranks the page underneath from the Overlay without losing the rows already loaded', async ({ page }) => {
@@ -181,7 +187,194 @@ test.describe('garage', () => {
 
     await page.getByRole('button', { name: 'Show all wheels' }).click()
     await expect(ownedWheelsOnly(page)).not.toBeChecked()
+    await brandHeader(page, 'Roval').click()
     await expect(ownSwitch(page, WHEEL)).toBeVisible()
+  })
+
+  for (const host of ['page', 'Overlay'] as const) {
+    test(`takes a bike and its stage by keyboard alone in the ${host}, without moving the row`, async ({ page }) => {
+      const open = async () => {
+        if (host === 'page') {
+          await visitPage(page, '/garage')
+          return page.locator('main')
+        }
+        await page.goto(ROUTE, { waitUntil: 'domcontentloaded' })
+        await ready(page)
+        await editGarage(page).press('Enter')
+        await expect(overlay(page)).toBeVisible()
+        return overlay(page)
+      }
+      let garage = await open()
+      // An empty garage is a list of brands, not a list of every frame.
+      const header = brandHeader(garage, 'Specialized')
+      await expect(header).toHaveAttribute('aria-expanded', 'false')
+      await expect(ownSwitches(garage)).toHaveCount(0)
+      await expect(ownedSection(garage)).toHaveCount(0)
+      const closedName = await header.innerText()
+
+      await tabTo(page, header)
+      await page.keyboard.press('Enter')
+      await expect(header).toHaveAttribute('aria-expanded', 'true')
+      const toggle = ownSwitch(garage, FRAME)
+      await tabTo(page, toggle)
+      await page.keyboard.press('Space')
+      await expect(toggle).toBeChecked()
+      // The row stays where the rider is using it: same group, focus unmoved.
+      await expect(stageSelect(garage, FRAME)).toBeVisible()
+      await expect(toggle).toBeFocused()
+      await expect(ownedSection(garage)).toHaveCount(0)
+      await expect(header).toHaveText(closedName, { useInnerText: true })
+
+      await page.keyboard.press('Tab')
+      await expect(stageSelect(garage, FRAME)).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('option', { name: 'Stage 5', exact: true })).toBeFocused()
+      await page.keyboard.press('ArrowUp')
+      await expect(page.getByRole('option', { name: 'Stage 4', exact: true })).toBeFocused()
+      await page.keyboard.press('Enter')
+      await expect(stageSelect(garage, FRAME)).toHaveText('Stage 4')
+
+      // Built again, the list has the bike at the top and only there.
+      garage = await open()
+      await expect(ownSwitch(ownedSection(garage), FRAME)).toBeChecked()
+      await expect(stageSelect(garage, FRAME)).toHaveText('Stage 4')
+      await brandHeader(garage, 'Specialized').click()
+      await expect.poll(() => ownSwitches(garage).count()).toBeGreaterThan(1)
+      await expect(ownSwitch(garage, FRAME)).toHaveCount(1)
+      await expect(brandHeader(garage, 'Specialized')).not.toHaveText(closedName, { useInnerText: true })
+    })
+  }
+
+  test('opens the brands a search matches, and only the rider\'s own again once it is cleared', async ({ page }) => {
+    await visitPage(page, '/garage')
+    await brandHeader(page, 'Trek').click()
+
+    await bikeSearch(page).fill('Tarmac')
+    await expect(ownSwitch(page, FRAME)).toBeVisible()
+    await expect(brandHeaders(page)).toHaveCount(await openBrandHeaders(page).count())
+    await ownSwitch(page, FRAME).click()
+    await expect(ownedSection(page)).toHaveCount(0)
+
+    // A new search builds the list again, so the bike moves to the top.
+    await bikeSearch(page).fill('Tarmac SL9')
+    await expect(ownSwitch(ownedSection(page), FRAME)).toBeChecked()
+    await expect(ownSwitch(page, FRAME)).toHaveCount(1)
+
+    await bikeSearch(page).fill('')
+    await expect.poll(() => brandHeaders(page).count()).toBeGreaterThan(20)
+    await expect(openBrandHeaders(page)).toHaveCount(1)
+    await expect(brandHeader(page, 'Trek')).toHaveAttribute('aria-expanded', 'true')
+
+    // Spaces alone are no search either: the API trims them off the term.
+    await bikeSearch(page).fill('Tarmac')
+    await expect.poll(() => brandHeaders(page).count()).toBeLessThan(5)
+    await bikeSearch(page).fill('   ')
+    await expect.poll(() => brandHeaders(page).count()).toBeGreaterThan(20)
+    await expect(openBrandHeaders(page)).toHaveCount(1)
+  })
+
+  test('keeps a row in place when a search answers after the rider has marked it', async ({ page }) => {
+    await visitPage(page, '/garage')
+    await brandHeader(page, 'Specialized').click()
+
+    // Held rather than stubbed: a late answer is the condition under test,
+    // and what comes back is the dev server's own.
+    const holdSearch = async (term: string) => {
+      let release = () => {}
+      const held = new Promise<void>((resolve) => {
+        release = resolve
+      })
+      await page.route(url => url.pathname === '/api/bikes' && url.searchParams.get('search') === term, async (route) => {
+        await held
+        await route.continue()
+      })
+      const asked = page.waitForRequest(request => new URL(request.url()).searchParams.get('search') === term)
+      await bikeSearch(page).fill(term)
+      await asked
+      return release
+    }
+
+    let release = await holdSearch('Tarmac')
+    const toggle = ownSwitch(page, FRAME)
+    await toggle.focus()
+    await page.keyboard.press('Space')
+    await expect(toggle).toBeChecked()
+    release()
+    await expect.poll(() => brandHeaders(page).count()).toBeLessThan(5)
+    await expect(ownedSection(page)).toHaveCount(0)
+    await expect(toggle).toBeFocused()
+
+    // A filter changed while the next answer is on its way builds the list
+    // with what is owned by then, and the answer must not undo that.
+    release = await holdSearch('Tarmac SL')
+    await ownedBikesOnly(page).click()
+    await expect(ownSwitch(ownedSection(page), FRAME)).toBeChecked()
+    const answered = page.waitForResponse(response => new URL(response.url()).searchParams.get('search') === 'Tarmac SL')
+    release()
+    await answered
+    await expect(ownSwitch(ownedSection(page), FRAME)).toBeChecked()
+    await expect(ownSwitches(page)).toHaveCount(1)
+  })
+
+  test('serves an empty garage as a list of brands, and hydrates it as served', async ({ page }) => {
+    const html = await (await page.request.get('/garage')).text()
+    expect(html).toContain('Bikes by brand')
+    expect(html).not.toContain('No bikes match your search.')
+
+    const mismatches: string[] = []
+    page.on('console', (message) => {
+      if (/hydration/i.test(message.text())) mismatches.push(message.text())
+    })
+    await visitPage(page, '/garage')
+    await expect(brandHeader(page, 'Specialized')).toBeVisible()
+    expect(mismatches).toEqual([])
+  })
+
+  test('filters each tab by category, and does not blame the search for what the filter emptied', async ({ page }) => {
+    await visitPage(page, '/garage')
+    await page.getByRole('button', { name: 'Bike category' }).click()
+    // The order every category select offers them in.
+    await expect(page.getByRole('option')).toHaveText(['All categories', 'Standard (Road)', 'Time Trial', 'Gravel', 'Fun Bike', 'Hand Cycle'])
+    await page.getByRole('option', { name: 'Hand Cycle', exact: true }).click()
+    await expect(brandHeader(page, 'Specialized')).toHaveCount(0)
+    await brandHeader(page, 'Zwift').click()
+    await expect(ownSwitch(page, 'Zwift Handcycle')).toBeVisible()
+
+    await bikeSearch(page).fill('Tarmac')
+    await expect(page.getByText('No bikes match your search and filters.')).toBeVisible()
+
+    await tab(page, 'Wheels').click()
+    await expect(ownSwitches(page)).toHaveCount(0)
+    await page.getByRole('button', { name: 'Wheel category' }).click()
+    await page.getByRole('option', { name: 'Gravel', exact: true }).click()
+    // Roval makes road and gravel wheels; only the gravel ones are left.
+    await brandHeader(page, 'Roval').click()
+    await expect(ownSwitch(page, 'Roval Terra CLX')).toBeVisible()
+    await expect(ownSwitch(page, WHEEL)).toHaveCount(0)
+  })
+
+  test('keeps the last owned bike\'s row under "only show bikes I own" until the list is built again', async ({ page }) => {
+    await visitPage(page, '/garage')
+    await bikeSearch(page).fill(FRAME)
+    await ownSwitch(page, FRAME).click()
+    await ownedBikesOnly(page).click()
+    await expect(ownSwitch(ownedSection(page), FRAME)).toBeChecked()
+
+    await ownSwitch(page, FRAME).click()
+    await expect(ownSwitch(ownedSection(page), FRAME)).not.toBeChecked()
+    await expect(ownSwitch(page, FRAME)).toBeFocused()
+
+    await ownedBikesOnly(page).click()
+    await ownedBikesOnly(page).click()
+    await expect(page.getByText('Your garage is empty, so "my garage only" shows all equipment.')).toBeVisible()
+
+    // With something owned, a search for a bike that isn't is emptied by the
+    // switch, not by the search alone.
+    await ownedBikesOnly(page).click()
+    await ownSwitch(page, FRAME).click()
+    await ownedBikesOnly(page).click()
+    await bikeSearch(page).fill('Trek')
+    await expect(page.getByText('No bikes match your search and filters.')).toBeVisible()
   })
 
   test('says when the catalog itself failed, and recovers on request', async ({ page }) => {
@@ -207,19 +400,22 @@ test.describe('garage', () => {
     await page.unroute('**/api/bikes**')
     await overlay(page).getByRole('button', { name: 'Try again' }).click()
     await expect(overlay(page).getByText('Couldn\'t load the bike catalog.')).toHaveCount(0)
-    await expect(ownSwitch(overlay(page), FRAME)).toBeVisible()
+    await expect(brandHeader(overlay(page), 'Specialized')).toBeVisible()
   })
 
   test('blames the search for an empty search, wraps the longest name, and locks a stage nobody measured', async ({ page }) => {
     await visitPage(page, '/garage')
     // The longest name in the catalog is the row that has to wrap rather
-    // than push the stage select out through the panel's edge - checked on
-    // the whole catalog, before a search narrows it to a chosen name.
-    const names = page.locator('p.font-medium.break-words')
-    await expect(names.first()).toBeVisible()
-    const longest = await longestName(names)
+    // than push the stage select out through the panel's edge - with the
+    // select there to push.
+    const longest = await longestFrameName(page)
+    await bikeSearch(page).fill(longest)
+    await ownSwitch(page, longest).click()
+    await expect(stageSelect(page, longest)).toBeVisible()
     await expectNoHorizontalOverflow(page)
-    expect(await longest.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    const name = page.getByText(longest, { exact: true })
+    expect(await name.evaluate(element => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0)
+    await ownSwitch(page, longest).click()
 
     // Waited on the catalog's own answer rather than on the copy appearing:
     // the search is debounced, and the list says "loading" until the request
@@ -269,12 +465,24 @@ test.describe('garage', () => {
   })
 })
 
-/** The rendered name that is longest in characters - which row that is moves with the catalog, so it is read off the page. */
-async function longestName(names: Locator): Promise<Locator> {
-  const texts = await names.allInnerTexts()
-  const longest = texts.reduce((best, text) => text.length > best.length ? text : best, '')
+/** Presses Tab until `target` has focus, the way a rider with no pointer gets there. */
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeVisible()
+  for (let presses = 0; presses < 150; presses++) {
+    await page.keyboard.press('Tab')
+    if (await target.evaluate(element => element === document.activeElement)) return
+  }
+  await expect(target).toBeFocused()
+}
+
+/** The catalog's longest frame name - which one that is moves with the catalog. */
+async function longestFrameName(page: Page): Promise<string> {
+  const response = await page.request.get('/api/bikes')
+  expect(response.ok()).toBe(true)
+  const { frames } = await response.json() as { frames: { name: string }[] }
+  const longest = frames.reduce((best, frame) => frame.name.length > best.length ? frame.name : best, '')
   expect(longest.length).toBeGreaterThan(0)
-  return names.nth(texts.indexOf(longest))
+  return longest
 }
 
 /** A frame the classifier could only estimate, read from the catalog rather than pinned: which frames ZwiftInsider has bot-tested changes. */

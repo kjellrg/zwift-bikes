@@ -18,7 +18,8 @@ const open = defineModel<boolean>('open', { default: false })
     :ui="{ content: 'sm:max-w-3xl', title: 'text-xl font-semibold font-heading', description: 'text-toned' }"
   >
     <template #body>
-      <GarageContent />
+      <!-- Under the title's `h2`. -->
+      <GarageContent :heading-level="3" />
     </template>
   </UModal>
 </template>
