@@ -1,4 +1,5 @@
 import type { InternalApi } from 'nitropack/types'
+import { routeAsRidden } from '#shared/utils/routeLaps'
 import type { RouteWithMeta } from '../../shared/types/catalog'
 import type { RideCourse } from '../utils/recommendRequest'
 
@@ -65,10 +66,15 @@ export function useCourse(identity: () => RideCourse | undefined) {
       dedupe: 'defer'
     }
   )
+  const repeatLaps = computed(() => current.value?.repeat?.laps)
   return {
     /** Awaited by a page alongside its recommend request - or before it, where the Ride depends on the answer. */
     ready: asyncData as Promise<unknown>,
-    course: computed(() => asyncData.data.value?.course),
+    /** The course as this identity rides it: lapped more than once where a race repeats it (`routeAsRidden`). */
+    course: computed(() => {
+      const course = asyncData.data.value?.course
+      return course && routeAsRidden(course, repeatLaps.value)
+    }),
     /** The segment's summary - present under a segment identity only. */
     segment: computed(() => asyncData.data.value?.segment),
     error: asyncData.error

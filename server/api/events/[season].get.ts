@@ -1,6 +1,6 @@
 import { getRouteBySlug } from '../../../shared/utils/catalog'
 import { getSeasonBySlug, primaryRouteSlug } from '../../../shared/utils/events'
-import { computeRouteTotals } from '../../../shared/utils/routeLaps'
+import { computeRouteTotals, routeAsRidden } from '../../../shared/utils/routeLaps'
 import type { EventRaceCategoryWithRoute, EventSeasonWithRoutes } from '../../../shared/types/events'
 import { routeCardSilhouette } from '../../utils/routeCardCatalog'
 
@@ -9,9 +9,10 @@ import { routeCardSilhouette } from '../../utils/routeCardCatalog'
  *
  * The join lives here rather than in `shared/utils/events.ts` so the calendar
  * module can stay a leaf - route data reaches the client as a narrow
- * `EventRaceRoute`, never as the surface/elevation dataset behind it. Each
- * race row's picture comes with it: the primary route's Silhouette, the same
- * one the route's card draws (#262).
+ * `EventRaceRoute`, never as the surface/elevation dataset behind it. The
+ * pictures come with it: each race's is its primary route's Silhouette, the
+ * same one the route's card draws (#262), and where a race has several
+ * Category groups each group carries its own course's too.
  */
 export default defineEventHandler((event): EventSeasonWithRoutes => {
   const slug = getRouterParam(event, 'season')
@@ -43,9 +44,11 @@ export default defineEventHandler((event): EventSeasonWithRoutes => {
             const route = group.routeSlug ? getRouteBySlug(group.routeSlug) : undefined
             if (!route) return { ...group }
 
-            const totals = computeRouteTotals(route, group.laps)
+            const totals = computeRouteTotals(routeAsRidden(route, group.repeatsRoute ? group.laps : undefined), group.laps)
+            const groupSilhouette = race.categories.length > 1 ? routeCardSilhouette(route.slug) : undefined
             return {
               ...group,
+              ...(groupSilhouette ? { silhouette: groupSilhouette } : {}),
               // Not `toRouteSummary` - see `EventRaceRoute`. A calendar row shows
               // a name, a world and a distance; the summary would also ship the
               // route's full elevation profile and surface segments.

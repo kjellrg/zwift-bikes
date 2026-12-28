@@ -84,7 +84,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     }
   })
   const needsGroup = computed(() => choices.value.length > 0 && !choiceFor(groupKey.value))
-  const entries = computed(() => raceEntries(races(), choiceFor(groupKey.value)))
+  const entries = computed(() => raceEntries(seasonSlug, races(), choiceFor(groupKey.value)))
 
   /** The race page's own request for each race - see `buildRecommendQuery` - so the two share an answer. */
   const requests = computed(() => {
@@ -125,7 +125,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     const last = asked.value
     if (!last) return undefined
     return isStale.value
-      ? { entries: raceEntries(races(), choiceFor(last.groupKey)), signature: last.signature, rider: last.rider }
+      ? { entries: raceEntries(seasonSlug, races(), choiceFor(last.groupKey)), signature: last.signature, rider: last.rider }
       : { entries: entries.value, signature: signature.value, rider: currentRider.value }
   })
   const keyOf = (slug: string) => shown.value!.signature[slug]!
@@ -218,7 +218,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     slug: entry.slug,
     name: entry.name,
     routeName: entry.routeName,
-    line: { ...bikeLine(entry, resultFor(keyOf(entry.slug)), running.value), to: raceLink(seasonSlug, entry) }
+    line: { ...bikeLine(entry, resultFor(keyOf(entry.slug)), running.value), to: raceLink(seasonSlug, entry), group: entry.groupIndex }
   })) ?? [])
   const lines = computed(() => Object.fromEntries(rows.value.map(row => [row.slug, row.line])))
   const summary = computed(() => coverageSummary(shown.value?.entries ?? [], Object.fromEntries(
@@ -245,7 +245,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     /** Whose numbers are shown: the ones on screen, or the ones that would be asked with. */
     rider: computed(() => shown.value?.rider ?? currentRider.value),
     /** The Category group of the same numbers; absent where there is none to choose or none chosen. */
-    riderGroup: computed(() => choiceFor(isStale.value ? asked.value!.groupKey : groupKey.value)?.key),
+    riderGroup: computed(() => choiceFor(isStale.value ? asked.value!.groupKey : groupKey.value)?.label),
     hasAsked: computed(() => Boolean(asked.value)),
     isStale,
     running,

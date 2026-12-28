@@ -368,6 +368,8 @@ export interface RouteWithMeta extends Route {
   terrain: TerrainProfile
   surface: SurfaceEstimate
   worldName: string
+  /** Set only on the copy of a point-to-point route a race laps - see `routeAsRidden`. Never on the catalog's record. */
+  repeatLaps?: number
 }
 
 export interface RouteSummary {

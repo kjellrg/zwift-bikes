@@ -2,13 +2,14 @@ import type { H3Event } from 'h3'
 import { createError, getQuery } from 'h3'
 import { z } from 'zod'
 import type { WorldSlug } from 'zwift-data'
-import type { BikeCategory, RouteFilters } from '../../shared/types/catalog'
+import type { BikeCategory, RouteFilters, RouteWithMeta } from '../../shared/types/catalog'
 import { currentWheelsetKey } from '../../shared/data/wheelSupplement'
 import { getWorlds } from '../../shared/utils/catalog'
+import { getRaceBySlug } from '../../shared/utils/events'
 import { clampTttClimbWkg, clampTttRiders, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '../../shared/utils/physics'
 import { RECOMMEND_MAX_LIMIT, RECOMMEND_MAX_OFFSET } from '../../shared/utils/recommendLimits'
 import { RIDER_BOUNDS } from '../../shared/utils/riderBounds'
-import { MAX_LAPS } from '../../shared/utils/routeLaps'
+import { MAX_LAPS, routeAsRidden } from '../../shared/utils/routeLaps'
 import { DEFAULT_UNOWNED_LEVEL, MAX_UPGRADE_STAGE, toUpgradeStage } from '../../shared/utils/upgradeStage'
 
 /**
@@ -281,11 +282,16 @@ const excludeTT = qBool(false)
 export const recommendRouteQuerySchema = z.object({
   ...recommendBaseShape,
   // Bounded here; the handler still runs `clampLaps` for the route-dependent
-  // parts (a point-to-point route is forced to 1 lap whatever was asked, and
-  // the total ride is capped at MAX_TOTAL_DISTANCE_KM - simulation CPU is
-  // linear in total distance, so the cap is what keeps a long lappable route
-  // from multiplying into an arbitrarily expensive request).
+  // parts (a point-to-point route is forced to 1 lap whatever was asked,
+  // unless `race` repeats it, and the total ride is capped at
+  // MAX_TOTAL_DISTANCE_KM - simulation CPU is linear in total distance, so the
+  // cap is what keeps a long lappable route from multiplying into an
+  // arbitrarily expensive request).
   laps: qNumber.pipe(z.number().min(1).max(MAX_LAPS).optional()),
+  // The race whose ride this is, as `<seasonSlug>/<raceSlug>`: what allows the
+  // laps where that race repeats a point-to-point route - see `routeForRace`,
+  // which looks it up. A race page sends it for such a race only.
+  race: qSlug,
   // Whether the route's lead-in is ridden. A page or tool sends `false` only
   // when the rider has explicitly left it out, and a route with no lead-in
   // ignores it. See **Lead-in** in `CONTEXT.md`.
@@ -316,6 +322,33 @@ export type RecommendSegmentQuery = z.output<typeof recommendSegmentQuerySchema>
 export type RecommendBaseQuery = z.output<z.ZodObject<typeof recommendBaseShape>>
 
 /**
+ * The route as the request's `race` rides it: with the laps of its Category
+ * group where that group repeats this point-to-point route (`repeatsRoute`),
+ * and the route itself otherwise. A race that isn't on the calendar, or doesn't
+ * ride this route, is a 400, as any other wrong value is.
+ */
+export function routeForRace(route: RouteWithMeta, race: string | undefined): RouteWithMeta {
+  if (race === undefined) return route
+  const [seasonSlug = '', raceSlug = '', ...rest] = race.split('/')
+  const found = rest.length ? undefined : getRaceBySlug(seasonSlug, raceSlug)
+  const groups = found && !found.hidden ? found.categories.filter(group => group.routeSlug === route.slug) : []
+  if (!groups.length) {
+    throw invalidQuery(new z.ZodError([{ code: 'custom', path: ['race'], message: `\`race\` must name a calendar race that rides "${route.slug}", as <seasonSlug>/<raceSlug>` }]))
+  }
+  const repeats = groups.filter(group => group.repeatsRoute).map(group => group.laps)
+  return routeAsRidden(route, repeats.length ? Math.max(...repeats) : undefined)
+}
+
+function invalidQuery(error: z.ZodError) {
+  return createError({
+    statusCode: 400,
+    statusMessage: 'Invalid query parameters',
+    message: z.prettifyError(error),
+    data: { issues: error.issues }
+  })
+}
+
+/**
  * Parses `event`'s query string against `schema`, throwing a 400 whose
  * message names the offending parameter(s) and what they accept. Synchronous
  * on purpose - h3's `getValidatedQuery` would force every handler `async` and
@@ -324,13 +357,6 @@ export type RecommendBaseQuery = z.output<z.ZodObject<typeof recommendBaseShape>
  */
 export function parseQuery<S extends z.ZodType>(event: H3Event, schema: S): z.output<S> {
   const result = schema.safeParse(getQuery(event))
-  if (!result.success) {
-    throw createError({
-      statusCode: 400,
-      statusMessage: 'Invalid query parameters',
-      message: z.prettifyError(result.error),
-      data: { issues: result.error.issues }
-    })
-  }
+  if (!result.success) throw invalidQuery(result.error)
   return result.data
 }

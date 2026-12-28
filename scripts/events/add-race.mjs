@@ -6,7 +6,8 @@
 // Walks through season -> round -> date(s) -> format -> category groups
 // (with a route picker that fuzzy-searches zwift-data and shows the fields
 // that catch mistakes at entry: distance, elevation, lead-in and the `lap`
-// flag, so laps > 1 on a point-to-point route never gets typed in), then
+// flag, so laps > 1 on a point-to-point route only gets typed in once it is
+// confirmed that the organiser repeats it), then
 // powerups, note and sourceUrl. Generates the slug per series convention,
 // writes the JSON entry in schema field order with 2-space indent, sets
 // `updatedAt` to today, and finishes by running the validator over the
@@ -22,6 +23,7 @@ import { spawnSync } from 'node:child_process'
 import { loadSharedModule } from '../route-surfaces/loadShared.mjs'
 
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
+const { groupLapsError } = loadSharedModule('shared/utils/events.ts')
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '../..')
@@ -136,7 +138,11 @@ async function main() {
     const route = await pickRoute()
     const routeName = await ask('Course name as the organiser publishes it', route?.name)
     const laps = await askInt('Laps', 1)
-    if (route && laps > 1 && !route.lap) throw new Error(`"${route.slug}" is point-to-point - laps must be 1`)
+    // A point-to-point route is ridden once unless the organiser is said to repeat it.
+    const repeatsRoute = Boolean(route) && !route.lap && laps > 1
+      && (await ask(`"${route.slug}" is point-to-point. Does the organiser really ride it ${laps} times? (y/N)`, 'n')).toLowerCase() === 'y'
+    const lapsError = route && groupLapsError({ laps, repeatsRoute }, route)
+    if (lapsError) throw new Error(`Group ${categories.length + 1} ${lapsError}`)
     const officialDistanceKm = await askOptionalNumber('Published distance, km')
     const officialElevationM = await askOptionalNumber('Published elevation, m')
 
@@ -146,6 +152,7 @@ async function main() {
       ...(route ? { routeSlug: route.slug } : {}),
       ...(routeName ? { routeName } : {}),
       laps,
+      ...(repeatsRoute ? { repeatsRoute } : {}),
       ...(officialDistanceKm !== undefined ? { officialDistanceKm } : {}),
       ...(officialElevationM !== undefined ? { officialElevationM } : {})
     })

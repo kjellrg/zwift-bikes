@@ -12,7 +12,7 @@ import {
 } from '#shared/utils/events'
 import type { Ride } from '#shared/utils/recommendQuery'
 import { raceRide } from '#shared/utils/rideStatement'
-import { noRacePageReason } from './raceRow'
+import { noRacePageReason, racePageLink } from './raceRow'
 
 /**
  * The rules of Fastest bike for every race (see `CONTEXT.md`) that need no
@@ -22,8 +22,10 @@ import { noRacePageReason } from './raceRow'
 
 /** A Category group the rider can ride a whole season as. */
 export interface SeasonGroup {
-  /** The group's published name, "A/B". */
+  /** What the choice is stored as: the curated label, or the categories as `A/B`. */
   key: string
+  /** The group's name as shown (`formatCategoryGroup`). */
+  label: string
   cats: readonly RaceCategory[]
 }
 
@@ -47,24 +49,27 @@ export function racesToRank(season: Pick<EventSeason, 'rounds'>, today: string):
   return roundsLeftToRun(season.rounds, today).flatMap(round => round.races)
 }
 
+/** A group's `SeasonGroup.key`. Riders have it stored, so it doesn't follow how the group is named. */
+const seasonGroupKey = (group: Pick<RaceCategoryGroup, 'cats' | 'label'>) => group.label ?? group.cats.join('/')
+
 /** The groups to pick among: those of the rankable races that split their riders. */
 export function groupChoices(races: EventRace[]): SeasonGroup[] {
   const split = races.filter(race => isRacePublishable(race) && race.categories.length > 1)
   const groups = new Map<string, SeasonGroup>()
   for (const group of split.flatMap(race => race.categories)) {
-    const key = formatCategoryGroup(group)
-    if (!groups.has(key)) groups.set(key, { key, cats: group.cats })
+    const key = seasonGroupKey(group)
+    if (!groups.has(key)) groups.set(key, { key, label: formatCategoryGroup(group), cats: group.cats })
   }
   return [...groups.values()]
 }
 
 /** The rider's group in one race: the one sharing a category with their choice. */
 function riderGroupIndex(categories: RaceCategoryGroup[], choice: SeasonGroup): number {
-  return categories.findIndex(group => formatCategoryGroup(group) === choice.key
+  return categories.findIndex(group => seasonGroupKey(group) === choice.key
     || group.cats.some(cat => choice.cats.includes(cat)))
 }
 
-function raceEntry(race: EventRace, choice: SeasonGroup | undefined): RaceEntry {
+function raceEntry(seasonSlug: string, race: EventRace, choice: SeasonGroup | undefined): RaceEntry {
   const base = {
     slug: race.slug,
     name: raceDisplayName(race),
@@ -76,24 +81,23 @@ function raceEntry(race: EventRace, choice: SeasonGroup | undefined): RaceEntry 
   if (race.categories.length > 1) {
     if (!choice) return { ...base, reason: 'pick your category group first' }
     index = riderGroupIndex(race.categories, choice)
-    if (index < 0) return { ...base, reason: `no ${choice.key} group in this race` }
+    if (index < 0) return { ...base, reason: `no ${choice.label} group in this race` }
   }
   const group = race.categories[index]!
   const own = { ...base, routeName: group.routeName ?? base.routeName, groupIndex: index }
-  const ride = raceRide(race, index)
+  const ride = raceRide(seasonSlug, race, index)
   // A group on a course outside the catalog, in a race whose other group can be ranked.
   return ride ? { ...own, ride } : { ...own, reason: noRacePageReason({ ...race, categories: [group] }) }
 }
 
 /** Each race with the Ride this rider would be ranked for. A group is never guessed. */
-export function raceEntries(races: EventRace[], choice: SeasonGroup | undefined): RaceEntry[] {
-  return races.map(race => raceEntry(race, choice))
+export function raceEntries(seasonSlug: string, races: EventRace[], choice: SeasonGroup | undefined): RaceEntry[] {
+  return races.map(race => raceEntry(seasonSlug, race, choice))
 }
 
 /** The way to a race's page, opened on the rider's Category group where that is not the one the page starts on. */
 export function raceLink(seasonSlug: string, { slug, hasPage, groupIndex }: RaceEntry): string | undefined {
-  if (!hasPage) return undefined
-  return `/events/${seasonSlug}/${slug}${groupIndex ? `?group=${groupIndex}` : ''}`
+  return hasPage ? racePageLink(seasonSlug, slug, groupIndex) : undefined
 }
 
 /** Rank 1 of one race's Ranking. */
@@ -120,6 +124,8 @@ export interface BikeLine {
   note?: string
   /** See `raceLink`. */
   to?: string
+  /** The rider's Category group in this race, as `RaceEntry.groupIndex`. */
+  group?: number
 }
 
 export function bikeLine(entry: RaceEntry, result: RaceResult | undefined, running: boolean): BikeLine {

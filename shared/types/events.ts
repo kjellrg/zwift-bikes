@@ -34,6 +34,8 @@ export interface EventRaceCategoryWithRoute extends RaceCategoryGroup {
     distanceKm: number
     elevationM: number
   }
+  /** This group's course, one lap - only where the race has more than one group to tell apart. */
+  silhouette?: Silhouette
 }
 
 /** A race with every category group joined to its route. */

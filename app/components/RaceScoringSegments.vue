@@ -3,7 +3,8 @@ import type { RaceFormatRules } from '../../shared/utils/raceRules'
 import type { ScoringRow } from '../../shared/utils/rideStatement'
 
 /**
- * Where a race's points are scored, in the order they are ridden. Three
+ * Where a race's points are scored: in the order they are ridden where every
+ * segment's position is known, else in the organiser's. Three
  * published states, because an empty list is a real one and not a loading
  * failure: the organiser hasn't named the segments yet, the organiser lists
  * none at all, or here they are.
@@ -17,11 +18,13 @@ import type { ScoringRow } from '../../shared/utils/rideStatement'
  */
 const props = defineProps<{
   /**
-   * The scoring segments in ride order, already merged across the organiser's
-   * FAL and FTS lists and positioned along the ride where the route data says
-   * so - see `scoringRows` in the race statement, which owns the lap maths.
+   * The scoring segments, already merged across the organiser's FAL and FTS
+   * lists and positioned along the ride where the route data says so - see
+   * `scoringRows` in the race statement, which owns the lap maths and the order.
    */
   rows: ScoringRow[]
+  /** The statement's `scoring.orderNote`: set where the rows are in the organiser's order, not ride order. */
+  orderNote?: string
   /** Whether the organiser has yet to publish this group's segments - a different thing from listing none. */
   tbd: boolean
   /** Who publishes them, named in all three states: none of this is ours. */
@@ -63,14 +66,12 @@ const hasUnlinked = computed(() => props.rows.some(row => !row.slug))
         Points are scored at these segments – <span class="font-medium text-highlighted">FAL</span> by the
         order riders cross the line, <span class="font-medium text-highlighted">FTS</span> by elapsed time
         across the segment.
-        <template v-if="hasPositions">
-          Every scoring pass is starred on the course profile, in the order you meet it.
-        </template>
+        {{ orderNote ?? 'Every scoring pass is starred on the course profile, in the order you meet it.' }}
       </p>
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-md">
           <caption class="sr-only">
-            Scoring segments for {{ groupLabel }}, in the order they are ridden
+            Scoring segments for {{ groupLabel }}, in the order {{ orderNote ? `${organizer} publishes them` : 'they are ridden' }}
           </caption>
           <thead>
             <tr class="border-b border-accented text-left text-xs text-muted">

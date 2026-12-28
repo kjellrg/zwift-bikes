@@ -46,6 +46,7 @@ const { WHEEL_SPEED_DATA } = loadSharedModule('shared/data/wheelSpeedData.ts')
 const { simulateRoute } = loadSharedModule('shared/utils/physics/simulator.ts')
 // The resolved Ride is the one way in to a route's geometry (issue #319).
 const { rideForRoute } = loadSharedModule('shared/utils/recommendRide.ts')
+const { routeAsRidden } = loadSharedModule('shared/utils/routeLaps.ts')
 const { resolveDraft, draftOf, TTT_DEFAULT_RIDERS } = loadSharedModule('shared/utils/physics/draft.ts')
 const { DEFAULT_WEIGHT_KG, DEFAULT_HEIGHT_CM, DEFAULT_POWER_W } = loadSharedModule('shared/utils/riderBounds.ts')
 
@@ -93,7 +94,7 @@ function physicsGaps(race, builds) {
   for (const group of race.categories) {
     const route = group.routeSlug && getRouteBySlug(group.routeSlug)
     if (!route) continue
-    const geometry = rideForRoute(route, group.laps).planGeometry()
+    const geometry = rideForRoute(routeAsRidden(route, group.repeatsRoute ? group.laps : undefined), group.laps).planGeometry()
     const draft = resolveDraft(draftOf({ draftMode, tttRiders: TTT_DEFAULT_RIDERS }), geometry, rider)
     const time = ({ frame, wheelset }) => simulateRoute({
       rider, frame, wheelset, geometry,

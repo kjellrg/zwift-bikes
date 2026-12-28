@@ -1,6 +1,6 @@
 import type { EventRaceWithRoute } from '../../shared/types/events'
 import type { Silhouette } from '#shared/utils/silhouette'
-import { formatCategoryGroup, isOnUnknownCourse, isRacePublishable, powerupsLabel, raceDisplayName, type EventRace } from '#shared/utils/events'
+import { formatCategoryGroup, groupPowerups, isOnUnknownCourse, isRacePublishable, powerupsLabel, raceDisplayName, type EventRace } from '#shared/utils/events'
 import { formatDistance, formatElevation } from './labels'
 
 /** One course line of a race row: which groups ride it (when that needs saying) and what it is. */
@@ -69,19 +69,44 @@ export function noRacePageReason(race: EventRace): string {
     : 'the organiser hasn\'t published the details yet'
 }
 
-/** One race of a Stage as its tile draws it, on the events pages and on both race pages. */
-export interface StageTile {
+/** The way to a race's page, opened on one Category group: the first, which the page starts on, keeps the link clean. */
+export function racePageLink(seasonSlug: string, raceSlug: string, groupIndex = 0): string {
+  return `/events/${seasonSlug}/${raceSlug}${groupIndex ? `?group=${groupIndex}` : ''}`
+}
+
+/**
+ * One tile of a choice drawn side by side: a Stage's short or long race, on
+ * the events pages and on both race pages, or one Category group of a race
+ * whose groups ride different courses or laps. A race with nothing to choose
+ * is one tile.
+ */
+export interface RaceTile {
   key: string
-  /** `Short` or `Long`: the choice the pair puts to the rider. */
+  /** `Short` or `Long`, or the group: `A/B`. */
   title: string
   /** `Stage 1 short race`, which the link is named by away from its stage's heading. */
   name: string
-  /** The race's page; absent while it has none, and `reason` then says why. */
+  /** The race's page, opened on this group for a group's tile; absent while the race has none. */
   to?: string
+  /**
+   * Why the tile has no ranking: the race has no page, or its group's course
+   * isn't known, and then `to` still leads to the race's page.
+   */
   reason?: string
   courses: RaceCourseLine[]
   powerups?: string
   shape?: Silhouette
+}
+
+/** What a tile says of a whole race, whatever it is titled. */
+function wholeRaceTile(race: EventRaceWithRoute, seasonSlug: string): Omit<RaceTile, 'title' | 'name'> {
+  return {
+    key: race.slug,
+    ...(isRacePublishable(race) ? { to: racePageLink(seasonSlug, race.slug) } : { reason: noRacePageReason(race) }),
+    courses: raceCourseLines(race),
+    powerups: powerupsLabel(race.powerups),
+    shape: race.silhouette
+  }
 }
 
 /**
@@ -90,16 +115,54 @@ export interface StageTile {
  * every place the pair is drawn, so the choice looks the same wherever a
  * rider meets it.
  */
-export function stageTiles(races: EventRaceWithRoute[], seasonSlug: string): StageTile[] {
+export function stageTiles(races: EventRaceWithRoute[], seasonSlug: string): RaceTile[] {
   return races.map(race => ({
-    key: race.slug,
+    ...wholeRaceTile(race, seasonSlug),
     title: race.length === 'long' ? 'Long' : 'Short',
-    name: raceDisplayName(race),
-    ...(isRacePublishable(race) ? { to: `/events/${seasonSlug}/${race.slug}` } : { reason: noRacePageReason(race) }),
-    courses: raceCourseLines(race),
-    powerups: powerupsLabel(race.powerups),
-    shape: race.silhouette
+    name: raceDisplayName(race)
   }))
+}
+
+/**
+ * The one tile of a race that isn't split into a choice, saying every course
+ * it is run on. `name` is what its link is called.
+ */
+export function raceTile(race: EventRaceWithRoute, seasonSlug: string, name: string): RaceTile {
+  return {
+    ...wholeRaceTile(race, seasonSlug),
+    title: race.categories.map(formatCategoryGroup).join(' and ') || 'Details to come',
+    name
+  }
+}
+
+/** Whether a race is drawn as its Category groups' tiles: it has a page, and its groups ride different courses or laps. */
+export function isSplitByGroup(race: EventRace): boolean {
+  return race.categories.length > 1 && isRacePublishable(race)
+}
+
+/**
+ * The tiles of one race's Category groups, in the organiser's order, each with
+ * its own group's PowerUps (`groupPowerups`). `name` is the race as its links
+ * are called, which each tile's group is added to.
+ */
+export function groupTiles(race: EventRaceWithRoute, seasonSlug: string, name = raceDisplayName(race)): RaceTile[] {
+  // Said on every tile or none: the same route over 4 and 3 laps is the split.
+  const saysLaps = race.categories.some(group => group.laps > 1)
+  return race.categories.map((group, index) => {
+    const label = formatCategoryGroup(group)
+    const laps = saysLaps ? `${group.laps} lap${group.laps === 1 ? '' : 's'}` : undefined
+    return {
+      key: `${race.slug}/${index}`,
+      title: label,
+      name: `${name}, ${label}`,
+      ...(isRacePublishable(race) ? { to: racePageLink(seasonSlug, race.slug, index) } : {}),
+      ...(!group.routeSlug ? { reason: noRacePageReason({ ...race, categories: [group] }) } : {}),
+      courses: raceCourseLines({ ...race, categories: [group] })
+        .map(line => ({ ...line, figures: [laps, line.figures].filter(Boolean).join(' · ') || undefined })),
+      powerups: powerupsLabel(groupPowerups(race, group)),
+      shape: group.silhouette
+    }
+  })
 }
 
 /** Whether a race's details were taken from ZwiftInsider, which the race page then credits. */

@@ -115,6 +115,14 @@ it - so the estimate, the simulator and the pacing plan all see a route that
 simply has none, and nothing downstream branches on the choice. The lap count is
 clamped against the whole route first, so the cap does not move with it.
 
+A route Ride may also carry `race=<seasonSlug>/<raceSlug>`, on the route
+endpoint only. It matters for one thing: a race that rides a point-to-point
+route more than once (`repeatsRoute`, see [events-data.md](events-data.md)).
+`routeForRace` looks the race up in the calendar and hands the pipeline a copy
+of the route that may be lapped that often (`routeAsRidden`); without it `laps`
+is clamped to 1 there. A race that isn't on the calendar, or doesn't ride the
+route, is a 400.
+
 Three ordering rules are load-bearing in that diagram, and each one exists
 because breaking it shipped a real bug:
 

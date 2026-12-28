@@ -128343,5 +128343,1113 @@
   ],
   "generatedAt": "2026-11-26T18:23:04.493Z",
   "stravaSegmentId": 42482500
+ },
+ "its-really-sgurry": {
+  "composition": {
+   "tarmac": 80.1260280569249,
+   "cobbles": 1.80393101088568,
+   "gravel": 18.070040932189436
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 4.1568000000000005,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 4.1568000000000005,
+    "toKm": 4.271199999999999,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 4.271199999999999,
+    "toKm": 5.73,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 5.73,
+    "toKm": 8.4681,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 8.4681,
+    "toKm": 8.4815,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 8.4815,
+    "toKm": 9.4323,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 9.4323,
+    "toKm": 9.546899999999999,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 9.546899999999999,
+    "toKm": 15.248700000000001,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 15.248700000000001,
+    "toKm": 16.663700000000002,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 16.663700000000002,
+    "toKm": 16.7685,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 16.7685,
+    "toKm": 22.478099999999998,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 22.478099999999998,
+    "toKm": 23.8932,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 23.8932,
+    "toKm": 23.997400000000003,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 23.997400000000003,
+    "toKm": 24.9546,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 24.9546,
+    "toKm": 24.9678,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 24.9678,
+    "toKm": 27.715400000000002,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 27.715400000000002,
+    "toKm": 29.130200000000002,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 29.130200000000002,
+    "toKm": 29.235,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 29.235,
+    "toKm": 31.564400000000003,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 694.6,
+    "elevationM": -11.799999999999997
+   },
+   {
+    "distanceM": 920.2,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 1314.1,
+    "elevationM": -30.599999999999998
+   },
+   {
+    "distanceM": 1404,
+    "elevationM": -27.199999999999996
+   },
+   {
+    "distanceM": 1517.8,
+    "elevationM": -18.199999999999996
+   },
+   {
+    "distanceM": 1695.1,
+    "elevationM": -14.799999999999997
+   },
+   {
+    "distanceM": 1921.4,
+    "elevationM": -17.599999999999994
+   },
+   {
+    "distanceM": 2067.1,
+    "elevationM": -26.999999999999996
+   },
+   {
+    "distanceM": 2343.9,
+    "elevationM": -25.599999999999998
+   },
+   {
+    "distanceM": 2445,
+    "elevationM": -30.199999999999996
+   },
+   {
+    "distanceM": 2793.9,
+    "elevationM": -31.999999999999996
+   },
+   {
+    "distanceM": 3003.2,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 3327.9,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 3512.3,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 3922,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 4097.2,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 4312.9,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 4528.5,
+    "elevationM": -18.799999999999997
+   },
+   {
+    "distanceM": 4692,
+    "elevationM": -16.599999999999994
+   },
+   {
+    "distanceM": 4851,
+    "elevationM": -7.399999999999999
+   },
+   {
+    "distanceM": 5004.3,
+    "elevationM": -7.799999999999997
+   },
+   {
+    "distanceM": 5061.1,
+    "elevationM": -1.7999999999999972
+   },
+   {
+    "distanceM": 5125.1,
+    "elevationM": -3.1999999999999957
+   },
+   {
+    "distanceM": 5235.9,
+    "elevationM": 0.4000000000000057
+   },
+   {
+    "distanceM": 5405.9,
+    "elevationM": 13.200000000000003
+   },
+   {
+    "distanceM": 5606.6,
+    "elevationM": 22.799999999999997
+   },
+   {
+    "distanceM": 5711.9,
+    "elevationM": 25.60000000000001
+   },
+   {
+    "distanceM": 5828.9,
+    "elevationM": 32
+   },
+   {
+    "distanceM": 5982.2,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 6158.6,
+    "elevationM": 23.200000000000003
+   },
+   {
+    "distanceM": 6285.8,
+    "elevationM": 22.400000000000006
+   },
+   {
+    "distanceM": 6349.3,
+    "elevationM": 19.200000000000003
+   },
+   {
+    "distanceM": 6557.2,
+    "elevationM": 15.200000000000003
+   },
+   {
+    "distanceM": 6772.6,
+    "elevationM": -0.5999999999999943
+   },
+   {
+    "distanceM": 7107.2,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 7845.7,
+    "elevationM": -15
+   },
+   {
+    "distanceM": 8112.8,
+    "elevationM": -14.199999999999996
+   },
+   {
+    "distanceM": 8368.4,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 8520.2,
+    "elevationM": -15.799999999999997
+   },
+   {
+    "distanceM": 9024.9,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 9357.5,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 9616.4,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 9797,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 10200.4,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 10379.9,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 10719.7,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 10926,
+    "elevationM": -31.999999999999996
+   },
+   {
+    "distanceM": 11255.1,
+    "elevationM": -30.199999999999996
+   },
+   {
+    "distanceM": 11362.4,
+    "elevationM": -25.599999999999998
+   },
+   {
+    "distanceM": 11643.6,
+    "elevationM": -26.799999999999997
+   },
+   {
+    "distanceM": 11779.1,
+    "elevationM": -17.799999999999997
+   },
+   {
+    "distanceM": 12018.5,
+    "elevationM": -14.799999999999997
+   },
+   {
+    "distanceM": 12166.2,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 12279.2,
+    "elevationM": -26.999999999999996
+   },
+   {
+    "distanceM": 12369.2,
+    "elevationM": -30.599999999999998
+   },
+   {
+    "distanceM": 12748.9,
+    "elevationM": -21.199999999999996
+   },
+   {
+    "distanceM": 12963.4,
+    "elevationM": -12.399999999999999
+   },
+   {
+    "distanceM": 13635.1,
+    "elevationM": -0.19999999999999574
+   },
+   {
+    "distanceM": 14226.2,
+    "elevationM": -0.5999999999999943
+   },
+   {
+    "distanceM": 14452.7,
+    "elevationM": 15.600000000000009
+   },
+   {
+    "distanceM": 14730.3,
+    "elevationM": 22.60000000000001
+   },
+   {
+    "distanceM": 14840.2,
+    "elevationM": 23.200000000000003
+   },
+   {
+    "distanceM": 15006.4,
+    "elevationM": 32.8
+   },
+   {
+    "distanceM": 15060.4,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 15164.4,
+    "elevationM": 32
+   },
+   {
+    "distanceM": 15376.2,
+    "elevationM": 22.400000000000006
+   },
+   {
+    "distanceM": 15578.3,
+    "elevationM": 12.400000000000006
+   },
+   {
+    "distanceM": 15722.4,
+    "elevationM": 1.2000000000000028
+   },
+   {
+    "distanceM": 15831.3,
+    "elevationM": -3.1999999999999957
+   },
+   {
+    "distanceM": 15898.4,
+    "elevationM": -1.5999999999999943
+   },
+   {
+    "distanceM": 15947.5,
+    "elevationM": -7
+   },
+   {
+    "distanceM": 15982.5,
+    "elevationM": -8.199999999999996
+   },
+   {
+    "distanceM": 16123.3,
+    "elevationM": -7.399999999999999
+   },
+   {
+    "distanceM": 16281.2,
+    "elevationM": -16.799999999999997
+   },
+   {
+    "distanceM": 16425.2,
+    "elevationM": -18.599999999999994
+   },
+   {
+    "distanceM": 16632.3,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 16840.1,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 17024.5,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 17414.5,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 17608.4,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 17949,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 18140.5,
+    "elevationM": -31.999999999999996
+   },
+   {
+    "distanceM": 18483.7,
+    "elevationM": -30.199999999999996
+   },
+   {
+    "distanceM": 18579.3,
+    "elevationM": -25.599999999999998
+   },
+   {
+    "distanceM": 18871.9,
+    "elevationM": -26.799999999999997
+   },
+   {
+    "distanceM": 19014.8,
+    "elevationM": -17.4
+   },
+   {
+    "distanceM": 19234.5,
+    "elevationM": -14.799999999999997
+   },
+   {
+    "distanceM": 19394.9,
+    "elevationM": -18.199999999999996
+   },
+   {
+    "distanceM": 19545.4,
+    "elevationM": -29.4
+   },
+   {
+    "distanceM": 19616.6,
+    "elevationM": -30.4
+   },
+   {
+    "distanceM": 19824.3,
+    "elevationM": -23.4
+   },
+   {
+    "distanceM": 19988.4,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 20200.5,
+    "elevationM": -12
+   },
+   {
+    "distanceM": 20851.8,
+    "elevationM": -0.19999999999999574
+   },
+   {
+    "distanceM": 21455,
+    "elevationM": -0.5999999999999943
+   },
+   {
+    "distanceM": 21671.6,
+    "elevationM": 15.400000000000006
+   },
+   {
+    "distanceM": 22068.1,
+    "elevationM": 23.400000000000006
+   },
+   {
+    "distanceM": 22233.2,
+    "elevationM": 33
+   },
+   {
+    "distanceM": 22288,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 22380.3,
+    "elevationM": 32.400000000000006
+   },
+   {
+    "distanceM": 22791,
+    "elevationM": 13.200000000000003
+   },
+   {
+    "distanceM": 22953.1,
+    "elevationM": 0.8000000000000043
+   },
+   {
+    "distanceM": 23061.6,
+    "elevationM": -3.1999999999999957
+   },
+   {
+    "distanceM": 23128,
+    "elevationM": -2
+   },
+   {
+    "distanceM": 23195.4,
+    "elevationM": -8
+   },
+   {
+    "distanceM": 23338,
+    "elevationM": -7
+   },
+   {
+    "distanceM": 23494,
+    "elevationM": -16.199999999999996
+   },
+   {
+    "distanceM": 23654.7,
+    "elevationM": -18.799999999999997
+   },
+   {
+    "distanceM": 23846,
+    "elevationM": -25.799999999999997
+   },
+   {
+    "distanceM": 24110.8,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 24408.7,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 24840.4,
+    "elevationM": -15.799999999999997
+   },
+   {
+    "distanceM": 25093.3,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 25336.2,
+    "elevationM": -14.199999999999996
+   },
+   {
+    "distanceM": 25597.4,
+    "elevationM": -15
+   },
+   {
+    "distanceM": 25753.3,
+    "elevationM": -13.399999999999999
+   },
+   {
+    "distanceM": 26344.6,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 26695.7,
+    "elevationM": -0.5999999999999943
+   },
+   {
+    "distanceM": 26911.7,
+    "elevationM": 15.200000000000003
+   },
+   {
+    "distanceM": 27176.9,
+    "elevationM": 22.200000000000003
+   },
+   {
+    "distanceM": 27306.8,
+    "elevationM": 23.200000000000003
+   },
+   {
+    "distanceM": 27473,
+    "elevationM": 32.8
+   },
+   {
+    "distanceM": 27527.1,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 27631.1,
+    "elevationM": 32
+   },
+   {
+    "distanceM": 27842.8,
+    "elevationM": 22.400000000000006
+   },
+   {
+    "distanceM": 28044.6,
+    "elevationM": 12.400000000000006
+   },
+   {
+    "distanceM": 28189,
+    "elevationM": 1.2000000000000028
+   },
+   {
+    "distanceM": 28297.9,
+    "elevationM": -3.1999999999999957
+   },
+   {
+    "distanceM": 28365,
+    "elevationM": -1.5999999999999943
+   },
+   {
+    "distanceM": 28414.1,
+    "elevationM": -7
+   },
+   {
+    "distanceM": 28448.9,
+    "elevationM": -8.199999999999996
+   },
+   {
+    "distanceM": 28589.9,
+    "elevationM": -7.399999999999999
+   },
+   {
+    "distanceM": 28747.5,
+    "elevationM": -16.799999999999997
+   },
+   {
+    "distanceM": 28891.7,
+    "elevationM": -18.599999999999994
+   },
+   {
+    "distanceM": 29098.8,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 29306.9,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 29490.4,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 29881,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 30061.6,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 30252,
+    "elevationM": -27.199999999999996
+   },
+   {
+    "distanceM": 30415.4,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 30924.1,
+    "elevationM": -30.999999999999996
+   },
+   {
+    "distanceM": 31164.5,
+    "elevationM": -26.599999999999998
+   },
+   {
+    "distanceM": 31240.9,
+    "elevationM": -22.599999999999998
+   },
+   {
+    "distanceM": 31475.4,
+    "elevationM": -16.799999999999997
+   },
+   {
+    "distanceM": 31564.4,
+    "elevationM": -16.4
+   }
+  ],
+  "generatedAt": "2026-12-28T08:51:02.473Z",
+  "stravaSegmentId": 42628297
+ },
+ "its-a-bit-sgurry": {
+  "composition": {
+   "tarmac": 83.14116057683245,
+   "cobbles": 1.8138594782535773,
+   "gravel": 15.044979944913974
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 4.1583000000000006,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 4.1583000000000006,
+    "toKm": 4.272600000000001,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 4.272600000000001,
+    "toKm": 5.7308,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 5.7308,
+    "toKm": 8.469299999999999,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 8.469299999999999,
+    "toKm": 8.4826,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 8.4826,
+    "toKm": 9.4339,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 9.4339,
+    "toKm": 9.5483,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 9.5483,
+    "toKm": 15.250399999999999,
+    "type": "tarmac"
+   },
+   {
+    "fromKm": 15.250399999999999,
+    "toKm": 16.6654,
+    "type": "gravel"
+   },
+   {
+    "fromKm": 16.6654,
+    "toKm": 16.7698,
+    "type": "cobbles"
+   },
+   {
+    "fromKm": 16.7698,
+    "toKm": 19.0974,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 696,
+    "elevationM": -11.799999999999997
+   },
+   {
+    "distanceM": 904.8,
+    "elevationM": -20.4
+   },
+   {
+    "distanceM": 1315.6,
+    "elevationM": -30.599999999999998
+   },
+   {
+    "distanceM": 1405.1,
+    "elevationM": -27.199999999999996
+   },
+   {
+    "distanceM": 1518.6,
+    "elevationM": -18.199999999999996
+   },
+   {
+    "distanceM": 1696,
+    "elevationM": -14.799999999999997
+   },
+   {
+    "distanceM": 1923,
+    "elevationM": -17.599999999999994
+   },
+   {
+    "distanceM": 2068.7,
+    "elevationM": -26.999999999999996
+   },
+   {
+    "distanceM": 2345.1,
+    "elevationM": -25.599999999999998
+   },
+   {
+    "distanceM": 2446.5,
+    "elevationM": -30.199999999999996
+   },
+   {
+    "distanceM": 2795.2,
+    "elevationM": -31.999999999999996
+   },
+   {
+    "distanceM": 2990.9,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 3329.2,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 3513.5,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 3923,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 4098.5,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 4314.3,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 4529.4,
+    "elevationM": -18.799999999999997
+   },
+   {
+    "distanceM": 4693.2,
+    "elevationM": -16.599999999999994
+   },
+   {
+    "distanceM": 4859.3,
+    "elevationM": -7
+   },
+   {
+    "distanceM": 5005.3,
+    "elevationM": -7.799999999999997
+   },
+   {
+    "distanceM": 5061.8,
+    "elevationM": -1.7999999999999972
+   },
+   {
+    "distanceM": 5126.3,
+    "elevationM": -3.1999999999999957
+   },
+   {
+    "distanceM": 5236.9,
+    "elevationM": 0.4000000000000057
+   },
+   {
+    "distanceM": 5406.5,
+    "elevationM": 13.200000000000003
+   },
+   {
+    "distanceM": 5607.3,
+    "elevationM": 22.799999999999997
+   },
+   {
+    "distanceM": 5712.7,
+    "elevationM": 25.60000000000001
+   },
+   {
+    "distanceM": 5821.5,
+    "elevationM": 31.799999999999997
+   },
+   {
+    "distanceM": 5983.3,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 6160.1,
+    "elevationM": 23.200000000000003
+   },
+   {
+    "distanceM": 6287.4,
+    "elevationM": 22.400000000000006
+   },
+   {
+    "distanceM": 6558.9,
+    "elevationM": 15
+   },
+   {
+    "distanceM": 6774.3,
+    "elevationM": -0.7999999999999972
+   },
+   {
+    "distanceM": 7108.6,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 7847.2,
+    "elevationM": -15
+   },
+   {
+    "distanceM": 8113.9,
+    "elevationM": -14.199999999999996
+   },
+   {
+    "distanceM": 8369.8,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 8508.6,
+    "elevationM": -15.799999999999997
+   },
+   {
+    "distanceM": 9026.4,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 9358.9,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 9604.1,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 9798.1,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 10202.1,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 10381.1,
+    "elevationM": -25.4
+   },
+   {
+    "distanceM": 10721.3,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 10927.3,
+    "elevationM": -31.999999999999996
+   },
+   {
+    "distanceM": 11269.9,
+    "elevationM": -29.999999999999996
+   },
+   {
+    "distanceM": 11352.7,
+    "elevationM": -25.599999999999998
+   },
+   {
+    "distanceM": 11644.8,
+    "elevationM": -26.799999999999997
+   },
+   {
+    "distanceM": 11780,
+    "elevationM": -17.799999999999997
+   },
+   {
+    "distanceM": 12007.8,
+    "elevationM": -14.799999999999997
+   },
+   {
+    "distanceM": 12167.5,
+    "elevationM": -18
+   },
+   {
+    "distanceM": 12263.5,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 12371.1,
+    "elevationM": -30.599999999999998
+   },
+   {
+    "distanceM": 12750.1,
+    "elevationM": -21.199999999999996
+   },
+   {
+    "distanceM": 12954.8,
+    "elevationM": -12.599999999999994
+   },
+   {
+    "distanceM": 13636.3,
+    "elevationM": -0.19999999999999574
+   },
+   {
+    "distanceM": 14227.6,
+    "elevationM": -0.5999999999999943
+   },
+   {
+    "distanceM": 14438.2,
+    "elevationM": 15
+   },
+   {
+    "distanceM": 14711.3,
+    "elevationM": 22.200000000000003
+   },
+   {
+    "distanceM": 14841.5,
+    "elevationM": 23.400000000000006
+   },
+   {
+    "distanceM": 15015.5,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 15061.5,
+    "elevationM": 33.2
+   },
+   {
+    "distanceM": 15165.6,
+    "elevationM": 32
+   },
+   {
+    "distanceM": 15361.7,
+    "elevationM": 23
+   },
+   {
+    "distanceM": 15563,
+    "elevationM": 13.400000000000006
+   },
+   {
+    "distanceM": 15705.7,
+    "elevationM": 2.200000000000003
+   },
+   {
+    "distanceM": 15815.2,
+    "elevationM": -2.5999999999999943
+   },
+   {
+    "distanceM": 15900.2,
+    "elevationM": -1.7999999999999972
+   },
+   {
+    "distanceM": 15949.5,
+    "elevationM": -7.199999999999996
+   },
+   {
+    "distanceM": 15984.4,
+    "elevationM": -8.199999999999996
+   },
+   {
+    "distanceM": 16124.6,
+    "elevationM": -7.399999999999999
+   },
+   {
+    "distanceM": 16282.8,
+    "elevationM": -16.799999999999997
+   },
+   {
+    "distanceM": 16442.3,
+    "elevationM": -19.199999999999996
+   },
+   {
+    "distanceM": 16634,
+    "elevationM": -25.999999999999996
+   },
+   {
+    "distanceM": 16841.4,
+    "elevationM": -26.199999999999996
+   },
+   {
+    "distanceM": 17025.1,
+    "elevationM": -20.799999999999997
+   },
+   {
+    "distanceM": 17415.9,
+    "elevationM": -27.4
+   },
+   {
+    "distanceM": 17662.4,
+    "elevationM": -25.799999999999997
+   },
+   {
+    "distanceM": 17934.9,
+    "elevationM": -31.4
+   },
+   {
+    "distanceM": 18458.8,
+    "elevationM": -30.999999999999996
+   },
+   {
+    "distanceM": 18699.2,
+    "elevationM": -26.599999999999998
+   },
+   {
+    "distanceM": 18775.4,
+    "elevationM": -22.599999999999998
+   },
+   {
+    "distanceM": 19009.9,
+    "elevationM": -16.799999999999997
+   },
+   {
+    "distanceM": 19097.4,
+    "elevationM": -16.4
+   }
+  ],
+  "generatedAt": "2026-12-28T08:51:03.461Z",
+  "stravaSegmentId": 42626101
  }
 }

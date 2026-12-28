@@ -44,7 +44,9 @@ const hero = (page: Page) => page.locator('#course-hero')
 const answer = (page: Page) => page.locator('section:has(#ride-answer-heading)')
 const finishTime = (page: Page) => page.locator('#ride-finish-time')
 const rows = (page: Page) => page.getByRole('table', { name: 'Ranked setups' }).locator('tbody')
-const groupPicker = (page: Page) => page.getByRole('button', { name: 'Your race group' })
+const groupPicker = (page: Page) => page.getByRole('group', { name: 'Your race group' })
+/** The group's tile the page is ranking. */
+const selectedGroup = (page: Page) => groupPicker(page).getByRole('button', { pressed: true })
 /** The Fact row's first number: the total distance for the selected group. */
 const totalDistance = (page: Page) => facts(page).locator('li').first()
 const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
@@ -55,10 +57,9 @@ const panel = (page: Page, name: string) => page.getByRole('tabpanel', { name, e
 const normalise = (text: string) => text.replace(/\s+/g, ' ').trim()
 
 /** Picks a category group and waits for the ranking that group triggers. */
-async function pickGroup(page: Page, label: string | RegExp) {
+async function pickGroup(page: Page, group: 'A/B' | 'C/D') {
   return rerank(page, async () => {
-    await groupPicker(page).click()
-    await page.getByRole('option', { name: label }).click()
+    await groupPicker(page).getByRole('button', { name: group }).click()
   })
 }
 
@@ -217,7 +218,8 @@ test.describe('race recommendation', () => {
 
   test('moves the facts, the course and the ranking together when the group changes the lap count', async ({ page }) => {
     await visit(page, SPLIT_BY_LAPS)
-    await expect(groupPicker(page)).toHaveText('A/B – 4 laps')
+    await expect(selectedGroup(page)).toContainText('A/B')
+    await expect(selectedGroup(page)).toContainText('4 laps')
     // The group is chosen in the header, above the Fact row and the hero it redraws.
     const pickerBox = (await groupPicker(page).boundingBox())!
     const factsBox = (await facts(page).boundingBox())!
@@ -227,7 +229,7 @@ test.describe('race recommendation', () => {
     await expect(facts(page)).toContainText('4 laps')
     await expect(riderCard(page)).toContainText('4 laps')
 
-    const { data, query } = await pickGroup(page, 'C/D – 3 laps')
+    const { data, query } = await pickGroup(page, 'C/D')
     expect(query.get('laps')).toBe('3')
     const threeLapDistance = Number.parseFloat(await totalDistance(page).innerText())
     expect(threeLapDistance).toBeLessThan(fourLapDistance)
@@ -253,7 +255,7 @@ test.describe('race recommendation', () => {
     // all - is the request module's rule, and is held open and asserted in
     // `useRecommendRequest.test.ts` rather than by intercepting requests
     // here. What the browser proves is the settled state on either side.
-    await pickGroup(page, 'C/D – 1 lap')
+    await pickGroup(page, 'C/D')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Round 1 Week 3: Urumaze$/)
     await expect(panel(page, 'Speed by surface')).toContainText('225 W')
     await expect(panel(page, 'Speed by surface')).not.toContainText('on Makuri 40')
@@ -430,7 +432,7 @@ test.describe('race recommendation', () => {
     // The link's group picked the course; TT is not offered here, so the
     // link's category lands as the substitution the ranking actually made.
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Round 1 Week 3: Urumaze$/)
-    await expect(groupPicker(page)).toHaveText('C/D – 1 lap')
+    await expect(selectedGroup(page)).toContainText('C/D')
     await expect(riderLine(page)).toContainText('TTT')
     await expect(answer(page)).toContainText('all bike categories')
 

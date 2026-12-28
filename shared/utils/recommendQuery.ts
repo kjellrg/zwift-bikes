@@ -46,6 +46,13 @@ export const LEAD_IN_LINK_OFF = 'off'
 export interface RideCourse {
   kind: 'route' | 'segment'
   slug: string
+  /**
+   * Set where the Ride's race rides this point-to-point route more than once
+   * (`repeatsRoute`): the race as `<seasonSlug>/<raceSlug>`, which the request
+   * names so the server allows the laps, and how many, for the course looked
+   * up here (`routeAsRidden`).
+   */
+  repeat?: { race: string, laps: number }
 }
 
 /**
@@ -168,6 +175,8 @@ export interface RecommendQuery {
   heightCm: number
   powerW: number
   laps?: number
+  /** The race whose repeated route this is - see `RideCourse.repeat`. */
+  race?: string
   includeLeadIn?: 'false'
   excludeTT?: 'true'
   draftMode?: Exclude<DraftMode, 'solo'>
@@ -341,6 +350,7 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     heightCm: inputs.heightCm,
     powerW: ridePowerW(inputs, ride),
     laps: ride?.laps,
+    race: ride?.course.repeat?.race,
     includeLeadIn: ride?.includeLeadIn === false ? 'false' : undefined,
     // A LEGALITY filter, not a display trim, and `category` can't express it:
     // a points race allows road AND gravel frames, just never TT. See

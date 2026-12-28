@@ -105,6 +105,10 @@ describe('raceStatement', () => {
     expect(statementFor(race('round-1-week-4')).powerupsLine).toBe('PowerUps: none - PowerUps are disabled in TTTs.')
     expect(statementFor({ ...week3, powerups: { allowed: ['feather', 'aero'] } }).powerupsLine).toBe('PowerUps: Feather, Aero.')
     expect(statementFor({ ...week3, powerups: undefined }).powerupsLine).toBeUndefined()
+    // A note written as a sentence doesn't end the line with two full stops.
+    expect(statementFor({ ...week3, powerups: { allowed: ['aero'], note: 'At every arch.' } }).powerupsLine).toBe('PowerUps: Aero - At every arch.')
+    // C/D get a different set from A/B, so their own stands in for the race's.
+    expect(statementFor(race('round-2-week-2'), 1).powerupsLine).toBe('PowerUps: Feather - 250 XP at the start; Feather at each arch.')
   })
 
   it('gives the share card its text, names no setup where the groups ride different routes, and has none once run', () => {
@@ -122,6 +126,12 @@ describe('raceStatement', () => {
     expect(statementFor(week3).runNotice).toBeUndefined()
   })
 
+  it('says why the rows are not in ride order, only where some position is unknown', () => {
+    expect(statementFor(race('round-1-week-1')).scoring.orderNote).toBeUndefined()
+    expect(statementFor(race('round-3-week-6')).scoring.orderNote).toBe('Segments are in the order WTRL publishes them; only the passes with a known position are starred on the course profile.')
+    expect(statementFor(race('round-3-week-6'), 0, null).scoring.orderNote).toBe('Segments are in the order WTRL publishes them.')
+  })
+
   it('shows scoring for a points race even with nothing listed, and none for a scratch race', () => {
     expect(statementFor(week3).scoring.shown).toBe(true)
     expect(statementFor({ ...week3, categories: [{ ...week3.categories[0]!, falSegments: [], ftsSegments: [] }] }).scoring).toMatchObject({ rows: [], shown: true })
@@ -132,14 +142,20 @@ describe('raceStatement', () => {
 describe('raceRide', () => {
   it('carries the organiser\'s assigned bike as a Ride rule', () => {
     const assignedBike = { frameId: 123, name: 'Assigned Halo bike' }
-    expect(raceRide({ ...week3, assignedBike }, 0)?.assignedBike).toEqual(assignedBike)
+    expect(raceRide(zrl.slug, { ...week3, assignedBike }, 0)?.assignedBike).toEqual(assignedBike)
   })
 
   it('rides the group\'s course and laps under the format\'s rules, and is nothing without a catalog route', () => {
-    expect(raceRide(race('round-1-week-2'), 1)).toEqual({
+    expect(raceRide(zrl.slug, race('round-1-week-2'), 1)).toEqual({
       course: { kind: 'route', slug: 'innsbruckring' }, laps: 3, raceFormat: 'scratch', ttFramesAllowed: false, draftingAllowed: true
     })
-    expect(raceRide({ ...week3, categories: [{ ...week3.categories[0]!, routeSlug: undefined }] }, 0)).toBeUndefined()
+    expect(raceRide(zrl.slug, { ...week3, categories: [{ ...week3.categories[0]!, routeSlug: undefined }] }, 0)).toBeUndefined()
+  })
+
+  it('names the race on a course it repeats', () => {
+    expect(raceRide(zrl.slug, race('round-3-week-4'), 0)?.course).toEqual({
+      kind: 'route', slug: 'time-trial', repeat: { race: 'zrl-2026-27/round-3-week-4', laps: 2 }
+    })
   })
 })
 
@@ -150,28 +166,34 @@ describe('scoringRows', () => {
     cats: ['A' as const],
     routeSlug: 'hilly-route',
     laps: 2,
-    falSegments: [{ name: 'Sprint Banner', slug: 'watopia-sprint', times: 2 }, { name: 'Unmapped Sprint' }],
-    ftsSegments: [{ name: 'KOM', slug: 'zwift-kom' }, { name: 'Sprint Banner', slug: 'watopia-sprint', times: 2 }, { name: 'Another Unmapped' }]
+    falSegments: [{ name: 'Sprint Banner', slug: 'watopia-sprint', times: 2 }],
+    ftsSegments: [{ name: 'KOM', slug: 'zwift-kom' }, { name: 'Sprint Banner', slug: 'watopia-sprint', times: 2 }]
   } satisfies EventRace['categories'][number]
+  const withUnmapped = { ...group, falSegments: [...group.falSegments, { name: 'Unmapped Sprint' }] }
 
   it('merges the FAL and FTS lists into one row a segment, counting each pass', () => {
-    expect(scoringRows(group, rideForRoute(hilly, group.laps)).map(({ name, fal, fts }) => [name, fal, fts])).toEqual([
-      ['KOM', 0, 1],
+    expect(scoringRows(withUnmapped, undefined).map(({ name, fal, fts }) => [name, fal, fts])).toEqual([
       ['Sprint Banner', 2, 2],
       ['Unmapped Sprint', 1, 0],
-      ['Another Unmapped', 0, 1]
+      ['KOM', 0, 1]
     ])
   })
 
-  it('puts each row where it falls along the ride, in the order the rider meets it', () => {
+  it('puts the rows in the order the rider meets them where every position is known', () => {
     const rows = scoringRows(group, rideForRoute(hilly, group.laps))
-    expect(rows[0]!.positionsKm.map(km => km.toFixed(1))).toEqual(['1.4', '10.6'])
-    expect(rows[1]!.positionsKm.map(km => km.toFixed(1))).toEqual(['6.7', '15.9'])
-    expect(rows[2]!.positionsKm).toEqual([])
+    expect(rows.map(row => [row.name, row.positionsKm.map(km => km.toFixed(1))])).toEqual([
+      ['KOM', ['1.4', '10.6']],
+      ['Sprint Banner', ['6.7', '15.9']]
+    ])
   })
 
-  it('keeps the published order where the course says nothing about positions', () => {
-    expect(scoringRows(group, undefined).map(row => row.name)).toEqual(['Sprint Banner', 'Unmapped Sprint', 'KOM', 'Another Unmapped'])
+  it('keeps the organiser\'s order for the whole table where any position is unknown', () => {
+    const rows = scoringRows(withUnmapped, rideForRoute(hilly, group.laps))
+    expect(rows.map(row => [row.name, row.positionsKm.length])).toEqual([
+      ['Sprint Banner', 2],
+      ['Unmapped Sprint', 0],
+      ['KOM', 2]
+    ])
   })
 })
 

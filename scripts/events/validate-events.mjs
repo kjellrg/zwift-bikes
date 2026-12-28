@@ -19,7 +19,9 @@
 //
 // Errors (exit 1):
 //   - a `routeSlug` that doesn't exist in zwift-data
-//   - laps > 1 on a route that isn't lap-based (`route.lap === false`)
+//   - laps > 1 on a route that isn't lap-based (`route.lap === false`), unless
+//     the group sets `repeatsRoute`; that flag on a lap route or with 1 lap
+//     (`groupLapsError`)
 //   - a repeated race slug/path within a season
 //   - a race date outside its round's published start/end dates, an
 //     `endDate` before `date`, or one past the round's end
@@ -67,11 +69,11 @@ try {
   console.error(`[events] error: ${error.message}`)
   process.exit(1)
 }
-const { getAllSeasons, groupByStage, isRacePublishable, raceEndDate, stageKey, ttBikesAllowed } = events
+const { getAllSeasons, groupByStage, groupLapsError, isRacePublishable, raceEndDate, stageKey, ttBikesAllowed } = events
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
 const framesById = new Map(loadSharedModule('shared/utils/catalog.ts').getFrames().map(frame => [frame.id, frame]))
 const { getAllSegmentSummaries } = loadSharedModule('shared/utils/routeSegments.ts')
-const { computeRouteTotals } = loadSharedModule('shared/utils/routeLaps.ts')
+const { computeRouteTotals, routeAsRidden } = loadSharedModule('shared/utils/routeLaps.ts')
 const { officialFiguresDiffer } = loadSharedModule('shared/utils/rideStatement/race.ts')
 const { eventLeadIn } = loadSharedModule('shared/data/routeEventLeadIns.ts')
 
@@ -227,19 +229,18 @@ for (const season of getAllSeasons()) {
           }
         }
 
-        if (group.laps > 1 && !route.lap) {
-          errors.push(`${where}: ${cats} is set to ${group.laps} laps, but "${route.slug}" is a point-to-point route that can only be ridden once`)
-        }
+        const lapsError = groupLapsError(group, route)
+        if (lapsError) errors.push(`${where}: ${cats} ${lapsError}`)
 
         if (race.hidden || seasonHidden || !isRacePublishable(race)) continue
 
-        const totals = computeRouteTotals(route, group.laps)
+        const totals = computeRouteTotals(routeAsRidden(route, group.repeatsRoute ? group.laps : undefined), group.laps)
         // computeRouteTotals clamps through clampLaps, which since the
         // MAX_TOTAL_DISTANCE_KM cap can return fewer laps than asked. An
         // event listing above the cap would render a ranking for a shorter
         // ride than the race - fail the build so the cap gets raised
         // deliberately instead of clamping silently.
-        if (totals.laps !== group.laps) {
+        if (totals.laps !== group.laps && !lapsError) {
           errors.push(`${where}: ${cats} is set to ${group.laps} laps of "${route.slug}", but the recommend API caps this route at ${totals.laps} lap(s) `
             + `(total ride would exceed MAX_TOTAL_DISTANCE_KM - see shared/utils/routeLaps.ts)`)
         }

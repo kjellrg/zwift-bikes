@@ -7,13 +7,14 @@
   "organizer": "WTRL",
   "organizerUrl": "https://www.wtrl.racing/zwift-racing-league/",
   "description": "Team racing on Zwift across four six-week rounds, run by WTRL.",
-  "note": "Round 2 runs until December 22. A/B and C/D ride different routes in weeks 2-4, then three and two laps respectively in week 6. Week 4 is a Race of Truth: no drafting and no TT bikes. Routes for rounds 3 and 4 are still to be announced.",
+  "note": "Round 3 runs from January 12 to February 16. A/B and C/D ride different routes in weeks 2, 5 and 6. Week 4 is a Race of Truth: no drafting and no TT bikes. Routes for round 4 are still to be announced.",
   "curatorNote": "Season structure, round names/dates ('4 x 6-week rounds'), registration opening 18 Aug 2026 and categories AB/CD come from the WTRL series page. Round 1 per-race details come from the R1 schedule page - note it renders its table in JavaScript, so fetching the HTML shows a 'TBC' placeholder skeleton; the real table is only visible in a browser. Every Round 1 distance and elevation agrees with this site's own lead-in-plus-laps totals to within 0.2%/0.3%, which is what cross-checks the route slugs and lap counts. Every race day is a Tuesday, weekly within a round; each round's sixth race lands exactly on WTRL's published round end date, which cross-checks the cadence. Revised 18 Aug 2026 against WTRL's updated R1 schedule: week 1 became a Race of Truth (format 'rot') with its scoring segments published, week 3 C/D gained its segments, and week 6 moved both halves of the field onto the exclusive route. Weeks 2, 4 and 5 were re-read and are unchanged, so their updatedAt stamps stay put - they drive sitemap lastmod.",
   "sources": [
     { "url": "https://www.wtrl.racing/zwift-racing-league/", "checkedAt": "2026-08-18" },
     { "url": "https://www.wtrl.racing/zrl/schedule/2026/r1/", "checkedAt": "2026-08-18" },
     { "url": "https://www.wtrl.racing/zrl/resources/", "checkedAt": "2026-08-18" },
-    { "url": "https://zwiftinsider.com/zrl-r21/", "checkedAt": "2026-11-20" }
+    { "url": "https://zwiftinsider.com/zrl-r21/", "checkedAt": "2026-11-20" },
+    { "url": "https://www.wtrl.racing/zrl/schedule/2026/r3/", "checkedAt": "2026-12-28" }
   ],
   "rounds": [
     {
@@ -220,12 +221,12 @@
           "format": "scratch",
           "categories": [
             { "cats": ["A", "B"], "routeSlug": "muir-and-the-mountain", "routeName": "Muir And The Mountain", "laps": 1, "officialDistanceKm": 39.2, "officialElevationM": 914 },
-            { "cats": ["C", "D"], "routeSlug": "elevation-evaluation", "routeName": "Elevation Evaluation", "laps": 1, "officialDistanceKm": 27.7, "officialElevationM": 410 }
+            { "cats": ["C", "D"], "routeSlug": "elevation-evaluation", "routeName": "Elevation Evaluation", "laps": 1, "officialDistanceKm": 27.7, "officialElevationM": 410, "powerups": { "allowed": ["feather"], "note": "250 XP at the start; Feather at each arch" } }
           ],
           "note": "Climbing shapes both category races, with all points decided at the finish. A/B tackle the Epic KOM and the steep Radio Tower extension on Muir And The Mountain. C/D take on The Grade on Elevation Evaluation. Pace the long efforts carefully: a gap opened uphill can be difficult to close on the descent.",
           "powerups": { "allowed": ["burrito", "feather"], "note": "250 XP at the start for all categories. A/B receive Burrito or Feather with equal probability at each arch; C/D receive Feather at each arch." },
           "sourceUrl": "https://zwiftinsider.com/zrl-r21/",
-          "updatedAt": "2026-11-20"
+          "updatedAt": "2026-12-28"
         },
         {
           "slug": "round-2-week-3",
@@ -406,12 +407,176 @@
       "startDate": "2027-01-12",
       "endDate": "2027-02-16",
       "races": [
-        { "slug": "round-3-week-1", "round": 3, "week": 1, "date": "2027-01-12", "categories": [], "updatedAt": "2026-08-14" },
-        { "slug": "round-3-week-2", "round": 3, "week": 2, "date": "2027-01-19", "categories": [], "updatedAt": "2026-08-14" },
-        { "slug": "round-3-week-3", "round": 3, "week": 3, "date": "2027-01-26", "categories": [], "updatedAt": "2026-08-14" },
-        { "slug": "round-3-week-4", "round": 3, "week": 4, "date": "2027-02-02", "categories": [], "updatedAt": "2026-08-14" },
-        { "slug": "round-3-week-5", "round": 3, "week": 5, "date": "2027-02-09", "categories": [], "updatedAt": "2026-08-14" },
-        { "slug": "round-3-week-6", "round": 3, "week": 6, "date": "2027-02-16", "categories": [], "updatedAt": "2026-08-14" }
+        {
+          "slug": "round-3-week-1",
+          "round": 3,
+          "week": 1,
+          "date": "2027-01-12",
+          "format": "ttt",
+          "categories": [
+            { "cats": ["A", "B", "C", "D"], "routeSlug": "california-roll", "routeName": "California Roll", "laps": 1, "officialDistanceKm": 33.9, "officialElevationM": 139.1 }
+          ],
+          "note": "One lap of California Roll in Watopia opens the round with a team time trial, and the team's time is taken from its fourth rider. It is a flat course for its 33.9 km and almost all tarmac, so a steady paceline counts for more than any single climb. TT frames are allowed and can draft in this format.",
+          "powerups": { "allowed": ["draft", "aero"], "note": "A large XP bonus in the pen; Draft or Aero at the other arches, 50% each." },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        },
+        {
+          "slug": "round-3-week-2",
+          "round": 3,
+          "week": 2,
+          "date": "2027-01-19",
+          "format": "scratch",
+          "categories": [
+            { "cats": ["A", "B"], "routeSlug": "chasing-the-sun", "routeName": "Chasing the Sun", "laps": 1, "officialDistanceKm": 35.1, "officialElevationM": 315.4 },
+            { "cats": ["C", "D"], "routeSlug": "wandering-flats", "routeName": "Wandering Flats", "laps": 1, "officialDistanceKm": 25.2, "officialElevationM": 145.8 }
+          ],
+          "note": "A scratch race in Makuri, with all points decided at the finish. A/B ride Chasing the Sun, where the climb to the temple from the Fishing Village side comes about two thirds of the way round. C/D ride Wandering Flats, a shorter course with no categorised climb, so expect a larger group to reach the finish together.",
+          "powerups": { "allowed": ["feather", "draft", "aero"], "note": "A large XP bonus in the pen. At the other arches A/B get Feather 25%, Draft 35% or Aero 40%; C/D get Feather 10%, Draft 40% or Aero 50%." },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        },
+        {
+          "slug": "round-3-week-3",
+          "round": 3,
+          "week": 3,
+          "date": "2027-01-26",
+          "format": "points",
+          "categories": [
+            {
+              "cats": ["A", "B", "C", "D"],
+              "routeSlug": "sacre-trois",
+              "routeName": "Sacré Trois!",
+              "laps": 1,
+              "officialDistanceKm": 27.4,
+              "officialElevationM": 227.7,
+              "curatorNote": "WTRL's scoring passes match sacre-trois's own placements: Lutece and Monceau once each, the Montmartre climb and Tchou Tchou three times each.",
+              "falSegments": [
+                { "name": "Lutece FWD Sprint", "slug": "lutece-sprint", "times": 1 },
+                { "name": "Monceau Sprint", "slug": "monceau-sprint", "times": 1 },
+                { "name": "Montmartre FWD Climb", "slug": "montmartre-kom", "times": 3 },
+                { "name": "Tchou Tchou REV Sprint", "slug": "tchou-tchou-sprint", "times": 3 }
+              ],
+              "ftsSegments": [
+                { "name": "Lutece FWD Sprint", "slug": "lutece-sprint", "times": 1 },
+                { "name": "Monceau Sprint", "slug": "monceau-sprint", "times": 1 },
+                { "name": "Montmartre FWD Climb", "slug": "montmartre-kom", "times": 3 },
+                { "name": "Tchou Tchou REV Sprint", "slug": "tchou-tchou-sprint", "times": 3 }
+              ]
+            }
+          ],
+          "note": "Sacré Trois is cobbled from start to finish, so wheel choice sets your rolling resistance the whole way, and on Zwift's cobbles road wheels roll better than gravel ones. Montmartre KOM and Tchou Tchou score three times each, while Lutece and Monceau only score once, early on.",
+          "powerups": { "allowed": ["aero", "draft", "feather"], "note": "A large XP bonus in the pen. Aero at the lap arch and Montmartre KOM, Draft at Lutece Sprint, Feather at the Monceau and Tchou Tchou sprints." },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        },
+        {
+          "slug": "round-3-week-4",
+          "round": 3,
+          "week": 4,
+          "date": "2027-02-02",
+          "format": "rot",
+          "categories": [
+            {
+              "cats": ["A", "B", "C", "D"],
+              "routeSlug": "time-trial",
+              "routeName": "Bologna Time Trial",
+              "laps": 2,
+              "repeatsRoute": true,
+              "officialDistanceKm": 16.0,
+              "curatorNote": "WTRL publishes a custom 16.0 km on an 8.1 km lap, with 236.4 m of climbing per lap and no total, so officialElevationM is left out. The site ranks two full laps (16.1 km) of this point-to-point route, for this race only (repeatsRoute). 'Bologna Giro TT Climb' is left unlinked: the site's Bologna TT segment page is the whole 8 km course, which may not be the stretch WTRL scores.",
+              "falSegments": [
+                { "name": "Bologna Giro TT Climb", "times": 1 }
+              ],
+              "ftsSegments": [
+                { "name": "Bologna Giro TT Climb", "times": 1 }
+              ]
+            }
+          ],
+          "note": "A Race of Truth on the Bologna time trial course, with no drafting and no TT bikes. The race is 16.0 km, about 100 m short of two full laps, and the times here are for two full laps. Each lap ends with the steep climb to San Luca, so pace the first one with the second in mind.",
+          "powerups": { "allowed": [], "note": "A large XP bonus in the pen and at the other arches" },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        },
+        {
+          "slug": "round-3-week-5",
+          "round": 3,
+          "week": 5,
+          "date": "2027-02-09",
+          "format": "scratch",
+          "categories": [
+            { "cats": ["A", "B"], "routeSlug": "its-really-sgurry", "routeName": "It's really Sgurry", "laps": 1, "officialDistanceKm": 31.7, "officialElevationM": 381 },
+            { "cats": ["C", "D"], "routeSlug": "its-a-bit-sgurry", "routeName": "It's a bit Sgurry", "laps": 1, "officialDistanceKm": 19.1, "officialElevationM": 218 }
+          ],
+          "note": "A scratch race in Scotland over repeated efforts up the Sgurr, four climbs for A/B and two for C/D. Around a sixth of each course is gravel, which counts when you choose wheels. There are no intermediate points, so the job is to get over the climbs with the front group.",
+          "powerups": { "allowed": [], "note": "The pen gives a large XP bonus; WTRL lists no PowerUps" },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        },
+        {
+          "slug": "round-3-week-6",
+          "round": 3,
+          "week": 6,
+          "date": "2027-02-16",
+          "format": "points",
+          "categories": [
+            {
+              "cats": ["A", "B"],
+              "routeSlug": "coast-crusher",
+              "routeName": "Coast Crusher",
+              "laps": 1,
+              "officialDistanceKm": 42.7,
+              "officialElevationM": 211.2,
+              "falSegments": [
+                { "name": "Stoneway FWD Sprint", "slug": "stoneway-sprint", "times": 1 },
+                { "name": "Acropolis FWD Sprint", "slug": "acropolis-sprint", "times": 1 },
+                { "name": "Sasquatch FWD Sprint", "slug": "sasquatch-sprint", "times": 1 },
+                { "name": "Woodland FWD Sprint", "slug": "woodland-sprint", "times": 1 },
+                { "name": "Woodland REV Sprint", "slug": "woodland-sprint-rev", "times": 1 },
+                { "name": "Sasquatch REV Sprint", "slug": "sasquatch-sprint-rev", "times": 1 },
+                { "name": "Acropolis REV Sprint", "slug": "acropolis-sprint-rev", "times": 1 },
+                { "name": "Stoneway REV Sprint", "slug": "stoneway-sprint-rev", "times": 1 }
+              ],
+              "ftsSegments": [
+                { "name": "Stoneway FWD Sprint", "slug": "stoneway-sprint", "times": 1 },
+                { "name": "Acropolis FWD Sprint", "slug": "acropolis-sprint", "times": 1 },
+                { "name": "Sasquatch FWD Sprint", "slug": "sasquatch-sprint", "times": 1 },
+                { "name": "Woodland FWD Sprint", "slug": "woodland-sprint", "times": 1 },
+                { "name": "Woodland REV Sprint", "slug": "woodland-sprint-rev", "times": 1 },
+                { "name": "Sasquatch REV Sprint", "slug": "sasquatch-sprint-rev", "times": 1 },
+                { "name": "Acropolis REV Sprint", "slug": "acropolis-sprint-rev", "times": 1 },
+                { "name": "Stoneway REV Sprint", "slug": "stoneway-sprint-rev", "times": 1 }
+              ]
+            },
+            {
+              "cats": ["C", "D"],
+              "routeSlug": "coast-to-coast",
+              "routeName": "Coast to Coast",
+              "laps": 1,
+              "officialDistanceKm": 26.8,
+              "officialElevationM": 164,
+              "curatorNote": "The Jarvis lap has no segment page, so it is listed without a link.",
+              "falSegments": [
+                { "name": "Sasquatch FWD Sprint", "slug": "sasquatch-sprint", "times": 1 },
+                { "name": "Woodland FWD Sprint", "slug": "woodland-sprint", "times": 1 },
+                { "name": "Jarvis FWD Climb", "slug": "jarvis-kom", "times": 1 },
+                { "name": "Jarvis FWD Sprint", "slug": "jarvis-sprint", "times": 1 },
+                { "name": "Jarvis FWD Lap", "times": 1 }
+              ],
+              "ftsSegments": [
+                { "name": "Sasquatch FWD Sprint", "slug": "sasquatch-sprint", "times": 1 },
+                { "name": "Woodland FWD Sprint", "slug": "woodland-sprint", "times": 1 },
+                { "name": "Jarvis FWD Climb", "slug": "jarvis-kom", "times": 1 },
+                { "name": "Jarvis FWD Sprint", "slug": "jarvis-sprint", "times": 1 },
+                { "name": "Jarvis FWD Lap", "times": 1 }
+              ]
+            }
+          ],
+          "note": "The round ends with a sprinters' points race in Watopia. A/B have eight sprints on Coast Crusher, each scoring once, so choose which to contest. C/D ride the shorter Coast to Coast, where the Jarvis climb, sprint and lap all come close to the finish.",
+          "powerups": { "allowed": [], "note": "The pen gives a large XP bonus; WTRL lists no PowerUps" },
+          "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
+          "updatedAt": "2026-12-28"
+        }
       ]
     },
     {

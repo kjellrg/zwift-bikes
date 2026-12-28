@@ -100,7 +100,7 @@ const setupLabel = computed(() => props.combo
 const speedScope = computed(() => {
   const ride = !isRoute.value
     ? 'the timed segment, entered at racing speed as the finish estimate is'
-    : route.value.lap
+    : route.value.lap || laps.value > 1
       ? `one lap${leadInKm.value > 0 ? ' plus the lead-in' : ''}; the finish estimate covers ${lapsLabel(laps.value)}`
       : 'the whole ride'
   return `${setupLabel.value} · ${props.rider.powerW} W · ${DRAFT_MODE_LABELS[props.rider.draftMode]} · ${ride}.`
