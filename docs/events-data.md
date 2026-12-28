@@ -25,7 +25,7 @@ That makes the failure mode worth naming up front, because it isn't a crash. **A
 | `scripts/events/add-race.mjs` | Interactive scaffolder — `npm run events:add` |
 | `scripts/events/find-route.mjs` | Slug lookup — `npm run events:find-route -- "makuri"` (add `--segments` for scoring segments) |
 | `app/pages/events/` | The three page types (hub, season, race) |
-| `server/api/events/[season].get.ts` | Joins races to route data for the season calendar, each race with its primary route's Silhouette |
+| `server/api/events/[season].get.ts` | Joins races to route data for the season calendar, each race with its primary route's Silhouette, and each Category group with its own route's where a race has several |
 
 ## The leaf-module rule
 
@@ -42,10 +42,14 @@ So the route, the lap count and the published figures all live on a **category g
 
 Two ways to say who a group is for:
 
-- `cats` — lettered pens, e.g. `["A", "B"]`. ZRL.
-- `label` — a display string for series that don't use pens. ZRacing 2026 entries are racing-score ranges (Women-Only, Range 1, Range 2, Advanced), all riding the same course: one group, `"cats": []`, `"label": "All categories"`.
+- `cats` — lettered categories, e.g. `["A", "B"]`. ZRL. One group of all four is shown as "All categories".
+- `label` — a display string for series that don't use lettered categories. ZRacing 2026 entries are racing-score ranges (Women-Only, Range 1, Range 2, Advanced), all riding the same course: one group, `"cats": []`, `"label": "All categories"`.
 
 Every group needs one or the other (schema-enforced).
+
+### Riding a point-to-point route more than once
+
+A point-to-point route is ridden once. Where an organiser rides one more than once as a custom event distance (ZRL 2026/27 Round 3 Week 4 is 16.0 km on Bologna's 8.05 km time trial), set `"repeatsRoute": true` on the group beside its `laps`. The allowance is that race's alone. Its pages rank and total the route over those laps, and its ranking requests name the race (`race=<seasonSlug>/<raceSlug>` on `/api/recommend/{routeSlug}`), which the server looks up in the calendar before it allows them. The route's own page, its markdown twin and the MCP tools stay at one lap. The flag is an error on a lap route or with `"laps": 1`.
 
 ## Stages with a short and a long race
 
@@ -57,11 +61,11 @@ Tour de Zwift runs two races in every week-long stage, a short one and a long on
 
 The cost is that the URLs (`stage-1-short`, `stage-1-long`) are public, so folding the two back into one race later would need redirects.
 
-A pair is two races with the same `round` and `week`, one with `"length": "short"` and one with `"length": "long"`, over the same dates. Nothing else links them. `stageRaces` and `groupByStage` in `shared/utils/events.ts` read it back, and the short race comes first wherever only one can (the next race, the homepage teaser). The hub and the season page draw the pair as one `StageCard`, and both race pages show the same two tiles (`StageTiles`) under the heading. If only one of the two can be ranked, the other keeps its tile, with no link and the reason why.
+A pair is two races with the same `round` and `week`, one with `"length": "short"` and one with `"length": "long"`, over the same dates. Nothing else links them. `stageRaces` and `groupByStage` in `shared/utils/events.ts` read it back, and the short race comes first wherever only one can (the next race, the homepage teaser). The hub and the season page draw the pair as one `RaceTileCard`, and both race pages show the same two tiles (`RaceTiles`) under the heading. If only one of the two can be ranked, the other keeps its tile, with no link and the reason why.
 
 Leave `length` out for a race that is alone in its week, as in ZRL and ZRacing.
 
-The same tiles draw every other race on those pages (`RaceCard`): one across the line, or, where its Category groups ride different courses or laps, one for each group (`StageCard`), which on the race page are the control that picks the group.
+The same tiles draw every other race on those pages (`RaceCard`): one across the line, or, where it has several Category groups, one for each group (`RaceTileCard`), which on the race page are the control that picks the group.
 
 ## What the format decides
 
@@ -98,6 +102,8 @@ Zwift doesn't publish the upgrade stage an assigned bike is ridden at. The page 
 
 Valid names: `feather`, `aero`, `draft`, `ghost`, `anvil`, `steamroller`, `burrito` (schema-enforced). `note` carries placement detail as published ("PowerUps are disabled in TTTs").
 
+Where one Category group gets a different **set** of PowerUps from the rest, give that group its own `powerups`, of the same shape: it replaces the race's for that group, on its tile, on the race page with the group selected and in the markdown twin (`groupPowerups`). ZRL R2 Week 2's C/D get Feather alone. The same set at different percentages is still one set: say the percentages in the race's `note`.
+
 ## Field notes
 
 - **`sourceUrl`**: the page the race's details were taken from. The race page links it as "Official event info", except when it is a ZwiftInsider page (`isFromZwiftInsider`): the race page then credits ZwiftInsider for the race details and links the organiser beside it.
@@ -125,7 +131,7 @@ Enforced in one place — `isRacePublishable()` — which the sitemap, the prere
 npm run events:add
 ```
 
-The scaffolder walks season → round → dates → format → category groups → powerups → note/source, generates the slug, writes the entry in schema field order, stamps `updatedAt`, and runs the validator. Its route picker shows distance, elevation, lead-in and the `lap` flag inline, so a laps>1 mistake on a point-to-point route is caught at entry.
+The scaffolder walks season → round → dates → format → category groups → powerups → note/source, generates the slug, writes the entry in schema field order, stamps `updatedAt`, and runs the validator. Its route picker shows distance, elevation, lead-in and the `lap` flag inline, so a laps>1 mistake on a point-to-point route is caught at entry: it asks whether the organiser really repeats the route, sets `repeatsRoute` if so, and stops otherwise. It doesn't ask for a group's own PowerUps; add those by hand.
 
 Doing it by hand instead: find slugs with `npm run events:find-route -- "name"` (zwift-data's spelling is authoritative, not the organiser's prose), edit the season file, bump `updatedAt` (it drives the sitemap's `lastmod` — never let it claim a change that didn't happen), then `npm run validate:events`.
 
@@ -161,16 +167,16 @@ A season follows the same rule once every one of its rounds has been run (`seaso
 ## Adding a season or a new series
 
 1. Create `shared/data/events/<series>-<season>.json` and add one import line to `shared/data/events/index.ts`.
-2. A new series needs: `seriesSlug`/`seriesName`/`organizer` (+ `organizerUrl` — we link back to the organiser prominently; the disclaimer, the series box on the hub and the race pages' link to the organiser all use it), a short `seriesTag` (below), a slug convention entry in the scaffolder and validator if it has one, and a decision on categories (pens vs `label` groups).
+2. A new series needs: `seriesSlug`/`seriesName`/`organizer` (+ `organizerUrl` — we link back to the organiser prominently; the disclaimer, the series box on the hub and the race pages' link to the organiser all use it), a short `seriesTag` (below), a slug convention entry in the scaffolder and validator if it has one, and a decision on categories (lettered categories vs `label` groups).
 3. ZRacing is modelled as **one season per calendar year**, each month a round (`number` = month number, `name` = "August: Makuri Madness"), weekly stages as races with `endDate`. Keep the round name as `<Month>: <theme>`: the hub's series box reads a name of that shape as a monthly round, so it says "September's stages, … run until Sun 4 Oct" rather than "Round 9". The months of the year Zwift hasn't themed yet are rounds too, named by the month alone (`"October"`), dated to the month and with no races: a round with no races is still to come, so the season stays open until December is run, the season page lists them under "Not announced yet" and the hub says "Zwift hasn't announced October's theme yet" (a month alone is the name the hub reads as "not themed", so keep it bare). Rounds may not overlap, so a month's round starts the day after the previous month's last stage when that runs into it. When Zwift publishes the theme, it joins the name (`"October: <theme>"`), the stages go in, and the round takes their dates.
 4. Tour de Zwift is **one season per year with one round**, which has no `name`. Zwift calls it neither a round nor by a number, so a one-round season without a round name is never called "Round 1" on the site (`hasUnnamedOnlyRound`): the season page heads its list "Stages", and the hub's box says "Runs until …".
 5. Check the race-format enum covers the series' formats; extend it if not — see "What the format decides" above for everything a new format has to touch.
 
 ## The validator's rules
 
-Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round, except a stage's short and long race, which must share the same dates; two races of one length in a stage; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route, unless an organiser rides it more than once and it is listed in `EVENT_REPEAT_LAPS` (`shared/utils/routeLaps.ts`); a scoring-segment slug with no segment page; a pen listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name; an `assignedBike` whose frame ID and name don't match one catalog frame, or a TT frame assigned in a format that bars TT bikes.
+Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round, except a stage's short and long race, which must share the same dates; two races of one length in a stage; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route without `repeatsRoute`, and `repeatsRoute` on a lap route or with 1 lap; a scoring-segment slug with no segment page; a category listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name; an `assignedBike` whose frame ID and name don't match one catalog frame, or a TT frame assigned in a format that bars TT bikes.
 
-Warnings: slug off the series convention; a short or long race with no other race in its stage; route name not matching the slug's route (mis-mapping signature); missing `routeName`; published figures the race page shows beside its own totals (0.15 km or 5 m off, the page's own rule), noting whether a `curatorNote` documents the divergence; a pen-based race not covering A–D; a points race or Race of Truth with no scoring segments and no `scoringSegmentsTbd`; missing `note` or `sourceUrl` on a publishable race.
+Warnings: slug off the series convention; a short or long race with no other race in its stage; route name not matching the slug's route (mis-mapping signature); missing `routeName`; published figures the race page shows beside its own totals (0.15 km or 5 m off, the page's own rule), noting whether a `curatorNote` documents the divergence; a race with lettered categories not covering A–D; a points race or Race of Truth with no scoring segments and no `scoringSegmentsTbd`; missing `note` or `sourceUrl` on a publishable race.
 
 On request only: `npm run validate:events -- --notes` also checks what each `note` claims about climbing versus aerodynamics against the physics (`scripts/events/check-race-notes.mjs`). A language model, Jev from typesafe.ai, reads the claim: a lighter setup pays off, aerodynamics win, or neither. Code simulates a full aero build and a lightweight build over every category group's course for the default rider, under the race's own rules. A confident claim the faster build contradicts is a warning, and every raw reading is printed beside its time gap. It needs `TYPESAFE_API_KEY` and the network, which is why the build never passes the flag; without either it prints one "skipped" line and changes nothing. Run it after writing a note, and after any change to the physics or the speed data. A close call reads as uncertain and is left alone, as it should be.
 

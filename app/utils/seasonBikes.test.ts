@@ -32,7 +32,7 @@ describe('raceEntries', () => {
   const [, cd] = groupChoices(racesToRank(zrl, DURING))
 
   it('rides the group sharing a category with the rider\'s choice, and the only group where there is one', () => {
-    const entries = raceEntries(racesToRank(zrl, DURING), cd)
+    const entries = raceEntries(zrl.slug, racesToRank(zrl, DURING), cd)
     // Week 2 splits A/B and C/D over different lap counts.
     expect(entry(entries, 'round-1-week-2').ride?.laps).toBe(3)
     // Week 4 is one group for everyone.
@@ -40,19 +40,19 @@ describe('raceEntries', () => {
   })
 
   it('leaves out a race with no group for the rider, and says why', () => {
-    const entries = raceEntries(racesToRank(zrl, DURING), { key: 'E', cats: ['E'] })
+    const entries = raceEntries(zrl.slug, racesToRank(zrl, DURING), { key: 'E', label: 'E', cats: ['E'] })
     expect(entry(entries, 'round-1-week-2')).toMatchObject({ reason: 'no E group in this race' })
     expect(entry(entries, 'round-1-week-2').ride).toBeUndefined()
   })
 
   it('leaves out a split race until the rider has picked a group', () => {
-    const entries = raceEntries(racesToRank(zrl, DURING), undefined)
+    const entries = raceEntries(zrl.slug, racesToRank(zrl, DURING), undefined)
     expect(entry(entries, 'round-1-week-2').ride).toBeUndefined()
     expect(entry(entries, 'round-1-week-4').ride).toBeDefined()
   })
 
   it('cannot rank a race on a course we do not have', () => {
-    const entries = raceEntries(racesToRank(tour, DURING), undefined)
+    const entries = raceEntries(tour.slug, racesToRank(tour, DURING), undefined)
     expect(entry(entries, 'stage-5-long')).toMatchObject({
       name: 'Stage 5 long race',
       hasPage: false,
@@ -66,21 +66,21 @@ describe('raceEntries', () => {
       ...zrl.rounds[0]!.races[1]!,
       categories: [zrl.rounds[0]!.races[1]!.categories[0]!, { cats: ['C', 'D'], routeName: 'Exclusive Loop', laps: 2 }]
     }
-    expect(raceEntries([split], cd)[0]).toMatchObject({
+    expect(raceEntries(zrl.slug, [split], cd)[0]).toMatchObject({
       routeName: 'Exclusive Loop',
       reason: 'this course isn\'t in our route data, so there is nothing to rank on it'
     })
   })
 
   it('rides an assigned bike where the organiser assigns one', () => {
-    const entries = raceEntries(racesToRank(zracing, '2026-12-20'), undefined)
+    const entries = raceEntries(zracing.slug, racesToRank(zracing, '2026-12-20'), undefined)
     expect(entry(entries, 'december-stage-3').ride?.assignedBike?.name).toContain('R4000 Roller Blade')
   })
 })
 
 describe('raceLink', () => {
   const [ab, cd] = groupChoices(racesToRank(zrl, DURING))
-  const link = (choice: typeof cd, slug: string) => raceLink('zrl', entry(raceEntries(racesToRank(zrl, DURING), choice), slug))
+  const link = (choice: typeof cd, slug: string) => raceLink('zrl', entry(raceEntries(zrl.slug, racesToRank(zrl, DURING), choice), slug))
 
   it('opens a split race on the rider\'s category group', () => {
     expect(link(cd, 'round-1-week-2')).toBe('/events/zrl/round-1-week-2?group=1')
@@ -92,7 +92,7 @@ describe('raceLink', () => {
   })
 
   it('has none for a race without a page', () => {
-    expect(raceLink('tour', entry(raceEntries(racesToRank(tour, DURING), undefined), 'stage-5-long'))).toBeUndefined()
+    expect(raceLink('tour', entry(raceEntries(tour.slug, racesToRank(tour, DURING), undefined), 'stage-5-long'))).toBeUndefined()
   })
 })
 

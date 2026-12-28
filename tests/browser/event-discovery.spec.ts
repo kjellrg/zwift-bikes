@@ -28,7 +28,7 @@ const TOUR = '/events/tour-de-zwift-2027'
 const week = (number: number) => `${SEASON}/round-1-week-${number}`
 const septemberStage = (number: number) => `${ZRACING}/september-stage-${number}`
 /**
- * Mid-round 1: week 1 has been run, week 2 is next, rounds 3-4 are unannounced.
+ * Mid-round 1: week 1 has been run, week 2 is next, round 4 is unannounced.
  * ZRacing's August round is over, and September's third stage is mid-window.
  */
 const DURING = new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`)
@@ -131,7 +131,7 @@ test.describe('event discovery', () => {
     await expect(links('Next 7 days').nth(2)).toHaveAttribute('href', `${week(2)}?group=1`)
     const later = await links('Later').evaluateAll(anchors => anchors.map(anchor => anchor.getAttribute('href')))
     expect(inPageOrder(later, LATER)).toEqual(LATER)
-    // Rounds 3 and 4 have no routes, so no page and no row; the series box says where the season stands.
+    // Round 4 has no routes, so no page and no row; the series box says where the season stands.
     await expect(page.locator(`a[href^="${SEASON}/round-4-"]`)).toHaveCount(0)
     await expect(hubGroup(page, 'Later')).not.toContainText('Round 4')
 

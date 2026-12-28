@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteWithMeta } from '../types/catalog'
-import { clampLaps, computeRouteTotals, MAX_LAPS, MAX_TOTAL_DISTANCE_KM, maxLapsForRoute } from './routeLaps'
+import { clampLaps, computeRouteTotals, MAX_LAPS, MAX_TOTAL_DISTANCE_KM, maxLapsForRoute, routeAsRidden } from './routeLaps'
 
 function testRoute(overrides: Partial<RouteWithMeta> & { distance: number, elevation: number }): RouteWithMeta {
   const climbRatio = overrides.elevation / overrides.distance
@@ -28,11 +28,12 @@ describe('maxLapsForRoute', () => {
     expect(maxLapsForRoute(testRoute({ distance: 10, elevation: 50, lap: false }))).toBe(1)
   })
 
-  it('lets a point-to-point route an event rides twice be ridden twice', () => {
-    const bologna = testRoute({ slug: 'time-trial', distance: 8.05, elevation: 236, lap: false })
-    expect(clampLaps(bologna, 2)).toBe(2)
-    expect(clampLaps(bologna, 3)).toBe(2)
-    expect(computeRouteTotals(bologna, 2)).toMatchObject({ laps: 2, distanceKm: 16.1, elevationM: 472 })
+  it('laps a point-to-point route only as the copy a race repeats, leaving the route itself at one', () => {
+    const bologna = testRoute({ distance: 8.05, elevation: 236, lap: false })
+    const raced = routeAsRidden(bologna, 2)
+    expect(computeRouteTotals(raced, 2)).toMatchObject({ laps: 2, distanceKm: 16.1, elevationM: 472 })
+    expect(clampLaps(raced, 3)).toBe(2)
+    expect(clampLaps(bologna, 2)).toBe(1)
   })
 
   it('is MAX_LAPS when the distance cap does not bind', () => {

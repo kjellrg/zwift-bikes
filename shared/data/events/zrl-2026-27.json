@@ -221,12 +221,12 @@
           "format": "scratch",
           "categories": [
             { "cats": ["A", "B"], "routeSlug": "muir-and-the-mountain", "routeName": "Muir And The Mountain", "laps": 1, "officialDistanceKm": 39.2, "officialElevationM": 914 },
-            { "cats": ["C", "D"], "routeSlug": "elevation-evaluation", "routeName": "Elevation Evaluation", "laps": 1, "officialDistanceKm": 27.7, "officialElevationM": 410 }
+            { "cats": ["C", "D"], "routeSlug": "elevation-evaluation", "routeName": "Elevation Evaluation", "laps": 1, "officialDistanceKm": 27.7, "officialElevationM": 410, "powerups": { "allowed": ["feather"], "note": "250 XP at the start; Feather at each arch" } }
           ],
           "note": "Climbing shapes both category races, with all points decided at the finish. A/B tackle the Epic KOM and the steep Radio Tower extension on Muir And The Mountain. C/D take on The Grade on Elevation Evaluation. Pace the long efforts carefully: a gap opened uphill can be difficult to close on the descent.",
           "powerups": { "allowed": ["burrito", "feather"], "note": "250 XP at the start for all categories. A/B receive Burrito or Feather with equal probability at each arch; C/D receive Feather at each arch." },
           "sourceUrl": "https://zwiftinsider.com/zrl-r21/",
-          "updatedAt": "2026-11-20"
+          "updatedAt": "2026-12-28"
         },
         {
           "slug": "round-2-week-3",
@@ -482,8 +482,9 @@
               "routeSlug": "time-trial",
               "routeName": "Bologna Time Trial",
               "laps": 2,
+              "repeatsRoute": true,
               "officialDistanceKm": 16.0,
-              "curatorNote": "WTRL publishes a custom 16.0 km on an 8.1 km lap, with 236.4 m of climbing per lap and no total, so officialElevationM is left out. The site ranks two full laps (16.1 km), allowed for this point-to-point route by EVENT_REPEAT_LAPS in shared/utils/routeLaps.ts. 'Bologna Giro TT Climb' is left unlinked: the site's Bologna TT segment page is the whole 8 km course, which may not be the stretch WTRL scores.",
+              "curatorNote": "WTRL publishes a custom 16.0 km on an 8.1 km lap, with 236.4 m of climbing per lap and no total, so officialElevationM is left out. The site ranks two full laps (16.1 km) of this point-to-point route, for this race only (repeatsRoute). 'Bologna Giro TT Climb' is left unlinked: the site's Bologna TT segment page is the whole 8 km course, which may not be the stretch WTRL scores.",
               "falSegments": [
                 { "name": "Bologna Giro TT Climb", "times": 1 }
               ],
@@ -493,7 +494,7 @@
             }
           ],
           "note": "A Race of Truth on the Bologna time trial course, with no drafting and no TT bikes. The race is 16.0 km, about 100 m short of two full laps, and the times here are for two full laps. Each lap ends with the steep climb to San Luca, so pace the first one with the second in mind.",
-          "powerups": { "allowed": [], "note": "The arches give XP bonuses only" },
+          "powerups": { "allowed": [], "note": "A large XP bonus in the pen and at the other arches" },
           "sourceUrl": "https://www.wtrl.racing/zrl/schedule/2026/r3/",
           "updatedAt": "2026-12-28"
         },

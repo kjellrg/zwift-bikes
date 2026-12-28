@@ -3,10 +3,10 @@ import type { EventRaceWithRoute } from '../../shared/types/events'
 
 /**
  * A Race as a season page schedules it (see `CONTEXT.md`): its date, what it
- * is and its format, and under them one tile across the line (`StageTiles`)
+ * is and its format, and under them one tile across the line (`RaceTiles`)
  * with its primary route's Silhouette and what it is run on. A race with
  * several Category groups that isn't split into tiles names one course line
- * per distinct course. `StageCard` is its counterpart for a race with a
+ * per distinct course. `RaceTileCard` is its counterpart for a race with a
  * choice to make.
  *
  * A race with a page is one link across the whole tile. A race the organiser
@@ -44,12 +44,12 @@ const props = defineProps<{
   bikeLine?: BikeLine
 }>()
 
-// The rider's line knows which Category group to open the race on (`StageTiles` follows it).
+// The rider's line knows which Category group to open the race on (`RaceTiles` follows it).
 const name = computed(() => [props.tag, raceDisplayName(props.race), props.theme && `(${props.theme})`].filter(Boolean).join(' '))
 const shownName = computed(() => props.inRound ? raceNameInRound(props.race) : raceDisplayName(props.race))
 const dates = computed(() => formatRaceDateRange(props.race.date, props.race.endDate))
 
-/** The link is named by the race and its dates, then the cue (`StageTiles`): "Week 2" is inside "Round 1 Week 2", so a speech-control user can say what they read. */
+/** The link is named by the race and its dates, then the cue (`RaceTiles`): "Week 2" is inside "Round 1 Week 2", so a speech-control user can say what they read. */
 const tile = computed(() => raceTile(props.race, props.seasonSlug, `${name.value}, ${dates.value}`))
 const tileLines = computed(() => props.bikeLine && { [props.race.slug]: props.bikeLine })
 </script>
@@ -79,7 +79,7 @@ const tileLines = computed(() => props.bikeLine && { [props.race.slug]: props.bi
         >{{ theme }}</span>
         <span class="ml-1 text-sm font-normal text-muted">{{ race.format ? RACE_FORMAT_LABELS[race.format] : 'Format to come' }}</span>
       </p>
-      <StageTiles
+      <RaceTiles
         :tiles="[tile]"
         :bike-lines="tileLines"
         class="mt-3"

@@ -18,7 +18,7 @@ import type { NoticeLink, RunRaceNotice } from '../../../shared/utils/runRaceNot
 import { buildRecommendationAnswer } from '../../../shared/utils/recommendationAnswer'
 import { assignedBikeRankingLine, buildRecommendQuery, DEFAULT_RIDER_INPUTS, LEAD_IN_LINK_KEY, LEAD_IN_LINK_OFF, liftFiltersForAssignedBike, riderInputsForRide, type AppliedRiderInputs, type Ride } from '../../../shared/utils/recommendQuery'
 import { raceRide, raceStatement, routeStatement, segmentStatement, type RaceStatement, type RideStatement } from '../../../shared/utils/rideStatement'
-import { maxLapsForRoute } from '../../../shared/utils/routeLaps'
+import { maxLapsForRoute, routeAsRidden } from '../../../shared/utils/routeLaps'
 import { getAllSegmentSummaries, getSegmentSummary, routeWithMetaForSegment } from '../../../shared/utils/routeSegments'
 import type { SiteFlags } from '../../../shared/utils/siteFlags'
 import { formatDistance } from '../../../shared/utils/units'
@@ -194,12 +194,15 @@ async function rankAsThePage<C extends CourseToRank>(
  * quoting a finish time has to be able to attribute it, or it will present
  * the default rider's time as the reader's.
  */
-function defaultRiderNote(rider: AppliedRiderInputs): string {
+function defaultRiderNote(rider: AppliedRiderInputs, ride?: Ride): string {
   const wkg = (rider.powerW / rider.weightKg).toFixed(2)
+  const repeat = ride?.course.repeat
   return `Ranked for the site's default rider - ${rider.weightKg} kg, ${rider.heightCm} cm, ${rider.powerW} W (${wkg} W/kg), ${draftWords(rider)} - because a request carries no profile. `
     + 'Every time below scales with those three numbers, so quote them alongside any time you repeat, and rank the reader\'s own with the API described at the end.'
     // The API rides solo by default, which is not how these times were made.
     + (rider.draftMode === 'solo' ? '' : ` Add \`draftMode=${rider.draftMode}\` to that request: without it the ride is solo.`)
+    // Nor does it lap a point-to-point route unless it is told whose laps these are.
+    + (repeat ? ` Add \`laps=${repeat.laps}&race=${repeat.race}\` too: without them this point-to-point route is ridden once.` : '')
 }
 
 /**
@@ -362,7 +365,7 @@ function rankingAssumptions(rider: AppliedRiderInputs, extra: string[], ride?: R
     '- One row per bike, paired with its own fastest wheelset for this ride; a frame Zwift sells in several paints is one row, the other paints named beside it.',
     ...extra,
     '',
-    defaultRiderNote(rider)
+    defaultRiderNote(rider, ride)
   ]
 }
 
@@ -572,8 +575,8 @@ function runRaceNoticeLines(notice: RunRaceNotice, origin: string): string[] {
 
 /**
  * Where the points are for the ranked group, as the page's scoring table
- * lists them: one row a segment in ride order, each scored pass counted,
- * and where along the ride each pass falls when the route data says.
+ * lists them: one row a segment, in the table's own order, each scored pass
+ * counted, and where along the ride each pass falls when the route data says.
  */
 function scoringLines(statement: RaceStatement, origin: string): string[] {
   const { rows } = statement.scoring
@@ -589,6 +592,7 @@ function scoringLines(statement: RaceStatement, origin: string): string[] {
       `| ${row.slug ? `[${row.name}](${origin}/segments/${row.slug}?rules=${statement.rules.format})` : row.name} | ${count(row.fal)} | ${count(row.fts)} |`
       + (positioned ? ` ${row.positionsKm.length ? row.positionsKm.map(km => formatDistance(km)).join(', ') : '-'} |` : '')),
     '',
+    ...(statement.scoring.orderNote ? [statement.scoring.orderNote, ''] : []),
     statement.rules.segmentLinkNote,
     ''
   ]
@@ -627,8 +631,9 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
   // ranked in its format's draft whatever the default draft mode is. A group
   // whose course the catalog does not have (ZRL runs C/D on an unlisted
   // "exclusive" route in week 6) can still be described, just not ranked.
-  const ride = raceRide(race, 0)
-  const course = ride ? getRouteBySlug(ride.course.slug) : undefined
+  const ride = raceRide(season.slug, race, 0)
+  const catalogRoute = ride ? getRouteBySlug(ride.course.slug) : undefined
+  const course = catalogRoute && routeAsRidden(catalogRoute, ride?.course.repeat?.laps)
   // Resolved once, for the statement and the totals alike, as the page does.
   const resolvedRide = course && ride ? rideForRoute(course, ride.laps, ride.ttFramesAllowed === false) : undefined
   const rider = riderInputsForRide(DEFAULT_RIDER_INPUTS, ride)

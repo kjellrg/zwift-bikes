@@ -404,6 +404,13 @@ describe('the race document', () => {
     expect(markdown).toContain('\n- 4 laps\n')
   })
 
+  it('ranks a point-to-point route over the laps its race repeats it for, and says how to ask the API for them', async () => {
+    const markdown = (await markdownDocumentFor('/events/zrl-2026-27/round-3-week-4')!(CONTEXT)).markdown
+    expect(markdown).toContain('2 laps, including any lead-in once')
+    expect(markdown).toContain('\n- 16.1 km')
+    expect(markdown).toContain('`laps=2&race=zrl-2026-27/round-3-week-4`')
+  })
+
   it('leads from one race of a stage to the other, linked only when it has a page', async () => {
     const long = (await markdownDocumentFor('/events/tour-de-zwift-2027/stage-1-long')!(PAUSED)).markdown
     expect(long).toMatch(/- \*\*Same stage\*\*: \[Stage 1 short race\]\(\S+\/events\/tour-de-zwift-2027\/stage-1-short\) - Tempus Fugit, 19\.6 km \/ 31 m, PowerUps: Draft, Aero/)
@@ -501,7 +508,7 @@ describe('a twin says everything its page\'s Ride statement says', () => {
 
     function statementFor(seasonSlug: string, raceSlug: string, today = CONTEXT.today) {
       const race = getRaceBySlug(seasonSlug, raceSlug) as RaceWithFormat
-      const ride = raceRide(race, 0)!
+      const ride = raceRide(seasonSlug, race, 0)!
       return raceStatement({ season: getSeasonBySlug(seasonSlug)!, race, groupIndex: 0, resolvedRide: rideForRoute(getRouteBySlug(ride.course.slug)!, ride.laps), today, siteUrl: SITE })
     }
 

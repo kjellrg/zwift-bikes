@@ -16,6 +16,7 @@ import {
   getSeasonBySlug,
   getSeasons,
   getUpcomingEventsForRoute,
+  groupLapsError,
   groupRoundsByAnnouncement,
   hasBeenRun,
   hasSplitCourses,
@@ -95,6 +96,16 @@ describe('schema rules contributors run into', () => {
     expect(eventSeasonSchema.safeParse({ ...season, seriesTag: 'ZRL' }).success).toBe(true)
     expect(eventSeasonSchema.safeParse(season).success).toBe(false)
     expect(eventSeasonSchema.safeParse({ ...season, seriesTag: '' }).success).toBe(false)
+  })
+
+  it('lets a group repeat a point-to-point route only with repeatsRoute, and take the flag nowhere else', () => {
+    const pointToPoint = { slug: 'time-trial', lap: false }
+    const lapRoute = { slug: 'innsbruckring', lap: true }
+    expect(groupLapsError({ laps: 2, repeatsRoute: true }, pointToPoint)).toBeUndefined()
+    expect(groupLapsError({ laps: 2 }, pointToPoint)).toContain('is ridden once')
+    expect(groupLapsError({ laps: 1, repeatsRoute: true }, pointToPoint)).toContain('with 1 lap')
+    expect(groupLapsError({ laps: 2, repeatsRoute: true }, lapRoute)).toContain('is a lap route')
+    expect(groupLapsError({ laps: 4 }, lapRoute)).toBeUndefined()
   })
 
   it('rejects a powerup the enum does not know', () => {

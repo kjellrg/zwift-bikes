@@ -86,6 +86,31 @@ describe('the recommend endpoints', () => {
     expect(setResponseHeader).toHaveBeenLastCalledWith(expect.anything(), 'X-Recommend-Cache', 'hit')
   })
 
+  // Bologna's time trial is point to point; ZRL's Round 3 Week 4 rides it twice.
+  it('gives a point-to-point route its second lap only for a request naming the race that repeats it', async () => {
+    routerSlug = 'time-trial'
+    const handler = await routeHandler()
+    const fastestSec = async (query: string) => {
+      const { combos } = await handler(eventFor(`/api/recommend/time-trial?weightKg=75&heightCm=175&powerW=225&limit=1${query}`))
+      return (combos[0] as { finishTimeSec: number }).finishTimeSec
+    }
+    const oneLap = await fastestSec('')
+    expect(await fastestSec('&laps=2')).toBe(oneLap)
+    expect(await fastestSec('&laps=2&race=zrl-2026-27/round-3-week-4')).toBeGreaterThan(oneLap * 1.8)
+  })
+
+  it.each([
+    'zrl-2026-27/no-such-race',
+    // A race, but on another route.
+    'zrl-2026-27/round-3-week-3',
+    'round-3-week-4'
+  ])('400s race=%s', async (race) => {
+    routerSlug = 'time-trial'
+    const error = await statusOf((await routeHandler())(eventFor(`/api/recommend/time-trial?laps=2&race=${race}`)))
+    expect(error).toMatchObject({ statusCode: 400, statusMessage: 'Invalid query parameters' })
+    expect(error.message).toContain('`race` must name a calendar race that rides "time-trial"')
+  })
+
   // Last: `getSiteFlags` memoises a KV read for a minute, module-wide.
   it('503s with Retry-After while the recommend kill switch is on', async () => {
     routerSlug = 'tempus-fugit'

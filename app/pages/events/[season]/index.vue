@@ -305,7 +305,7 @@ useHead(() => ({
               v-for="stage in groupByStage(round.races, stageKey)"
               :key="stage[0]!.slug"
             >
-              <StageCard
+              <RaceTileCard
                 v-if="stage.length > 1 || isSplitByGroup(stage[0]!)"
                 :races="stage"
                 :season-slug="season!.slug"

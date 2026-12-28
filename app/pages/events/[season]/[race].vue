@@ -51,7 +51,7 @@ const draftChoice = ref<DraftChoice>()
  * and nothing is ranked - the page still shows that group's published figures.
  */
 const ride = computed<Ride | undefined>(() => {
-  const raced = raceRide(race, categoryGroupIndex.value)
+  const raced = raceRide(season.slug, race, categoryGroupIndex.value)
   return raced && { ...raced, draftMode: draftChoice.value?.mode }
 })
 // The SELECTED group's course, which follows the selector the moment it
@@ -237,7 +237,7 @@ if (shareCard) {
         >
           Your race group
         </p>
-        <StageTiles
+        <RaceTiles
           :tiles="groups"
           :current="groups[categoryGroupIndex]?.key"
           current-label="Selected"
@@ -250,7 +250,7 @@ if (shareCard) {
         :aria-label="`${stageName(race)} races`"
         class="mt-6 max-w-3xl"
       >
-        <StageTiles
+        <RaceTiles
           :tiles="stage"
           :current="race.slug"
         />
@@ -320,6 +320,7 @@ if (shareCard) {
         </h2>
         <RaceScoringSegments
           :rows="statement.scoring.rows"
+          :order-note="statement.scoring.orderNote"
           :tbd="statement.scoring.tbd"
           :organizer="season.organizer"
           :group-label="statement.groupLabel"
@@ -360,6 +361,7 @@ if (shareCard) {
         >
           <RaceScoringSegments
             :rows="statement.scoring.rows"
+            :order-note="statement.scoring.orderNote"
             :tbd="statement.scoring.tbd"
             :organizer="season.organizer"
             :group-label="statement.groupLabel"

@@ -608,7 +608,7 @@ const TOOLS: ToolDefinition[] = [
       const route = getRouteBySlug(slug)
       if (!route) return failure(`No route with slug "${slug}". ${suggestRoutes(slug)}`)
 
-      const laps = route.lap ? clampLaps(route, Number(args.laps)) : 1
+      const laps = clampLaps(route, Number(args.laps))
       const leadIn = rideLeadIn(route, args.includeLeadIn !== false)
       const totals = computeRouteTotals(route, laps, leadIn !== 'left-out')
       const parsed = parseRecommendQuery(recommendRouteQuerySchema, {

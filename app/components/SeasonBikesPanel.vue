@@ -73,7 +73,7 @@ function press() {
       v-model="groupKey"
       legend="Your category group"
       orientation="horizontal"
-      :items="choices.map(choice => ({ label: choice.key, value: choice.key }))"
+      :items="choices.map(choice => ({ label: choice.label, value: choice.key }))"
       class="mt-4"
     />
     <p

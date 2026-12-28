@@ -44,7 +44,7 @@ if (segmentsMode) {
   }
   for (const route of found) {
     const lead = route.leadInDistance ? ` + ${route.leadInDistance} km lead-in` : ''
-    console.log(`${route.slug}  |  ${route.name}  |  ${route.world}  |  ${route.distance} km${lead}  |  ${route.elevation} m  |  ${route.lap ? 'lap route' : 'point-to-point (laps must be 1)'}`)
+    console.log(`${route.slug}  |  ${route.name}  |  ${route.world}  |  ${route.distance} km${lead}  |  ${route.elevation} m  |  ${route.lap ? 'lap route' : 'point-to-point (laps 1, unless the organiser repeats it)'}`)
   }
   console.log(`\n${found.length} route(s). Copy the first column into \`routeSlug\`; keep the organiser's own course name in \`routeName\`.`)
 }

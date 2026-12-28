@@ -2,6 +2,7 @@
 import type { ComboScore, RouteWithMeta } from '../../shared/types/catalog'
 import { rideForRoute } from '#shared/utils/recommendRide'
 import { raceRide } from '#shared/utils/rideStatement'
+import { routeAsRidden } from '#shared/utils/routeLaps'
 import { rideSilhouette } from '#shared/utils/silhouette'
 import { buildRecommendQuery, recommendEndpoint, riderInputsForRide, type Ride } from '../utils/recommendRequest'
 import { curatedExampleRoute, exampleRiderInputs, exampleRiderLabel, type ExampleRider } from '../utils/homeExample'
@@ -86,7 +87,7 @@ async function answer(ride: Ride, label: ExampleLabel, href: string, rider: Exam
   ])
   const top = ranking.combos[0]
   if (!top || top.finishTimeSec === undefined) return undefined
-  const live = rideForRoute(route, laps)
+  const live = rideForRoute(routeAsRidden(route, ride.course.repeat?.laps), laps)
   const totals = live.totals
   return {
     href,
@@ -126,7 +127,7 @@ onMounted(async () => {
   const next = preferences.showUpcomingRaces.value && eventsVisible.value ? getNextUpcomingRace(today) : undefined
   const groupIndex = next?.race.categories.findIndex(candidate => candidate.routeSlug) ?? -1
   const group = next?.race.categories[groupIndex]
-  const raced = next && raceRide(next.race, groupIndex)
+  const raced = next && raceRide(next.season.slug, next.race, groupIndex)
   let ride: Ride
   let label: ExampleLabel
   let href: string

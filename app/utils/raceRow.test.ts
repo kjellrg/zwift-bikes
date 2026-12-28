@@ -64,6 +64,13 @@ describe('raceCourseLines', () => {
 })
 
 describe('groupTiles', () => {
+  it('puts a group\'s own PowerUps on its tile, and the race\'s on the others', () => {
+    const tiles = groupTiles({
+      ...race([group({}), group({ cats: ['C', 'D'], powerups: { allowed: ['feather'] } })]),
+      powerups: { allowed: ['burrito', 'feather'] }
+    }, 'zrl')
+    expect(tiles.map(tile => tile.powerups)).toEqual(['PowerUps: Burrito, Feather', 'PowerUps: Feather'])
+  })
   it('gives each Category group a tile that opens the race on it, with laps where they are the split', () => {
     const tiles = groupTiles(race([
       group({ officialDistanceKm: 35.4, officialElevationM: 309 }),

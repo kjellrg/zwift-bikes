@@ -3,7 +3,7 @@ import type { EventRaceWithRoute } from '../../shared/types/events'
 
 /**
  * A choice the events pages schedule as one entry: its dates and name said
- * once, and the choices under them as tiles (`StageTiles`). That is a Stage
+ * once, and the choices under them as tiles (`RaceTiles`). That is a Stage
  * with a short and a long race, or one race whose Category groups ride
  * different courses or laps. `RaceCard` is its counterpart for a race with
  * nothing to choose, and the dates sit in the same column.
@@ -66,7 +66,7 @@ const tileLines = computed(() => {
         >{{ tag }}</span>{{ heading }}
         <span class="ml-1 text-sm font-normal text-muted">{{ format }}<template v-if="isStage">, short or long</template></span>
       </p>
-      <StageTiles
+      <RaceTiles
         :tiles="tiles"
         :bike-lines="tileLines"
         class="mt-3"

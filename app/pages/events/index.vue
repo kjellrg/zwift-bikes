@@ -182,7 +182,7 @@ useHead({
               v-for="row in group.rows"
               :key="`${row[0]!.seasonSlug}/${row[0]!.race.slug}`"
             >
-              <StageCard
+              <RaceTileCard
                 v-if="row.length > 1 || isSplitByGroup(row[0]!.race)"
                 :races="row.map(entry => entry.race)"
                 :season-slug="row[0]!.seasonSlug"

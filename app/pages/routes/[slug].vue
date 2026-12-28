@@ -54,8 +54,7 @@ if (routeError.value) throw createError({ statusCode: 404, statusMessage: 'Route
 // Declared AFTER the fetch above: `watch` reads its source eagerly on the
 // client, so referencing `routeData` any earlier is a TDZ crash on hydration.
 const lapOptions = computed(() => Array.from(
-  // A point-to-point route offers one, whatever an event rides it as.
-  { length: !routeData.value ? MAX_LAPS : routeData.value.lap ? maxLapsForRoute(routeData.value) : 1 },
+  { length: routeData.value ? maxLapsForRoute(routeData.value) : MAX_LAPS },
   (_, i) => ({ label: `${i + 1} lap${i === 0 ? '' : 's'}`, value: i + 1 })
 ))
 // A selection made on one route can outlive navigation to a shorter one -

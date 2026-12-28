@@ -1,5 +1,5 @@
 import { getRouteBySlug } from '../../../shared/utils/catalog'
-import { parseQuery, recommendRouteQuerySchema } from '../../utils/apiQuerySchemas'
+import { parseQuery, recommendRouteQuerySchema, routeForRace } from '../../utils/apiQuerySchemas'
 import type { RouteRanking } from '../../utils/rankRide'
 import { answerRecommendRequest } from '../../utils/recommendHttp'
 
@@ -17,5 +17,5 @@ export default defineEventHandler(async (event): Promise<RouteRanking> => {
   // `recommendRouteQuerySchema` and its field comments in
   // `server/utils/apiQuerySchemas.ts`. An invalid value throws a 400 here.
   const q = parseQuery(event, recommendRouteQuerySchema)
-  return answerRecommendRequest(event, { kind: 'route', route }, q)
+  return answerRecommendRequest(event, { kind: 'route', route: routeForRace(route, q.race) }, q)
 })

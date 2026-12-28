@@ -74,6 +74,18 @@ export const raceLengthSchema = z.enum(['short', 'long'])
 export const powerupSchema = z.enum(['feather', 'aero', 'draft', 'ghost', 'anvil', 'steamroller', 'burrito'])
 
 /**
+ * Which powerups the race allows. Absent entirely = the organiser hasn't
+ * published powerup rules - the UI then renders nothing at all about
+ * powerups, no placeholder. `allowed: []` = explicitly no powerups (a
+ * curated fact, rendered as a "No powerups" badge).
+ */
+export const racePowerupsSchema = z.strictObject({
+  allowed: z.array(powerupSchema),
+  /** Placement/context detail as published, e.g. "PowerUps are disabled in TTTs". */
+  note: z.string().optional()
+})
+
+/**
  * A segment where a points race awards points.
  *
  * ZRL scores two ways, and the same segment is often used for both: FAL
@@ -138,6 +150,14 @@ export const raceCategoryGroupSchema = z.strictObject({
   // race defined beyond the cap would break its own page's ranking fetch.
   laps: z.number().int().min(1).max(MAX_LAPS),
   /**
+   * The organiser rides this point-to-point route `laps` times, as a custom
+   * event distance. Only this race gets those laps: its pages and its requests
+   * carry them (`routeAsRidden`), and the route itself stays at one. Set it
+   * only with `laps` above 1 on a route that isn't lap-based - the validator
+   * checks both (`groupLapsError`).
+   */
+  repeatsRoute: z.boolean().optional(),
+  /**
    * Distance/elevation exactly as the organiser publishes them, for this
    * group. Display-only - see the note on the race page: the physics always
    * runs on the route's own geometry, never on these.
@@ -161,22 +181,15 @@ export const raceCategoryGroupSchema = z.strictObject({
    * wrong the moment the organiser fills the column in.
    */
   scoringSegmentsTbd: z.boolean().optional(),
+  /**
+   * The group's own PowerUp rules, where it gets a different set from the
+   * race's `powerups`, which it otherwise follows (`groupPowerups`).
+   */
+  powerups: racePowerupsSchema.optional(),
   /** Curator-facing commentary; never rendered. */
   curatorNote: z.string().optional()
 }).refine(group => group.cats.length > 0 || Boolean(group.label), {
   message: 'a category group needs lettered cats or a display label'
-})
-
-/**
- * Which powerups the race allows. Absent entirely = the organiser hasn't
- * published powerup rules - the UI then renders nothing at all about
- * powerups, no placeholder. `allowed: []` = explicitly no powerups (a
- * curated fact, rendered as a "No powerups" badge).
- */
-export const racePowerupsSchema = z.strictObject({
-  allowed: z.array(powerupSchema),
-  /** Placement/context detail as published, e.g. "PowerUps are disabled in TTTs". */
-  note: z.string().optional()
 })
 
 export const eventRaceSchema = z.strictObject({
@@ -625,11 +638,38 @@ export function hasSplitCourses(race: EventRace): boolean {
 
 /**
  * How a group is named everywhere it's shown: the curated `label` when set
- * (score-range series), otherwise `['A','B']` -> `'A/B'`, the way WTRL
- * writes it.
+ * (score-range series), "All categories" for one group of all four, otherwise
+ * `['A','B']` -> `'A/B'`, the way WTRL writes it.
  */
 export function formatCategoryGroup(group: Pick<RaceCategoryGroup, 'cats' | 'label'>): string {
-  return group.label ?? group.cats.join('/')
+  // WTRL's four categories in one group read better as words than as `A/B/C/D`.
+  return group.label ?? (group.cats.length >= 4 ? 'All categories' : group.cats.join('/'))
+}
+
+/** A Category group's PowerUp rules: its own where it gets a different set, else the race's. */
+export function groupPowerups(
+  race: Pick<EventRace, 'powerups'>,
+  group: Pick<RaceCategoryGroup, 'powerups'> | undefined
+): RacePowerups | undefined {
+  return group?.powerups ?? race.powerups
+}
+
+/**
+ * What is wrong with a group's lap count on its route, as the validator and the
+ * scaffolder say it; undefined when nothing is. A point-to-point route is
+ * ridden once unless the group says its organiser repeats it (`repeatsRoute`),
+ * and the flag means nothing anywhere else.
+ */
+export function groupLapsError(
+  group: Pick<RaceCategoryGroup, 'laps' | 'repeatsRoute'>,
+  route: { slug: string, lap: boolean }
+): string | undefined {
+  if (group.repeatsRoute) {
+    if (route.lap) return `sets repeatsRoute on "${route.slug}", which is a lap route - laps alone says how often it is ridden`
+    if (group.laps === 1) return `sets repeatsRoute with 1 lap of "${route.slug}" - drop the flag, or give the lap count`
+  } else if (!route.lap && group.laps > 1) {
+    return `is set to ${group.laps} laps, but "${route.slug}" is a point-to-point route that is ridden once (set repeatsRoute if the organiser really rides it ${group.laps} times)`
+  }
 }
 
 /** The race's last day - `date` itself for single-day races. */

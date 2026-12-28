@@ -15,7 +15,7 @@ import { NuxtLink } from '#components'
  * answer below them.
  */
 const props = defineProps<{
-  tiles: StageTile[]
+  tiles: RaceTile[]
   /** The tile the page is about, by its key. None on a listing. */
   current?: string
   /** What the current tile says of itself. */
@@ -28,10 +28,10 @@ const props = defineProps<{
 
 const emit = defineEmits<{ select: [key: string] }>()
 
-const tag = (tile: StageTile) => props.selectable ? 'button' : tile.to ? NuxtLink : 'div'
+const tag = (tile: RaceTile) => props.selectable ? 'button' : tile.to ? NuxtLink : 'div'
 
 /** What a tile's link is called: the race, what it leads to, and the rider's fastest setup for it. */
-const linkName = (tile: StageTile, current: boolean, line: BikeLine | undefined) =>
+const linkName = (tile: RaceTile, current: boolean, line: BikeLine | undefined) =>
   bikeLinkName(`${tile.name}${current ? ', this race' : ' – Fastest bike for it'}`, line)
 </script>
 

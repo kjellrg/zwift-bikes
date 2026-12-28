@@ -3,6 +3,7 @@ import {
   categoryGroup,
   formatCategoryGroup,
   getRoundForRace,
+  groupPowerups,
   hasBeenRun,
   hasSplitCourses,
   isRacePublishable,
@@ -110,6 +111,8 @@ export interface RaceStatement extends RideStatementBase {
   /** Where the points are, for the selected group. */
   scoring: {
     rows: ScoringRow[]
+    /** Why the rows are in the organiser's order rather than ride order, and what that stars - see `scoringRows`. Absent in ride order. */
+    orderNote: string | undefined
     /** The scoring segments that have a page here, starred on the Course hero. */
     starredSlugs: string[]
     /** The organiser has yet to publish them - a different thing from listing none. */
@@ -147,13 +150,19 @@ export interface RaceStatement extends RideStatementBase {
 /**
  * The Ride a Category group races: its course and laps and every rule the
  * Race format fixes. No Ride for a group on a route the catalog does not
- * have, which nothing can be ranked for.
+ * have, which nothing can be ranked for. `seasonSlug` names the race where
+ * the group repeats a point-to-point route (`repeatsRoute`), the one case the
+ * Ride has to say which race it is.
  */
-export function raceRide(race: RaceWithFormat, groupIndex: number): Ride | undefined {
+export function raceRide(seasonSlug: string, race: RaceWithFormat, groupIndex: number): Ride | undefined {
   const group = categoryGroup(race, groupIndex)
   if (!group?.routeSlug) return undefined
   return {
-    course: { kind: 'route', slug: group.routeSlug },
+    course: {
+      kind: 'route',
+      slug: group.routeSlug,
+      ...(group.repeatsRoute ? { repeat: { race: `${seasonSlug}/${race.slug}`, laps: group.laps } } : {})
+    },
     laps: group.laps,
     ...rideRulesForFormat(race.format),
     ...(race.assignedBike ? { assignedBike: race.assignedBike } : {})
@@ -176,15 +185,18 @@ export function officialFiguresDiffer(
 }
 
 /**
- * The scoring segments of one group in the order the rider meets them.
+ * The scoring segments of one group, in ride order where that is known.
  *
  * ZRL usually scores the same sprint both ways, so the two published lists
  * are merged into one row per segment rather than printed twice. Each row's
  * passes come from the same lap-expanded occurrences the profile and the
  * climb and sprint cards use, so a "2x" in the table and two starred markers
- * on the profile are the same two passes. A points race is ridden in course
- * order, not in the order the organiser listed the segments; a segment with
- * no position sorts last, keeping its published order among them.
+ * on the profile are the same two passes.
+ *
+ * A points race is ridden in course order, not in the order the organiser
+ * listed the segments, so the rows are in the order the rider meets them.
+ * That order is only known when every row has a position: if any row lacks
+ * one, the whole table keeps the organiser's published order.
  */
 export function scoringRows(group: RaceCategoryGroup | undefined, ride: Pick<RecommendRide, 'climbs' | 'sprints'> | undefined): ScoringRow[] {
   if (!group) return []
@@ -208,9 +220,11 @@ export function scoringRows(group: RaceCategoryGroup | undefined, ride: Pick<Rec
       positions.set(occurrence.slug, [...positions.get(occurrence.slug) ?? [], occurrence.rideFromKm])
     }
   }
-  return [...rows.values()]
+  const placed = [...rows.values()]
     .map(row => ({ ...row, positionsKm: row.slug ? [...positions.get(row.slug) ?? []].sort((a, b) => a - b) : [] }))
-    .sort((a, b) => (a.positionsKm[0] ?? Infinity) - (b.positionsKm[0] ?? Infinity))
+  return placed.every(row => row.positionsKm.length)
+    ? placed.sort((a, b) => a.positionsKm[0]! - b.positionsKm[0]!)
+    : placed
 }
 
 /**
@@ -268,6 +282,10 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     : undefined
 
   const rows = scoringRows(group, ride)
+  const positioned = rows.filter(row => row.positionsKm.length).length
+  const orderNote = positioned === rows.length
+    ? undefined
+    : `Segments are in the order ${season.organizer} publishes them${positioned ? '; only the passes with a known position are starred on the course profile' : ''}.`
   const tbd = Boolean(group?.scoringSegmentsTbd)
   // A points race with nothing listed is a real, published state, worth
   // saying out loud rather than an empty table that looks like a failure.
@@ -275,9 +293,9 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
 
   // Curated fact only: absent PowerUp data is nothing to say; `allowed: []`
   // is explicitly none.
-  const powerups = race.powerups
+  const powerups = groupPowerups(race, group)
   const powerupsLine = powerups
-    ? `PowerUps: ${powerups.allowed.length ? powerups.allowed.map(powerup => POWERUP_LABELS[powerup]).join(', ') : 'none'}${powerups.note ? ` - ${powerups.note}` : ''}.`
+    ? `PowerUps: ${powerups.allowed.length ? powerups.allowed.map(powerup => POWERUP_LABELS[powerup]).join(', ') : 'none'}${powerups.note ? ` - ${powerups.note.replace(/\.$/, '')}` : ''}.`
     : undefined
 
   const other = round && stageRaces(round.races, race).find(entry => entry.slug !== race.slug)
@@ -353,6 +371,7 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     officialFiguresNote,
     scoring: {
       rows,
+      orderNote,
       starredSlugs: [...new Set(rows.map(row => row.slug).filter((slug): slug is string => Boolean(slug)))],
       tbd,
       shown: rows.length > 0 || scoresWithoutSegments || tbd
@@ -367,7 +386,7 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
           otherGroup.officialDistanceKm !== undefined ? formatDistance(otherGroup.officialDistanceKm) : undefined,
           otherGroup.officialElevationM !== undefined ? formatElevation(otherGroup.officialElevationM) : undefined
         ].filter(Boolean).join(' / '),
-        powerupsLabel(other.powerups)
+        powerupsLabel(groupPowerups(other, otherGroup))
       ].filter(Boolean).join(', ')
     },
     hasRun,

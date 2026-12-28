@@ -117,7 +117,7 @@ export type EstimateDraft
  * (no real wheel choice - see `classifyBikeFrame.ts`).
  *
  * `laps` (default 1, clamped via `clampLaps` - forced to 1 for non-lap
- * routes) repeats the route's own distance/grade `laps` times, while the
+ * routes a race doesn't repeat) repeats the route's own distance/grade `laps` times, while the
  * route's `leadInDistance`/`leadInElevation` (if any) is only ridden ONCE
  * regardless of lap count, matching how Zwift races actually work (ride the
  * lead-in once, then complete N laps of the course). The lead-in's own

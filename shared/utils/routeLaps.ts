@@ -21,31 +21,35 @@ export const MAX_LAPS = 15
 export const MAX_TOTAL_DISTANCE_KM = 200
 
 /**
- * Point-to-point routes an organiser rides more than once, as a custom event
- * distance. Only the race asks for these laps: a route page and the MCP tools
- * go by `route.lap` and keep offering one.
- *
- * `time-trial`: ZRL 2026/27 Round 3 Week 4 is 16.0 km on Bologna's 8.05 km.
+ * The route as a race rides it: given `repeatLaps`, a copy of a point-to-point
+ * route that may be lapped that many times (a race's `repeatsRoute`), and
+ * otherwise the route itself. Everything that times or totals a Ride clamps
+ * its laps against the route it is handed, so this is how the allowance
+ * travels. The catalog's own record is never changed.
  */
-const EVENT_REPEAT_LAPS: Readonly<Record<string, number>> = { 'time-trial': 2 }
-
-/**
- * The largest lap count `clampLaps` will honour on `route`: `MAX_LAPS`,
- * further reduced so the total ride fits `MAX_TOTAL_DISTANCE_KM`. Exported
- * for the route page's lap picker and the MCP tool text, so what is offered
- * and what is honoured come from one function and can't drift.
- */
-export function maxLapsForRoute(route: RouteWithMeta): number {
-  if (!route.lap) return EVENT_REPEAT_LAPS[route.slug] ?? 1
-  if (!route.distance) return MAX_LAPS
-  const byDistance = Math.floor((MAX_TOTAL_DISTANCE_KM - (route.leadInDistance ?? 0)) / route.distance)
-  return Math.min(MAX_LAPS, Math.max(1, byDistance))
+export function routeAsRidden(route: RouteWithMeta, repeatLaps: number | undefined): RouteWithMeta {
+  return repeatLaps === undefined ? route : { ...route, repeatLaps }
 }
 
 /**
- * Clamps a requested lap count to `1..maxLapsForRoute(route)`, and forces it
- * to exactly 1 for routes that aren't lap-based at all (`route.lap === false`
- * - point-to-point routes can only be ridden once).
+ * The largest lap count `clampLaps` will honour on `route`: `MAX_LAPS`, or for
+ * a point-to-point route 1 (`repeatLaps` where a race repeats it, see
+ * `routeAsRidden`), further reduced so the total ride fits
+ * `MAX_TOTAL_DISTANCE_KM`. Exported for the route page's lap picker and the
+ * MCP tool text, so what is offered and what is honoured come from one
+ * function and can't drift.
+ */
+export function maxLapsForRoute(route: RouteWithMeta): number {
+  const most = route.lap ? MAX_LAPS : route.repeatLaps ?? 1
+  if (!route.distance) return most
+  const byDistance = Math.floor((MAX_TOTAL_DISTANCE_KM - (route.leadInDistance ?? 0)) / route.distance)
+  return Math.min(most, Math.max(1, byDistance))
+}
+
+/**
+ * Clamps a requested lap count to `1..maxLapsForRoute(route)`, which is exactly
+ * 1 for a route that isn't lap-based (`route.lap === false`) unless it is the
+ * copy a race repeats (`routeAsRidden`).
  */
 export function clampLaps(route: RouteWithMeta, laps: number | undefined): number {
   if (!laps || !Number.isFinite(laps)) return 1
