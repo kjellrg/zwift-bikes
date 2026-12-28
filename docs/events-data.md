@@ -61,6 +61,8 @@ A pair is two races with the same `round` and `week`, one with `"length": "short
 
 Leave `length` out for a race that is alone in its week, as in ZRL and ZRacing.
 
+The same tiles draw every other race on those pages (`RaceCard`): one across the line, or, where its Category groups ride different courses or laps, one for each group (`StageCard`), which on the race page are the control that picks the group.
+
 ## What the format decides
 
 The format is not decoration — it is the whole equipment rule, and three helpers in `shared/utils/events.ts` read it:
@@ -166,7 +168,7 @@ A season follows the same rule once every one of its rounds has been run (`seaso
 
 ## The validator's rules
 
-Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round, except a stage's short and long race, which must share the same dates; two races of one length in a stage; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route; a scoring-segment slug with no segment page; a pen listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name; an `assignedBike` whose frame ID and name don't match one catalog frame, or a TT frame assigned in a format that bars TT bikes.
+Errors (build-blocking): unknown/duplicate race slugs or paths; `race.round` disagreeing with its round; dates outside the round's range; `endDate` before `date` or past the round's end; overlapping race windows within a round, except a stage's short and long race, which must share the same dates; two races of one length in a stage; a `routeSlug` zwift-data doesn't have; laps > 1 on a point-to-point route, unless an organiser rides it more than once and it is listed in `EVENT_REPEAT_LAPS` (`shared/utils/routeLaps.ts`); a scoring-segment slug with no segment page; a pen listed in two groups; non-ascending dates within a round; a group with neither route slug nor route name; an `assignedBike` whose frame ID and name don't match one catalog frame, or a TT frame assigned in a format that bars TT bikes.
 
 Warnings: slug off the series convention; a short or long race with no other race in its stage; route name not matching the slug's route (mis-mapping signature); missing `routeName`; published figures the race page shows beside its own totals (0.15 km or 5 m off, the page's own rule), noting whether a `curatorNote` documents the divergence; a pen-based race not covering A–D; a points race or Race of Truth with no scoring segments and no `scoringSegmentsTbd`; missing `note` or `sourceUrl` on a publishable race.
 

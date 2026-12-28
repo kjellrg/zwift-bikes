@@ -183,7 +183,7 @@ useHead({
               :key="`${row[0]!.seasonSlug}/${row[0]!.race.slug}`"
             >
               <StageCard
-                v-if="row.length > 1"
+                v-if="row.length > 1 || isSplitByGroup(row[0]!.race)"
                 :races="row.map(entry => entry.race)"
                 :season-slug="row[0]!.seasonSlug"
                 :tag="row[0]!.tag"
@@ -193,7 +193,6 @@ useHead({
                 v-else
                 :race="row[0]!.race"
                 :season-slug="row[0]!.seasonSlug"
-                :shape="row[0]!.race.silhouette"
                 :tag="row[0]!.tag"
                 :theme="row[0]!.theme"
                 :when="mounted ? relativeRaceDay(row[0]!.race, today) : undefined"

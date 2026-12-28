@@ -29,10 +29,6 @@ const race = found
 // group is the page's primary control, not a footnote. A Category group (see
 // `CONTEXT.md`) is the race's, never the rider's: the laps come with it.
 const categoryGroupIndex = ref(0)
-const categoryGroupOptions = race.categories.map((group, index) => ({
-  label: `${formatCategoryGroup(group)} – ${group.laps} lap${group.laps === 1 ? '' : 's'}`,
-  value: index
-}))
 
 /**
  * The draft the rider, or a link, chose for this race, in place of the one its format is
@@ -78,25 +74,30 @@ const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
 const today = useToday()
 
 /**
- * The race's Stage, where it holds a short and a long race: the two as tiles
- * under the heading, this one marked, the other the way to its own page. The
- * drawings and worlds are the season endpoint's, the same rows the season
- * page draws, cut to this stage so the payload carries two races and not a
- * calendar. The calendar module's own entries stand in while that is pending
- * or has failed, so the way to the other race never depends on a fetch.
+ * The race's choices as tiles under the heading: its Stage's short and long
+ * race, where it has both, or its Category groups, where there is more than
+ * one. The drawings and worlds are the season endpoint's, the same rows the
+ * season page draws, cut to these races so the payload carries two races at
+ * most and not a calendar. The calendar module's own entries stand in while
+ * that is pending or has failed, so the choice never depends on a fetch.
  */
 const calendarStage = stageRaces(getRoundForRace(season, race)?.races ?? [], race)
 const hasOtherRace = calendarStage.length > 1
+const hasGroups = race.categories.length > 1
 const stageData = useAsyncData(
   `race-stage-${seasonSlug.value}-${raceSlug.value}`,
   async () => {
-    if (!hasOtherRace) return null
+    if (!hasOtherRace && !hasGroups) return null
     const { rounds } = await $fetch<EventSeasonWithRoutes>(`/api/events/${season.slug}`)
-    const slugs = calendarStage.map(entry => entry.slug)
+    const slugs = hasOtherRace ? calendarStage.map(entry => entry.slug) : [race.slug]
     return rounds.flatMap(round => round.races).filter(entry => slugs.includes(entry.slug))
   }
 )
 const stage = computed(() => stageTiles(stageData.data.value?.length ? stageRaces(stageData.data.value, stageData.data.value[0]!) : calendarStage, season.slug))
+const groups = computed(() => groupTiles(stageData.data.value?.find(entry => entry.slug === race.slug) ?? race, season.slug))
+const selectGroup = (key: string) => {
+  categoryGroupIndex.value = groups.value.findIndex(tile => tile.key === key)
+}
 
 const siteConfig = useSiteConfig()
 // Everything this page shows about its Ranking - see `useRankingPage` - and
@@ -130,7 +131,7 @@ await Promise.all([courseReady, rankingPage.ready, stageData])
 // either: they could not change its ranking.
 useSharedView(
   { bikeSearch, bikeSearchDebounced },
-  { key: 'group', value: categoryGroupIndex, min: 0, max: () => categoryGroupOptions.length - 1 },
+  { key: 'group', value: categoryGroupIndex, min: 0, max: () => race.categories.length - 1 },
   { filtersLocked: Boolean(race.assignedBike), formatDraft: { format: () => race.format, choice: draftChoice } }
 )
 
@@ -225,22 +226,23 @@ if (shareCard) {
            choosing a group redraws the Fact row and the course before the
            answer is read. Laps are not offered: they come with the group. -->
       <div
-        v-if="categoryGroupOptions.length > 1"
-        class="mt-4 flex flex-wrap items-center gap-3"
+        v-if="hasGroups"
+        role="group"
+        aria-labelledby="race-group-label"
+        class="mt-6 max-w-3xl"
       >
-        <label
-          for="race-group"
-          class="text-sm text-muted"
-        >Your race group</label>
-        <USelectMenu
-          id="race-group"
-          v-model="categoryGroupIndex"
-          value-key="value"
-          :items="categoryGroupOptions"
-          :search-input="false"
-          size="sm"
-          class="w-60 max-w-full"
-          aria-label="Your race group"
+        <p
+          id="race-group-label"
+          class="mb-2 text-sm text-muted"
+        >
+          Your race group
+        </p>
+        <StageTiles
+          :tiles="groups"
+          :current="groups[categoryGroupIndex]?.key"
+          current-label="Selected"
+          selectable
+          @select="selectGroup"
         />
       </div>
       <nav
@@ -299,7 +301,7 @@ if (shareCard) {
         :title="`${statement.routeName} isn't in the public route catalog`"
       >
         <p>
-          {{ season.organizer }} runs {{ statement.groupLabel }} on an event-exclusive route we have no data for, so there is no distance, elevation or surface to simulate against – and a ranking computed from a guess would be worse than none. The published figures above are {{ season.organizer }}'s own.<template v-if="categoryGroupOptions.length > 1">
+          {{ season.organizer }} runs {{ statement.groupLabel }} on an event-exclusive route we have no data for, so there is no distance, elevation or surface to simulate against – and a ranking computed from a guess would be worse than none. The published figures above are {{ season.organizer }}'s own.<template v-if="hasGroups">
             Pick another race group above to see recommendations for the routes we do have.
           </template>
         </p>

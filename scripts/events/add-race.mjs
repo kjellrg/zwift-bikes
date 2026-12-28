@@ -22,6 +22,7 @@ import { spawnSync } from 'node:child_process'
 import { loadSharedModule } from '../route-surfaces/loadShared.mjs'
 
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
+const { maxLapsForRoute } = loadSharedModule('shared/utils/routeLaps.ts')
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(__dirname, '../..')
@@ -136,7 +137,7 @@ async function main() {
     const route = await pickRoute()
     const routeName = await ask('Course name as the organiser publishes it', route?.name)
     const laps = await askInt('Laps', 1)
-    if (route && laps > 1 && !route.lap) throw new Error(`"${route.slug}" is point-to-point - laps must be 1`)
+    if (route && !route.lap && laps > maxLapsForRoute(route)) throw new Error(`"${route.slug}" is point-to-point - laps must be at most ${maxLapsForRoute(route)}`)
     const officialDistanceKm = await askOptionalNumber('Published distance, km')
     const officialElevationM = await askOptionalNumber('Published elevation, m')
 

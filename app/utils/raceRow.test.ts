@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventRaceCategoryWithRoute, EventRaceRoute, EventRaceWithRoute } from '../../shared/types/events'
-import { raceCourseLines, stageTiles, type RaceCourseLine } from './raceRow'
+import { groupTiles, raceCourseLines, raceTile, stageTiles, type RaceCourseLine } from './raceRow'
 
 const innsbruck: EventRaceRoute = { slug: 'innsbruckring', name: 'Innsbruckring', world: 'innsbruck', worldName: 'Innsbruck', distance: 8.8, elevation: 77 }
 
@@ -60,6 +60,26 @@ describe('raceCourseLines', () => {
   it('says the route is to come for a group with no course named', () => {
     const lines = raceCourseLines(race([group({ routeSlug: undefined, routeName: undefined, route: undefined })]))
     expect(printed(lines[0]!)).toBe('Route to come')
+  })
+})
+
+describe('groupTiles', () => {
+  it('gives each Category group a tile that opens the race on it, with laps where they are the split', () => {
+    const tiles = groupTiles(race([
+      group({ officialDistanceKm: 35.4, officialElevationM: 309 }),
+      group({ cats: ['C', 'D'], laps: 3, officialDistanceKm: 26.6, officialElevationM: 232 })
+    ]), 'zrl')
+    expect(tiles.map(tile => [tile.title, tile.to, tile.courses[0]!.figures])).toEqual([
+      ['A/B', '/events/zrl/round-1-week-2', '4 laps · 35.4 km / 309 m'],
+      ['C/D', '/events/zrl/round-1-week-2?group=1', '3 laps · 26.6 km / 232 m']
+    ])
+  })
+})
+
+describe('raceTile', () => {
+  it('draws a race with nothing to choose as one tile naming its riders, its course and its PowerUps', () => {
+    const tile = raceTile({ ...race([group({ cats: ['A', 'B', 'C', 'D'] })]), powerups: { allowed: [] } }, 'zrl', 'Round 1 Week 2, Tue 29 Sep')
+    expect([tile.title, tile.to, tile.powerups]).toEqual(['All categories', '/events/zrl/round-1-week-2', 'No PowerUps'])
   })
 })
 

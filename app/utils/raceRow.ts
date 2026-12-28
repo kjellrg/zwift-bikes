@@ -69,10 +69,14 @@ export function noRacePageReason(race: EventRace): string {
     : 'the organiser hasn\'t published the details yet'
 }
 
-/** One race of a Stage as its tile draws it, on the events pages and on both race pages. */
+/**
+ * One tile of a choice drawn side by side: a Stage's short or long race, on
+ * the events pages and on both race pages, or one Category group of a race
+ * whose groups ride different courses or laps.
+ */
 export interface StageTile {
   key: string
-  /** `Short` or `Long`: the choice the pair puts to the rider. */
+  /** `Short` or `Long`, or the group: `A/B`. */
   title: string
   /** `Stage 1 short race`, which the link is named by away from its stage's heading. */
   name: string
@@ -100,6 +104,55 @@ export function stageTiles(races: EventRaceWithRoute[], seasonSlug: string): Sta
     powerups: powerupsLabel(race.powerups),
     shape: race.silhouette
   }))
+}
+
+/**
+ * The one tile of a race that isn't split into a choice, saying every course
+ * it is run on. `name` is what its link is called.
+ */
+export function raceTile(race: EventRaceWithRoute, seasonSlug: string, name: string): StageTile {
+  // WTRL's four pens in one group read better as words than as `A/B/C/D`.
+  const groups = race.categories.map(group => group.label ?? (group.cats.length >= 4 ? 'All categories' : group.cats.join('/')))
+  return {
+    key: race.slug,
+    title: groups.join(' and ') || 'Details to come',
+    name,
+    ...(isRacePublishable(race) ? { to: `/events/${seasonSlug}/${race.slug}` } : { reason: noRacePageReason(race) }),
+    courses: raceCourseLines(race),
+    powerups: powerupsLabel(race.powerups),
+    shape: race.silhouette
+  }
+}
+
+/** Whether a race is drawn as its Category groups' tiles: it has a page, and its groups ride different courses or laps. */
+export function isSplitByGroup(race: EventRace): boolean {
+  return race.categories.length > 1 && isRacePublishable(race)
+}
+
+/**
+ * The tiles of one race's Category groups, in the organiser's order. The
+ * PowerUps are the race's, so every tile says the same ones. The `to` of a
+ * tile is what `raceLink` writes for that group. `name` is the race as its
+ * links are called, which each tile's group is added to.
+ */
+export function groupTiles(race: EventRaceWithRoute, seasonSlug: string, name = raceDisplayName(race)): StageTile[] {
+  // Said on every tile or none: the same route over 4 and 3 laps is the split.
+  const saysLaps = race.categories.some(group => group.laps > 1)
+  return race.categories.map((group, index) => {
+    const label = formatCategoryGroup(group)
+    const laps = saysLaps ? `${group.laps} lap${group.laps === 1 ? '' : 's'}` : undefined
+    return {
+      key: `${race.slug}/${index}`,
+      title: label,
+      name: `${name}, ${label}`,
+      ...(isRacePublishable(race) ? { to: `/events/${seasonSlug}/${race.slug}${index ? `?group=${index}` : ''}` } : {}),
+      ...(!group.routeSlug ? { reason: noRacePageReason({ ...race, categories: [group] }) } : {}),
+      courses: raceCourseLines({ ...race, categories: [group] })
+        .map(line => ({ ...line, figures: [laps, line.figures].filter(Boolean).join(' · ') || undefined })),
+      powerups: powerupsLabel(race.powerups),
+      shape: group.silhouette
+    }
+  })
 }
 
 /** Whether a race's details were taken from ZwiftInsider, which the race page then credits. */

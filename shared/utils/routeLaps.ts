@@ -21,13 +21,22 @@ export const MAX_LAPS = 15
 export const MAX_TOTAL_DISTANCE_KM = 200
 
 /**
+ * Point-to-point routes an organiser rides more than once, as a custom event
+ * distance. Only the race asks for these laps: a route page and the MCP tools
+ * go by `route.lap` and keep offering one.
+ *
+ * `time-trial`: ZRL 2026/27 Round 3 Week 4 is 16.0 km on Bologna's 8.05 km.
+ */
+const EVENT_REPEAT_LAPS: Readonly<Record<string, number>> = { 'time-trial': 2 }
+
+/**
  * The largest lap count `clampLaps` will honour on `route`: `MAX_LAPS`,
  * further reduced so the total ride fits `MAX_TOTAL_DISTANCE_KM`. Exported
  * for the route page's lap picker and the MCP tool text, so what is offered
  * and what is honoured come from one function and can't drift.
  */
 export function maxLapsForRoute(route: RouteWithMeta): number {
-  if (!route.lap) return 1
+  if (!route.lap) return EVENT_REPEAT_LAPS[route.slug] ?? 1
   if (!route.distance) return MAX_LAPS
   const byDistance = Math.floor((MAX_TOTAL_DISTANCE_KM - (route.leadInDistance ?? 0)) / route.distance)
   return Math.min(MAX_LAPS, Math.max(1, byDistance))

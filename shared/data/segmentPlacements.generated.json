@@ -1772,6 +1772,12 @@
       "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
+      "route": "its-really-sgurry",
+      "segment": "breakaway-brae",
+      "reason": "held",
+      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
+    },
+    {
       "route": "watt-goes-up-must-come-down",
       "segment": "stoneway-sprint",
       "reason": "no-segment-track",
@@ -1782,6 +1788,12 @@
       "segment": "acropolis-sprint",
       "reason": "no-segment-track",
       "detail": "the segment has no Strava id in zwift-data, so no track"
+    },
+    {
+      "route": "its-a-bit-sgurry",
+      "segment": "breakaway-brae",
+      "reason": "held",
+      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
       "route": "better-lap-than-never",

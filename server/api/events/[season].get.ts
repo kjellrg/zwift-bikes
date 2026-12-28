@@ -44,8 +44,10 @@ export default defineEventHandler((event): EventSeasonWithRoutes => {
             if (!route) return { ...group }
 
             const totals = computeRouteTotals(route, group.laps)
+            const groupSilhouette = race.categories.length > 1 ? routeCardSilhouette(route.slug) : undefined
             return {
               ...group,
+              ...(groupSilhouette ? { silhouette: groupSilhouette } : {}),
               // Not `toRouteSummary` - see `EventRaceRoute`. A calendar row shows
               // a name, a world and a distance; the summary would also ship the
               // route's full elevation profile and surface segments.

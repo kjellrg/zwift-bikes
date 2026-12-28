@@ -120,6 +120,8 @@ export interface BikeLine {
   note?: string
   /** See `raceLink`. */
   to?: string
+  /** The rider's Category group in this race, as `RaceEntry.groupIndex`. */
+  group?: number
 }
 
 export function bikeLine(entry: RaceEntry, result: RaceResult | undefined, running: boolean): BikeLine {

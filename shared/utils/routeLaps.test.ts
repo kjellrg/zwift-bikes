@@ -28,6 +28,13 @@ describe('maxLapsForRoute', () => {
     expect(maxLapsForRoute(testRoute({ distance: 10, elevation: 50, lap: false }))).toBe(1)
   })
 
+  it('lets a point-to-point route an event rides twice be ridden twice', () => {
+    const bologna = testRoute({ slug: 'time-trial', distance: 8.05, elevation: 236, lap: false })
+    expect(clampLaps(bologna, 2)).toBe(2)
+    expect(clampLaps(bologna, 3)).toBe(2)
+    expect(computeRouteTotals(bologna, 2)).toMatchObject({ laps: 2, distanceKm: 16.1, elevationM: 472 })
+  })
+
   it('is MAX_LAPS when the distance cap does not bind', () => {
     // 10km/lap: MAX_LAPS laps = 150km, inside the cap.
     expect(maxLapsForRoute(testRoute({ distance: 10, elevation: 50 }))).toBe(MAX_LAPS)

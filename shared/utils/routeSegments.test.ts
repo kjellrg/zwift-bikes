@@ -226,9 +226,9 @@ describe('every Host route is listed on its segment (#273)', () => {
 
   it('lists the supplement\'s hosts after the package\'s, so a new host never changes the fallback', () => {
     // Forward Breakaway Brae is held, so it has no placement anywhere; its
-    // stand-in host is the first listed, and the supplement's Outer Scotland
-    // comes after the package's four.
-    expect(hostSlugs('breakaway-brae')).toHaveLength(5)
+    // stand-in host is the first listed, and the supplement's hosts (the two
+    // Sgurry routes and Outer Scotland) come after the package's four.
+    expect(hostSlugs('breakaway-brae')).toHaveLength(7)
     expect(hostSlugs('breakaway-brae')!.at(-1)).toBe('outer-scotland')
   })
 

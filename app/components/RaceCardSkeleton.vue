@@ -1,15 +1,13 @@
 <template>
-  <!-- `RaceCard`'s own row: date, silhouette, name and course, link. -->
+  <!-- `RaceCard`'s own shape: date, name, one tile. -->
   <li
-    class="grid grid-cols-[minmax(0,1fr)_4rem] gap-4 border-b border-default py-4 sm:grid-cols-[7.5rem_7rem_minmax(0,1fr)_auto] sm:items-center"
+    class="grid gap-x-4 gap-y-3 border-b border-default py-4 sm:grid-cols-[7.5rem_minmax(0,1fr)]"
     aria-hidden="true"
   >
     <USkeleton class="h-4 w-24" />
-    <USkeleton class="h-10 w-16 sm:w-auto" />
-    <div class="col-start-1 space-y-2 sm:col-start-auto">
+    <div>
       <USkeleton class="h-4 w-40" />
-      <USkeleton class="h-3.5 w-56 max-w-full" />
+      <USkeleton class="mt-3 h-36 rounded-xl" />
     </div>
-    <USkeleton class="hidden h-4 w-5 sm:block" />
   </li>
 </template>

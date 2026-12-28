@@ -71,7 +71,7 @@ const { getAllSeasons, groupByStage, isRacePublishable, raceEndDate, stageKey, t
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
 const framesById = new Map(loadSharedModule('shared/utils/catalog.ts').getFrames().map(frame => [frame.id, frame]))
 const { getAllSegmentSummaries } = loadSharedModule('shared/utils/routeSegments.ts')
-const { computeRouteTotals } = loadSharedModule('shared/utils/routeLaps.ts')
+const { computeRouteTotals, maxLapsForRoute } = loadSharedModule('shared/utils/routeLaps.ts')
 const { officialFiguresDiffer } = loadSharedModule('shared/utils/rideStatement/race.ts')
 const { eventLeadIn } = loadSharedModule('shared/data/routeEventLeadIns.ts')
 
@@ -227,8 +227,9 @@ for (const season of getAllSeasons()) {
           }
         }
 
-        if (group.laps > 1 && !route.lap) {
-          errors.push(`${where}: ${cats} is set to ${group.laps} laps, but "${route.slug}" is a point-to-point route that can only be ridden once`)
+        // `maxLapsForRoute` is 1, except where an event rides the route twice.
+        if (!route.lap && group.laps > maxLapsForRoute(route)) {
+          errors.push(`${where}: ${cats} is set to ${group.laps} laps, but "${route.slug}" is a point-to-point route that can only be ridden ${maxLapsForRoute(route)} time(s)`)
         }
 
         if (race.hidden || seasonHidden || !isRacePublishable(race)) continue

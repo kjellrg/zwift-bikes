@@ -1,5 +1,5 @@
 {
-  "source": "66e11a01cfc392c847de1d669d0d2ffb15d25f9a",
+  "source": "66e11a01cfc392c847de1d669d0d2ffb15d25f9a+uncommitted",
   "zwiftDataVersion": "2.1.0",
   "routes": [
     {
@@ -495,6 +495,61 @@
           }
         ]
       }
+    },
+    {
+      "id": 1048389272,
+      "name": "It's really Sgurry",
+      "slug": "its-really-sgurry",
+      "world": "scotland",
+      "eventOnly": true,
+      "distance": 31.512,
+      "elevation": 381,
+      "leadInDistance": 0.149,
+      "leadInElevation": 0,
+      "leadInDistanceFreeRide": 0.058,
+      "leadInElevationFreeRide": 0,
+      "leadInDistanceMeetups": 0.081,
+      "leadInElevationInMeetups": 0,
+      "segments": [
+        "sgurr-summit-north",
+        "sgurr-summit-south",
+        "breakaway-brae"
+      ],
+      "segmentsOnRoute": [
+        {
+          "from": 4.285,
+          "to": 5.855,
+          "segment": "sgurr-summit-north"
+        },
+        {
+          "from": 14.119,
+          "to": 15.116,
+          "segment": "sgurr-summit-south"
+        },
+        {
+          "from": 21.348,
+          "to": 22.344,
+          "segment": "sgurr-summit-south"
+        },
+        {
+          "from": 26.59,
+          "to": 27.583,
+          "segment": "sgurr-summit-south"
+        }
+      ],
+      "levelLocked": false,
+      "lap": false,
+      "supportsTT": false,
+      "supportsMeetups": false,
+      "sports": [
+        "running",
+        "cycling"
+      ],
+      "experience": 630,
+      "stravaSegmentId": 42628297,
+      "stravaSegmentUrl": "https://www.strava.com/segments/42628297",
+      "zwiftInsiderUrl": "https://zwiftinsider.com/route/its-really-sgurry",
+      "zwifterBikesUrl": "https://zwifterbikes.web.app/route/its-really-sgurry"
     },
     {
       "id": 1127056801,
@@ -1033,6 +1088,51 @@
           }
         ]
       }
+    },
+    {
+      "id": 3381391519,
+      "name": "It's a bit Sgurry",
+      "slug": "its-a-bit-sgurry",
+      "world": "scotland",
+      "eventOnly": true,
+      "distance": 18.967,
+      "elevation": 218,
+      "leadInDistance": 0.152,
+      "leadInElevation": 0,
+      "leadInDistanceFreeRide": 0.04,
+      "leadInElevationFreeRide": 0,
+      "leadInDistanceMeetups": 0.066,
+      "leadInElevationInMeetups": 0,
+      "segments": [
+        "sgurr-summit-north",
+        "sgurr-summit-south",
+        "breakaway-brae"
+      ],
+      "segmentsOnRoute": [
+        {
+          "from": 4.287,
+          "to": 5.856,
+          "segment": "sgurr-summit-north"
+        },
+        {
+          "from": 14.121,
+          "to": 15.117,
+          "segment": "sgurr-summit-south"
+        }
+      ],
+      "levelLocked": false,
+      "lap": false,
+      "supportsTT": false,
+      "supportsMeetups": false,
+      "sports": [
+        "running",
+        "cycling"
+      ],
+      "experience": 380,
+      "stravaSegmentId": 42626101,
+      "stravaSegmentUrl": "https://www.strava.com/segments/42626101",
+      "zwiftInsiderUrl": "https://zwiftinsider.com/route/its-a-bit-sgurry",
+      "zwifterBikesUrl": "https://zwifterbikes.web.app/route/its-a-bit-sgurry"
     },
     {
       "id": 3382019812,

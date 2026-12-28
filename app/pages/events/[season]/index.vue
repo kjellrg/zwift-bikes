@@ -306,18 +306,18 @@ useHead(() => ({
               :key="stage[0]!.slug"
             >
               <StageCard
-                v-if="stage.length > 1"
+                v-if="stage.length > 1 || isSplitByGroup(stage[0]!)"
                 :races="stage"
                 :season-slug="season!.slug"
                 :next="stage.some(race => race.slug === nextRaceSlug)"
                 :bike-lines="bikeLines"
+                in-round
               />
               <RaceCard
                 v-else
                 :race="stage[0]!"
                 :season-slug="season!.slug"
                 :next="stage[0]!.slug === nextRaceSlug"
-                :shape="stage[0]!.silhouette"
                 :bike-line="bikeLines[stage[0]!.slug]"
                 in-round
               />

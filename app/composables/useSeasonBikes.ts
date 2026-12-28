@@ -218,7 +218,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     slug: entry.slug,
     name: entry.name,
     routeName: entry.routeName,
-    line: { ...bikeLine(entry, resultFor(keyOf(entry.slug)), running.value), to: raceLink(seasonSlug, entry) }
+    line: { ...bikeLine(entry, resultFor(keyOf(entry.slug)), running.value), to: raceLink(seasonSlug, entry), group: entry.groupIndex }
   })) ?? [])
   const lines = computed(() => Object.fromEntries(rows.value.map(row => [row.slug, row.line])))
   const summary = computed(() => coverageSummary(shown.value?.entries ?? [], Object.fromEntries(
