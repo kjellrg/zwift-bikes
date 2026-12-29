@@ -192,8 +192,8 @@ export function surfaceCompositionFromSegments(segments: RouteSurfaceSegment[]):
  *
  * The lead-in is not the lap: it runs from the start pen, and every pen in
  * the game sits on tarmac - except in a world whose ground is one surface
- * end to end (Paris is 100% cobbles, pens included). Only the routes whose
- * Strava trace covered the pen-to-lap run carry `leadInSegments`; for the
+ * end to end (Paris is 100% cobbles, pens included). Only the routes where a
+ * Strava trace has covered the pen-to-lap run carry `leadInSegments`; for the
  * rest, borrowing the lap's dominant surface priced Jungle Circuit's 5.7 km
  * paved descent to the jungle as 95% dirt (Serpentine 8's 7.5 km lead-in
  * likewise) - up to two minutes of phantom rolling loss on road wheels,

@@ -127359,54 +127359,54 @@
  },
  "better-lap-than-never": {
   "composition": {
-   "tarmac": 84.08891528214538,
-   "wood": 2.3929386041867122,
-   "brick": 13.518146113667912
+   "tarmac": 84.30236815999893,
+   "wood": 2.3608364791179786,
+   "brick": 13.33679536088309
   },
   "segments": [
    {
     "fromKm": 0,
-    "toKm": 3.5449999999999946,
+    "toKm": 3.7465,
     "type": "tarmac"
    },
    {
-    "fromKm": 3.5449999999999946,
-    "toKm": 3.690800000000003,
+    "fromKm": 3.7465,
+    "toKm": 3.8923,
     "type": "wood"
    },
    {
-    "fromKm": 3.690800000000003,
-    "toKm": 4.433,
+    "fromKm": 3.8923,
+    "toKm": 4.6345,
     "type": "tarmac"
    },
    {
-    "fromKm": 4.433,
-    "toKm": 4.5748999999999995,
+    "fromKm": 4.6345,
+    "toKm": 4.7764,
     "type": "wood"
    },
    {
-    "fromKm": 4.5748999999999995,
-    "toKm": 5.664499999999997,
+    "fromKm": 4.7764,
+    "toKm": 5.866,
     "type": "tarmac"
    },
    {
-    "fromKm": 5.664499999999997,
-    "toKm": 6.626999999999995,
+    "fromKm": 5.866,
+    "toKm": 6.8285,
     "type": "brick"
    },
    {
-    "fromKm": 6.626999999999995,
-    "toKm": 6.693899999999999,
+    "fromKm": 6.8285,
+    "toKm": 6.8953999999999995,
     "type": "wood"
    },
    {
-    "fromKm": 6.693899999999999,
-    "toKm": 7.734599999999993,
+    "fromKm": 6.8953999999999995,
+    "toKm": 7.936100000000001,
     "type": "brick"
    },
    {
-    "fromKm": 7.734599999999993,
-    "toKm": 14.818599999999996,
+    "fromKm": 7.936100000000001,
+    "toKm": 15.020100000000001,
     "type": "tarmac"
    }
   ],
@@ -127416,188 +127416,188 @@
     "elevationM": 0
    },
    {
-    "distanceM": 107.59999999999854,
-    "elevationM": -2.9920855614972766
+    "distanceM": 309.1,
+    "elevationM": -8
    },
    {
-    "distanceM": 342.3000000000029,
-    "elevationM": -4.592085561497271
+    "distanceM": 543.8,
+    "elevationM": -9.599999999999994
    },
    {
-    "distanceM": 1279.699999999997,
-    "elevationM": -100.19208556149728
+    "distanceM": 1481.2,
+    "elevationM": -105.19999999999999
    },
    {
-    "distanceM": 1503.300000000003,
-    "elevationM": -117.59208556149727
+    "distanceM": 1704.8,
+    "elevationM": -122.6
    },
    {
-    "distanceM": 1650.0999999999985,
-    "elevationM": -124.79208556149727
+    "distanceM": 1851.6,
+    "elevationM": -129.79999999999998
    },
    {
-    "distanceM": 2545.0999999999985,
-    "elevationM": -126.19208556149728
+    "distanceM": 2746.6,
+    "elevationM": -131.2
    },
    {
-    "distanceM": 2792.199999999997,
-    "elevationM": -123.39208556149728
+    "distanceM": 2993.7,
+    "elevationM": -128.4
    },
    {
-    "distanceM": 3690.800000000003,
-    "elevationM": -122.99208556149728
+    "distanceM": 3892.3,
+    "elevationM": -128
    },
    {
-    "distanceM": 3857.800000000003,
-    "elevationM": -125.59208556149727
+    "distanceM": 4059.3,
+    "elevationM": -130.6
    },
    {
-    "distanceM": 3965.199999999997,
-    "elevationM": -123.19208556149728
+    "distanceM": 4166.7,
+    "elevationM": -128.2
    },
    {
-    "distanceM": 4139.4000000000015,
-    "elevationM": -125.19208556149728
+    "distanceM": 4340.9,
+    "elevationM": -130.2
    },
    {
-    "distanceM": 4574.9000000000015,
-    "elevationM": -123.19208556149728
+    "distanceM": 4776.4,
+    "elevationM": -128.2
    },
    {
-    "distanceM": 5384,
-    "elevationM": -131.39208556149728
+    "distanceM": 5585.5,
+    "elevationM": -136.4
    },
    {
-    "distanceM": 5628.4000000000015,
-    "elevationM": -126.59208556149727
+    "distanceM": 5829.9,
+    "elevationM": -131.6
    },
    {
-    "distanceM": 6774.5999999999985,
-    "elevationM": -128.19208556149727
+    "distanceM": 6976.1,
+    "elevationM": -133.2
    },
    {
-    "distanceM": 7152.9000000000015,
-    "elevationM": -127.19208556149728
+    "distanceM": 7354.4,
+    "elevationM": -132.2
    },
    {
-    "distanceM": 7264.5,
-    "elevationM": -124.39208556149728
+    "distanceM": 7466,
+    "elevationM": -129.4
    },
    {
-    "distanceM": 7801.300000000003,
-    "elevationM": -125.79208556149727
+    "distanceM": 8002.8,
+    "elevationM": -130.79999999999998
    },
    {
-    "distanceM": 8193.5,
-    "elevationM": -135.59208556149727
+    "distanceM": 8395,
+    "elevationM": -140.6
    },
    {
-    "distanceM": 8549.800000000003,
-    "elevationM": -137.39208556149728
+    "distanceM": 8751.3,
+    "elevationM": -142.4
    },
    {
-    "distanceM": 9067,
-    "elevationM": -118.39208556149728
+    "distanceM": 9268.5,
+    "elevationM": -123.39999999999999
    },
    {
-    "distanceM": 9178.400000000001,
-    "elevationM": -116.59208556149727
+    "distanceM": 9379.9,
+    "elevationM": -121.6
    },
    {
-    "distanceM": 9404.800000000003,
-    "elevationM": -106.79208556149727
+    "distanceM": 9606.3,
+    "elevationM": -111.8
    },
    {
-    "distanceM": 9503.300000000003,
-    "elevationM": -105.59208556149727
+    "distanceM": 9704.8,
+    "elevationM": -110.6
    },
    {
-    "distanceM": 10233,
-    "elevationM": -75.99208556149728
+    "distanceM": 10434.5,
+    "elevationM": -81
    },
    {
-    "distanceM": 10497.699999999997,
-    "elevationM": -75.59208556149727
+    "distanceM": 10699.2,
+    "elevationM": -80.6
    },
    {
-    "distanceM": 10851.900000000001,
-    "elevationM": -67.99208556149728
+    "distanceM": 11053.4,
+    "elevationM": -73
    },
    {
-    "distanceM": 11199.300000000003,
-    "elevationM": -69.99208556149728
+    "distanceM": 11400.8,
+    "elevationM": -75
    },
    {
-    "distanceM": 11361.5,
-    "elevationM": -65.99208556149728
+    "distanceM": 11563,
+    "elevationM": -71
    },
    {
-    "distanceM": 11533.900000000001,
-    "elevationM": -58.39208556149727
+    "distanceM": 11735.4,
+    "elevationM": -63.39999999999999
    },
    {
-    "distanceM": 11725.599999999999,
-    "elevationM": -61.192085561497265
+    "distanceM": 11927.1,
+    "elevationM": -66.19999999999999
    },
    {
-    "distanceM": 11987.900000000001,
-    "elevationM": -69.99208556149728
+    "distanceM": 12189.4,
+    "elevationM": -75
    },
    {
-    "distanceM": 12193.5,
-    "elevationM": -64.19208556149727
+    "distanceM": 12395,
+    "elevationM": -69.19999999999999
    },
    {
-    "distanceM": 12338.599999999999,
-    "elevationM": -66.99208556149728
+    "distanceM": 12540.1,
+    "elevationM": -72
    },
    {
-    "distanceM": 13023,
-    "elevationM": -50.39208556149727
+    "distanceM": 13224.5,
+    "elevationM": -55.39999999999999
    },
    {
-    "distanceM": 13129.099999999999,
-    "elevationM": -44.39208556149727
+    "distanceM": 13330.6,
+    "elevationM": -49.39999999999999
    },
    {
-    "distanceM": 13231.199999999997,
-    "elevationM": -44.192085561497265
+    "distanceM": 13432.7,
+    "elevationM": -49.19999999999999
    },
    {
-    "distanceM": 13285.599999999999,
-    "elevationM": -41.39208556149727
+    "distanceM": 13487.1,
+    "elevationM": -46.39999999999999
    },
    {
-    "distanceM": 13345,
-    "elevationM": -43.99208556149728
+    "distanceM": 13546.5,
+    "elevationM": -49
    },
    {
-    "distanceM": 13523.800000000003,
-    "elevationM": -38.99208556149728
+    "distanceM": 13725.3,
+    "elevationM": -44
    },
    {
-    "distanceM": 13817.099999999999,
-    "elevationM": -22.992085561497277
+    "distanceM": 14018.6,
+    "elevationM": -28
    },
    {
-    "distanceM": 14184.400000000001,
-    "elevationM": -13.992085561497277
+    "distanceM": 14385.9,
+    "elevationM": -19
    },
    {
-    "distanceM": 14450,
-    "elevationM": 1.8079144385027348
+    "distanceM": 14651.5,
+    "elevationM": -3.1999999999999886
    },
    {
-    "distanceM": 14608.900000000001,
-    "elevationM": 7.407914438502729
+    "distanceM": 14810.4,
+    "elevationM": 2.4000000000000057
    },
    {
-    "distanceM": 14687.599999999999,
-    "elevationM": 4.807914438502735
+    "distanceM": 14889.1,
+    "elevationM": -0.19999999999998863
    },
    {
-    "distanceM": 14818.599999999999,
-    "elevationM": 5.2079144385027405
+    "distanceM": 15020.1,
+    "elevationM": 0.20000000000001705
    }
   ],
   "leadInSegments": [
@@ -128016,9 +128016,8 @@
     "elevationM": 136.99208556149728
    }
   ],
-  "traceCoveredLeadIn": true,
-  "generatedAt": "2026-11-07T10:43:58.071Z",
-  "stravaSegmentId": 42494102
+  "generatedAt": "2026-12-29T20:29:54.916Z",
+  "stravaSegmentId": 42494114
  },
  "sacre-trois": {
   "composition": {

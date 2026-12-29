@@ -150,6 +150,13 @@
         "to": 19.253
       }
     ],
+    "better-lap-than-never": [
+      {
+        "segment": "itza-kom",
+        "from": 11.281,
+        "to": 15.02
+      }
+    ],
     "petite-douleur": [
       {
         "segment": "petit-kom",
@@ -548,12 +555,6 @@
       "segment": "the-grade-sprint-rev",
       "reason": "no-segment-track",
       "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "better-lap-than-never",
-      "segment": "itza-kom",
-      "reason": "ride-relative-route",
-      "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
     },
     {
       "route": "coast-to-coast",

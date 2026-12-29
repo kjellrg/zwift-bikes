@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeRouteSurfaceEntry } from './normalize.mjs'
+import { carryOverLeadIn, normalizeRouteSurfaceEntry } from './normalize.mjs'
 
 // A lap-aligned trace: segments end on the official lap distance.
 const lapEntry = elevationProfile => ({
@@ -12,6 +12,26 @@ const lapEntry = elevationProfile => ({
 
 const RAMP = [{ distanceM: 0, elevationM: 0 }, { distanceM: 5000, elevationM: 50 }]
 const CLOSED = [{ distanceM: 0, elevationM: 0 }, { distanceM: 2500, elevationM: 30 }, { distanceM: 5000, elevationM: 2 }]
+
+describe('carrying a measured lead-in over to a lap-only trace', () => {
+  const previous = {
+    leadInSegments: [{ fromKm: 0, toKm: 2, type: 'dirt' }],
+    leadInElevationProfile: [{ distanceM: 0, elevationM: 0 }, { distanceM: 2000, elevationM: 40 }],
+    traceCoveredLeadIn: true
+  }
+
+  it('keeps it, without the ride-relative flag, while the lead-in length matches', () => {
+    const entry = carryOverLeadIn(lapEntry(CLOSED), previous, 'lap', 2.1)
+    expect(entry.leadInSegments).toEqual(previous.leadInSegments)
+    expect(entry.leadInElevationProfile).toEqual(previous.leadInElevationProfile)
+    expect(entry).not.toHaveProperty('traceCoveredLeadIn')
+  })
+
+  it('drops it when the lead-in length changed', () => {
+    const input = lapEntry(CLOSED)
+    expect(carryOverLeadIn(input, previous, 'lap', 3)).toBe(input)
+  })
+})
 
 describe('unclosed lap profiles', () => {
   it('drops a lap profile that ends well above where it started (5k-loop, a running-only route since #324)', () => {

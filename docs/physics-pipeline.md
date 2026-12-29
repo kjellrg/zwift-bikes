@@ -201,7 +201,7 @@ official kilometres**. `route.surface.segments` and
 `route.terrain.elevationProfile` cover exactly one lap, starting at the lap's
 own start and ending exactly on the official lap distance; climb/sprint
 placements with `perLap: true` are lap-relative too, and inside the lap. The lead-in is separate data: the few
-routes whose GPS trace covered it carry `leadInSegments` /
+routes where a GPS trace has covered it carry `leadInSegments` /
 `leadInElevationProfile` (relative to the ride start), and ride-relative
 placement positions exist only on the routes `placementsAreRideRelative`
 detects. Lap-relativity is enforced at generation time by

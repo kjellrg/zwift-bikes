@@ -255,7 +255,7 @@ export function geometryForRouteLaps(route: RouteWithMeta, laps: number): RouteL
   // Both measured arrays are lap-/lead-in-relative by the generation-time
   // normalization (issue #126): `elevationProfile` covers exactly one lap
   // starting `{0,0}`, and `leadInElevationProfile`/`leadInSegments` exist
-  // only for the few routes whose source trace covered the lead-in too.
+  // only for the few routes where a source trace has covered the lead-in.
   // No runtime splitting - the old `splitMeasuredProfile` assumed every
   // profile was ride-relative, which carved the lap's own first `leadIn` km
   // off as "the lead-in" on ~300 lap-aligned routes and stretched the rest.
