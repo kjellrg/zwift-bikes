@@ -31,13 +31,13 @@ describe('rankingPageHasLongClimb', () => {
 describe('rankingPageAnswerRide', () => {
   const hilly = getRouteBySlug('hilly-route')!
   it('names the Applied course, and times the Applied laps with the lead-in once', () => {
-    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3 }, hilly, 'Watopia Hilly Route in Watopia')
-    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(0.502 + 3 * 9.193, 6), laps: 3, leadIn: 'included', rideRules: undefined })
+    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3 }, hilly, 'Hilly Route in Watopia')
+    expect(answer).toEqual({ rideName: 'Hilly Route in Watopia', distanceKm: expect.closeTo(0.502 + 3 * 9.193, 6), laps: 3, leadIn: 'included', rideRules: undefined })
   })
 
   it('times the Applied laps without the lead-in when the Applied Ride left it out, and says so', () => {
-    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3, includeLeadIn: false }, hilly, 'Watopia Hilly Route in Watopia')
-    expect(answer).toEqual({ rideName: 'Watopia Hilly Route in Watopia', distanceKm: expect.closeTo(3 * 9.193, 6), laps: 3, leadIn: 'left-out', rideRules: undefined })
+    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 3, includeLeadIn: false }, hilly, 'Hilly Route in Watopia')
+    expect(answer).toEqual({ rideName: 'Hilly Route in Watopia', distanceKm: expect.closeTo(3 * 9.193, 6), laps: 3, leadIn: 'left-out', rideRules: undefined })
   })
 
   it('does not say it was left out on a route with no lead-in to leave out', () => {
@@ -52,12 +52,12 @@ describe('rankingPageAnswerRide', () => {
   })
 
   it('leads with the Race format rules line of the Applied Ride', () => {
-    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 1, raceFormat: 'rot', ttFramesAllowed: false, draftingAllowed: false }, hilly, 'Watopia Hilly Route in Watopia')
+    const answer = rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 1, raceFormat: 'rot', ttFramesAllowed: false, draftingAllowed: false }, hilly, 'Hilly Route in Watopia')
     expect(answer?.rideRules).toMatch(/^WTRL bans TT frames from a Race of Truth\./)
   })
 
   it('says nothing until the Applied course and its name are known', () => {
-    expect(rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 1 }, undefined, 'Watopia Hilly Route in Watopia')).toBeUndefined()
+    expect(rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 1 }, undefined, 'Hilly Route in Watopia')).toBeUndefined()
     expect(rankingPageAnswerRide({ course: { kind: 'route', slug: 'hilly-route' }, laps: 1 }, hilly, undefined)).toBeUndefined()
   })
 })
@@ -136,7 +136,7 @@ describe('a segment\'s Ranking page', () => {
   const alpe = segmentCourse('alpe-du-zwift')
   const fuego = segmentCourse('fuego-flats')
   // A membership segment: no position on any host, so no measured profile.
-  const acropolis = segmentCourse('acropolis-sprint')
+  const countrySprint = segmentCourse('country-sprint')
   const climb: Ride = { course: { kind: 'segment', slug: 'alpe-du-zwift' }, power: 'race' }
   const sprint: Ride = { course: { kind: 'segment', slug: 'fuego-flats' }, power: 'sprint' }
 
@@ -180,7 +180,7 @@ describe('a segment\'s Ranking page', () => {
     expect(rankingPageShareCard(rank1, rideForSegment(alpe)).silhouette?.heights).toHaveLength(120)
     // A positional sprint's measured slice may be two points, and still counts.
     expect(rankingPageShareCard(rank1, rideForSegment(fuego)).silhouette?.heights).toHaveLength(120)
-    expect(rankingPageShareCard(rank1, rideForSegment(acropolis))).toEqual({ frameName: 'Specialized Tarmac SL9', wheelName: 'Shimano C99/Disc', silhouette: undefined })
+    expect(rankingPageShareCard(rank1, rideForSegment(countrySprint))).toEqual({ frameName: 'Specialized Tarmac SL9', wheelName: 'Shimano C99/Disc', silhouette: undefined })
   })
 })
 

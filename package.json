@@ -54,7 +54,7 @@
     "nuxt-og-image": "^7.4.1",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7",
-    "zwift-data": "2.1.0"
+    "zwift-data": "2.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

@@ -52,8 +52,8 @@ import { getRoutes } from './catalogSources'
  * `route.distance x laps + route.leadInDistance` BEFORE trusting our number.
  * `scripts/events/validate-events.mjs` already does this and warns; that
  * warning is a finding, not noise. `npm run dictionary:check` lists every
- * entry against the dictionary's figure. Seventeen event-only cycling routes
- * (zwift-data 2.1) still carry sub-200 m lead-ins and have never been
+ * entry against the dictionary's figure. Nineteen event-only cycling routes
+ * (zwift-data 2.3) still carry sub-200 m lead-ins and have never been
  * checked against a published event distance.
  */
 export interface EventLeadInOverride {

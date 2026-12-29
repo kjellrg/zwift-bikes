@@ -363,11 +363,11 @@ outweighs the aero deficit when the route is steep enough:
 | Mountain Mash | 57.9 | **−0.52 s** (CFR wins) |
 | Valley to Mountaintop | 26.2 | +1.46 s |
 | Zwift Gran Fondo | 12.2 | +58.9 s |
-| London PRL FULL | 15.1 | +99.6 s |
+| The PRL Full | 15.1 | +99.6 s |
 
 **7 routes out of 298** — every one above 42 m/km. Below roughly 40 m/km the
 maxed Cadex wins, and on long flat-ish routes it isn't close: over a minute and
-a half on London PRL FULL.
+a half on The PRL Full.
 
 So: if you ride flat or rolling routes, finishing that last CFR stage is worth
 more than switching to any other TT frame you already own. If you exclusively

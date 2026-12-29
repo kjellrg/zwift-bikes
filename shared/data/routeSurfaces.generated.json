@@ -129451,5 +129451,309 @@
   ],
   "generatedAt": "2026-12-28T08:51:03.461Z",
   "stravaSegmentId": 42626101
+ },
+ "1-x-4-min-lightning-lap": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 5.0203999999999995,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 5020.4,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:38.098Z",
+  "stravaSegmentId": 42460888
+ },
+ "3-x-3-min-lightning-laps": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 14.961799999999998,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 14961.8,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:39.132Z",
+  "stravaSegmentId": 42485160
+ },
+ "6-x-4-min-lightning-laps": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 30.0745,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 30074.5,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:40.616Z",
+  "stravaSegmentId": 42485842
+ },
+ "4-x-4-min-lightning-laps": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 20.0541,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 20054.1,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:42.149Z",
+  "stravaSegmentId": 42485384
+ },
+ "1-x-3-min-lightning-lap": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 4.9921999999999995,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 4992.2,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:43.680Z",
+  "stravaSegmentId": 42385728
+ },
+ "hilltop-hustle": {
+  "composition": {
+   "tarmac": 100
+  },
+  "segments": [
+   {
+    "fromKm": 0,
+    "toKm": 13.5271,
+    "type": "tarmac"
+   }
+  ],
+  "elevationProfile": [
+   {
+    "distanceM": 0,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 214.9,
+    "elevationM": -4
+   },
+   {
+    "distanceM": 429,
+    "elevationM": 0
+   },
+   {
+    "distanceM": 743.3,
+    "elevationM": -1.8000000000000007
+   },
+   {
+    "distanceM": 1001,
+    "elevationM": 1
+   },
+   {
+    "distanceM": 1156.3,
+    "elevationM": 5.199999999999999
+   },
+   {
+    "distanceM": 1519.9,
+    "elevationM": 3.4000000000000004
+   },
+   {
+    "distanceM": 1623.6,
+    "elevationM": 5.6
+   },
+   {
+    "distanceM": 1949.1,
+    "elevationM": 5.6
+   },
+   {
+    "distanceM": 2267.1,
+    "elevationM": -0.20000000000000107
+   },
+   {
+    "distanceM": 2426.8,
+    "elevationM": 4.199999999999999
+   },
+   {
+    "distanceM": 3327.9,
+    "elevationM": 5.799999999999999
+   },
+   {
+    "distanceM": 3511.4,
+    "elevationM": 16.6
+   },
+   {
+    "distanceM": 3658.8,
+    "elevationM": 28.4
+   },
+   {
+    "distanceM": 4602.1,
+    "elevationM": 124.79999999999998
+   },
+   {
+    "distanceM": 4867.5,
+    "elevationM": 126.6
+   },
+   {
+    "distanceM": 5049.1,
+    "elevationM": 136.4
+   },
+   {
+    "distanceM": 5263.9,
+    "elevationM": 152.6
+   },
+   {
+    "distanceM": 5579.3,
+    "elevationM": 180.6
+   },
+   {
+    "distanceM": 6109.5,
+    "elevationM": 234.79999999999998
+   },
+   {
+    "distanceM": 6469.5,
+    "elevationM": 274.40000000000003
+   },
+   {
+    "distanceM": 6676.7,
+    "elevationM": 300.8
+   },
+   {
+    "distanceM": 6795.7,
+    "elevationM": 310
+   },
+   {
+    "distanceM": 7156.7,
+    "elevationM": 310
+   },
+   {
+    "distanceM": 7197.4,
+    "elevationM": 308
+   },
+   {
+    "distanceM": 7667.3,
+    "elevationM": 252.99999999999997
+   },
+   {
+    "distanceM": 8532,
+    "elevationM": 165.4
+   },
+   {
+    "distanceM": 8993.3,
+    "elevationM": 130.6
+   },
+   {
+    "distanceM": 9095.7,
+    "elevationM": 126
+   },
+   {
+    "distanceM": 9333.3,
+    "elevationM": 125.6
+   },
+   {
+    "distanceM": 10261.8,
+    "elevationM": 30.800000000000004
+   },
+   {
+    "distanceM": 10421,
+    "elevationM": 17.6
+   },
+   {
+    "distanceM": 10614.4,
+    "elevationM": 6
+   },
+   {
+    "distanceM": 11537.5,
+    "elevationM": 4
+   },
+   {
+    "distanceM": 11683.2,
+    "elevationM": -0.20000000000000107
+   },
+   {
+    "distanceM": 12008.9,
+    "elevationM": 5.6
+   },
+   {
+    "distanceM": 12330,
+    "elevationM": 5.6
+   },
+   {
+    "distanceM": 12427.5,
+    "elevationM": 3.4000000000000004
+   },
+   {
+    "distanceM": 12790.8,
+    "elevationM": 5.199999999999999
+   },
+   {
+    "distanceM": 12961.7,
+    "elevationM": 0.7999999999999989
+   },
+   {
+    "distanceM": 13206.6,
+    "elevationM": -1.8000000000000007
+   },
+   {
+    "distanceM": 13527.1,
+    "elevationM": 0
+   }
+  ],
+  "generatedAt": "2026-12-29T18:27:45.275Z",
+  "stravaSegmentId": 39270834
  }
 }

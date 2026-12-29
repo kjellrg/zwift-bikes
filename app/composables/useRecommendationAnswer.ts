@@ -8,7 +8,7 @@ export interface RecommendationAnswerOptions {
   ranking: () => readonly ComboScore[]
   /** The faster setup the category or Halo rule left out - the same field the note under the answer reads. */
   fastestOverall: () => LeftOutSetup | undefined
-  /** "Watopia Hilly Route in Watopia"; undefined until the page's own lookup has landed. */
+  /** "Hilly Route in Watopia"; undefined until the page's own lookup has landed. */
   rideName: () => string | undefined
   /** The distance the combo's time covers, for the km/h; a page without one omits the speed. */
   distanceKm: () => number | undefined

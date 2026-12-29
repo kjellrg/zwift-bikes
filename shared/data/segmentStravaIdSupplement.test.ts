@@ -2,22 +2,24 @@ import { describe, expect, it } from 'vitest'
 import { segments } from 'zwift-data'
 import * as streams from 'zwift-data/streams'
 import { NO_STRAVA_SEGMENT, SUPPLEMENT_SEGMENT_STRAVA_IDS, noStravaSegmentReason, supplementIdsThePackageShips, supplementStravaIdFor } from './segmentStravaIdSupplement'
+import type { SupplementSegmentStravaId } from './segmentStravaIdSupplement'
 
 describe('the segment Strava id supplement', () => {
-  const entry = supplementStravaIdFor('pave-sprint')!
+  // An entry the list held until zwift-data 2.3 shipped it.
+  const entry: SupplementSegmentStravaId = { segment: 'pave-sprint', stravaSegmentId: 24710565, source: 'test' }
 
   it('flags an entry once the package gives the slug a Strava id, whether or not it is the same id', () => {
-    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: entry.stravaSegmentId }], [])).toEqual([entry])
-    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: 1 }], [])).toEqual([entry])
+    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: entry.stravaSegmentId }], [], [entry])).toEqual([entry])
+    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: 1 }], [], [entry])).toEqual([entry])
   })
 
   it('flags an entry once zwift-data/streams ships a track for the slug', () => {
-    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint' }], ['pave-sprint'])).toEqual([entry])
+    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint' }], ['pave-sprint'], [entry])).toEqual([entry])
   })
 
   it('does not flag an entry the package still has no id or track for', () => {
     // Tidepool Sprint Rev is not an entry: its id and track upstream flag nothing.
-    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint' }, { slug: 'tidepool-sprint-rev', stravaSegmentId: 38169055 }], ['tidepool-sprint-rev'])).toEqual([])
+    expect(supplementIdsThePackageShips([{ slug: 'pave-sprint' }, { slug: 'tidepool-sprint-rev', stravaSegmentId: 38169055 }], ['tidepool-sprint-rev'], [entry])).toEqual([])
   })
 
   it('carries no slug the installed zwift-data already has an id or a track for - delete any entry named here', () => {
@@ -45,13 +47,10 @@ describe('the segment Strava id supplement', () => {
     ]
     const accounted = (slug: string) => !!supplementStravaIdFor(slug) || !!noStravaSegmentReason(slug) || !!segments.find(s => s.slug === slug)?.stravaSegmentId
     expect(listed.filter(slug => !accounted(slug))).toEqual([])
-    // Downtown Dolphin's Prime: one direction or the other, whichever the fetched length says.
-    expect(accounted('prime') || accounted('prime-rev')).toBe(true)
   })
 
   it('gives a measured length only with the evidence in its note, and only where it differs from the record by more than the 20 % rule', () => {
     const measured = SUPPLEMENT_SEGMENT_STRAVA_IDS.filter(e => e.measuredLengthM !== undefined)
-    expect(measured.map(e => e.segment)).toEqual(['castle-park-sprint', 'castle-park-sprint-rev'])
     for (const entry of measured) {
       expect(entry.note, entry.segment).toMatch(/ZwiftInsider/)
       const recordM = segments.find(s => s.slug === entry.segment)!.distance * 1000

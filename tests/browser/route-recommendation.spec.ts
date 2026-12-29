@@ -91,11 +91,11 @@ test.describe('route recommendation', () => {
   test('renders the same answer for riders and crawlers, from the server', async ({ page, request }) => {
     await visit(page, ROUTE)
     const visible = normalise(await answer(page).locator('p').allInnerTexts().then(lines => lines.join(' ')))
-    expect(visible).toMatch(/^ZwiftBikes predicts the .+ is the best bike and wheels for Watopia Hilly Route in Watopia: the fastest road setup for an? \d+ kg rider at \d+ W, finishing in \d+:\d\d/)
+    expect(visible).toMatch(/^ZwiftBikes predicts the .+ is the best bike and wheels for Hilly Route in Watopia: the fastest road setup for an? \d+ kg rider at \d+ W, finishing in \d+:\d\d/)
     // Rank 2 and its gap, always: rank 1 alone would overstate a margin that is usually under a second.
     expect(visible).toMatch(/ The .+ (is .+ behind|is tied with it)/)
     expect(normalise((await structuredAnswer(page)) ?? '')).toBe(visible)
-    await expect(page).toHaveTitle(/^Fastest bike for Watopia Hilly Route in Watopia \| ZwiftBikes$/)
+    await expect(page).toHaveTitle(/^Fastest bike for Hilly Route in Watopia \| ZwiftBikes$/)
 
     // The prerendered HTML, not the hydrated page: what a crawler gets.
     const html = await (await request.get(ROUTE)).text()
@@ -117,13 +117,13 @@ test.describe('route recommendation', () => {
       }
     }, html)
     expect(served.title.toLowerCase()).toContain('fastest bike for')
-    expect(served.heading).toBe('The fastest bike for Watopia Hilly Route')
+    expect(served.heading).toBe('The fastest bike for Hilly Route')
     expect(served.answer).toMatch(/^ZwiftBikes predicts the /)
     expect(served.faq).toMatch(/^ZwiftBikes predicts the /)
     // The search phrase, then the default rider's rank 1 - never a time. The
     // closing clause is dropped when a long setup name would take the text
     // past 160 characters (`rideDescription.test.ts`).
-    expect(served.description).toMatch(/^The best bike and wheels for Watopia Hilly Route.*: ZwiftBikes predicts the .+(, fastest on road bikes)?\.$/)
+    expect(served.description).toMatch(/^The best bike and wheels for Hilly Route.*: ZwiftBikes predicts the .+(, fastest on road bikes)?\.$/)
     expect(served.description!.length).toBeLessThanOrEqual(160)
     expect(served.facts).toContain('m/km')
     expect(served.rows).toBeGreaterThan(1)

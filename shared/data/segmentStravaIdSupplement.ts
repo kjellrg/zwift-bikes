@@ -8,11 +8,14 @@
  * package wins, and `segmentStravaIdSupplement.test.ts` fails naming the
  * entry, so it can be deleted.
  *
- * Every id was picked by hand on Strava by the maintainer on 2026-10-10,
- * with the direction read from the segment's name. A name can be wrong, as
- * `zwift-data`'s own swapped Alley Sprint and Breakaway Brae ids show
- * (`HELD_SEGMENTS`), so every fetched track's length is checked against the
- * record's before it is used (`supplementTrackLengthMismatch`).
+ * The list is empty since zwift-data 2.3, which ships all fifteen ids it held -
+ * the same ids - with their tracks.
+ *
+ * An id is picked by hand on Strava, with the direction read from the
+ * segment's name. A name can be wrong, as `zwift-data`'s own swapped Alley
+ * Sprint and Breakaway Brae ids show (`HELD_SEGMENTS`), so every fetched
+ * track's length is checked against the record's before it is used
+ * (`supplementTrackLengthMismatch`).
  *
  * The tracks themselves live in `shared/data/segmentStreams.supplement.json`,
  * keyed by Strava id, fetched once by `npm run segment-streams:fetch` and
@@ -20,27 +23,13 @@
  * needs a Strava token. Keyed by id rather than slug, so moving an id to
  * another slug costs no refetch.
  *
- * ## Downtown Dolphin's Prime: the fetched length decided
- *
- * ZwiftInsider's "Downtown Dolphin Prime Sprint" is 38170270. Downtown Dolphin
- * and Bell Lap host `prime-rev` in `zwift-data` (288 m, a sprint); forward
- * `prime` is 197 m and a climb. The fetched track is 200 m, so the id is
- * `prime`'s, and the entry sits there. Matched to the route tracks, Downtown
- * Dolphin rides it forward at 0.88-1.08 km and Bell Lap rides it the other
- * way - so by its track Downtown Dolphin hosts forward Prime, as the game
- * dictionary and ZwiftInsider say and `zwift-data` does not. On that
- * evidence `segmentHostSupplement.ts` adds `prime` on Downtown Dolphin
- * (the maintainer's call, 2026-10-10), and the track places it there;
- * `zwift-data`'s `prime-rev` host stays listed, unplaced.
- *
  * ## Where the game's label is not the segment's length
  *
  * The length check compares a fetched track to the record's distance, which
- * is the game's label. Castle Park Sprint is labelled 320 m in both
- * directions, and ZwiftInsider - which links the same two ids - says each is
- * really about 210-220 m; the fetched tracks are 210 and 218 m, and they sit
- * on every host route's track. Such an entry carries `measuredLengthM` with
- * the evidence in its note, and the check uses that instead.
+ * is the game's label. A label can be wrong: Castle Park Sprint says 320 m in
+ * both directions, and ZwiftInsider and the tracks say about 210-220 m. Such
+ * an entry carries `measuredLengthM` with the evidence in its note, and the
+ * check uses that instead.
  *
  * ## Not entered
  *
@@ -66,42 +55,7 @@ export interface SupplementSegmentStravaId {
   measuredLengthM?: number
 }
 
-const BY_HAND_2026_10_10 = 'picked by hand on Strava by the maintainer, 2026-10-10; direction read from the segment name'
-
-export const SUPPLEMENT_SEGMENT_STRAVA_IDS: SupplementSegmentStravaId[] = [
-  { segment: 'village-sprint', stravaSegmentId: 38168903, source: BY_HAND_2026_10_10 },
-  { segment: 'village-sprint-rev', stravaSegmentId: 38168897, source: BY_HAND_2026_10_10 },
-  { segment: 'country-sprint-rev', stravaSegmentId: 38168940, source: BY_HAND_2026_10_10 },
-  { segment: 'shisa-sprint', stravaSegmentId: 38168992, source: BY_HAND_2026_10_10 },
-  { segment: 'shisa-sprint-rev', stravaSegmentId: 38169009, source: BY_HAND_2026_10_10 },
-  {
-    segment: 'castle-park-sprint',
-    stravaSegmentId: 38168855,
-    source: BY_HAND_2026_10_10,
-    measuredLengthM: 220,
-    note: 'ZwiftInsider links this id and says the sprint is labelled 320 m in game but is only ~220 m long; the fetched track is 210 m. Both directions are labelled 320 m, so the length check could never tell them apart; the matcher\'s heading rule does.'
-  },
-  {
-    segment: 'castle-park-sprint-rev',
-    stravaSegmentId: 38168847,
-    source: BY_HAND_2026_10_10,
-    measuredLengthM: 210,
-    note: 'ZwiftInsider links this id and says the sprint is labelled 320 m in game but is only ~210 m long; the fetched track is 218 m. Both directions are labelled 320 m, so the length check could never tell them apart; the matcher\'s heading rule does.'
-  },
-  { segment: 'pave-sprint', stravaSegmentId: 24710565, source: BY_HAND_2026_10_10 },
-  { segment: 'pave-sprint-rev', stravaSegmentId: 24710570, source: BY_HAND_2026_10_10 },
-  { segment: 'champions-sprint', stravaSegmentId: 38170243, source: BY_HAND_2026_10_10 },
-  { segment: 'the-clyde-kicker', stravaSegmentId: 38170244, source: BY_HAND_2026_10_10 },
-  {
-    segment: 'prime',
-    stravaSegmentId: 38170270,
-    source: BY_HAND_2026_10_10,
-    note: 'ZwiftInsider\'s "Downtown Dolphin Prime Sprint", 0.2 km. The fetched track is 200 m, so it is forward `prime` (197 m), not `prime-rev` (288 m); it was entered under `prime-rev` until the fetch decided. Its host is the supplement\'s `prime` on Downtown Dolphin - see the header.'
-  },
-  { segment: 'tidepool-sprint', stravaSegmentId: 38169050, source: BY_HAND_2026_10_10 },
-  { segment: 'boardwalk-sprint', stravaSegmentId: 38169040, source: BY_HAND_2026_10_10 },
-  { segment: 'ballon-sprint', stravaSegmentId: 38169142, source: BY_HAND_2026_10_10 }
-]
+export const SUPPLEMENT_SEGMENT_STRAVA_IDS: SupplementSegmentStravaId[] = []
 
 /** Segments known to have no Strava segment at all, each with the reason; their hosts are reported unplaced with it. */
 export interface NoStravaSegment {
@@ -131,9 +85,10 @@ export function noStravaSegmentReason(segment: string): string | undefined {
  */
 export function supplementIdsThePackageShips(
   packageSegments: ReadonlyArray<{ slug: string, stravaSegmentId?: number }>,
-  packageStreamSlugs: Iterable<string>
+  packageStreamSlugs: Iterable<string>,
+  entries: readonly SupplementSegmentStravaId[] = SUPPLEMENT_SEGMENT_STRAVA_IDS
 ): SupplementSegmentStravaId[] {
   const tracked = new Set(packageStreamSlugs)
-  return SUPPLEMENT_SEGMENT_STRAVA_IDS.filter(entry =>
+  return entries.filter(entry =>
     tracked.has(entry.segment) || packageSegments.some(s => s.slug === entry.segment && s.stravaSegmentId !== undefined))
 }

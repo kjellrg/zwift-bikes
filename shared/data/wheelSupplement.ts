@@ -24,45 +24,23 @@ import type { BikeFrontWheel, BikeRearWheel } from 'zwift-data'
  * The 2026 Shimano wheels replaced the older revisions in the game: the
  * older ones are gone from the garage and the wheel picker, and the 2026
  * wheels took their names ("Shimano DURA-ACE C36" ...; checked in game
- * 2026-10-07). zwift-data 2.1 ships the 2026 wheels, but the dictionary
+ * 2026-10-07). zwift-data (2.3) ships the 2026 wheels, but the dictionary
  * still lists the older records under those same names and the package
  * still ships them too, so they are WITHDRAWN below by id - otherwise the
  * catalog would hold two wheels per name, sharing one name-keyed speed row.
  * ZwiftInsider's sheet titles the older rows "... C36 2025" / "... C50
  * 2021" / "... C60 2019"; their measurements left with the wheels.
  *
- * The three update-1.123 discs (Reserve Infinity, Cadex 4-Spoke, BlackInc
- * Three/Zero) ship in zwift-data 2.1 under localization placeholders
- * (`Reserve LOC_ENTITLEMENT_CYCLING_WHEELS_RESERVE_INFINITY_NAME`), so the
- * entries below replace those records by id. Until 2026-10-09 the
- * dictionary had placeholders too and the names were ZwiftInsider's
- * spelling (sheet + https://zwiftinsider.com/update-1-123-166757/); the
- * dictionary has named all three since, and the names below are its own,
- * verbatim. The Cadex and BlackInc changed spelling at that point
- * ("CADEX 4-Spoke/Disc", "Black Inc THREE/ZERO"), so their old keys are in
- * `RENAMED_WHEELSET_KEYS`.
+ * Both lists are empty since zwift-data 2.3, which ships every wheel they
+ * held under the dictionary's name. Until 2026-10-09 the dictionary had
+ * placeholders for the three update-1.123 discs (Reserve Infinity, Cadex
+ * 4-Spoke, BlackInc Three/Zero), so they carried ZwiftInsider's spelling; the
+ * Cadex and BlackInc changed at that point ("CADEX 4-Spoke/Disc", "Black Inc
+ * THREE/ZERO"), and their old keys stay in `RENAMED_WHEELSET_KEYS`.
  */
-export const SUPPLEMENT_FRONT_WHEELS: BikeFrontWheel[] = [
-  // Renames of upstream's placeholder records (see above): the id replaces the record in place.
-  { id: 3667484525, name: 'Reserve Infinity Disc-set', imageName: 'Wheel_ReserveInfinityDisc2026' },
-  { id: 3827121667, name: 'Cadex 4-Spoke/Disc', imageName: 'Wheel_Cadex4SpokeDisc65' },
-  { id: 1690454004, name: 'BlackInc Three/Zero', imageName: 'Wheel_BlackIncThreeZero2026' },
-  // Baracchi's fixed wheels; dictionary verified 2026-11-21, excluded by INTEGRATED_ONLY_WHEELS.
-  { id: 2616023348, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' },
-  // Update 1.127; dictionary verified 2026-12-18.
-  { id: 1170786634, name: 'BlackInc HYPER 62', imageName: 'Wheel_BlackInc622026' },
-  { id: 1731337656, name: 'BlackInc SIXTY FOUR', imageName: 'Wheel_BlackInc642026' }
-]
+export const SUPPLEMENT_FRONT_WHEELS: BikeFrontWheel[] = []
 
-export const SUPPLEMENT_REAR_WHEELS: BikeRearWheel[] = [
-  // The same three, rear.
-  { id: 659802619, name: 'Reserve Infinity Disc-set', imageName: 'Wheel_ReserveInfinityDisc2026' },
-  { id: 3443883036, name: 'Cadex 4-Spoke/Disc', imageName: 'Wheel_Cadex4SpokeDisc65' },
-  { id: 2002469001, name: 'BlackInc Three/Zero', imageName: 'Wheel_BlackIncThreeZero2026' },
-  { id: 1462759504, name: 'Zipp Baracchi', imageName: 'Wheel_CerveloBaracchi' },
-  { id: 3374402493, name: 'BlackInc HYPER 62', imageName: 'Wheel_BlackInc622026' },
-  { id: 836960267, name: 'BlackInc SIXTY FOUR', imageName: 'Wheel_BlackInc642026' }
-]
+export const SUPPLEMENT_REAR_WHEELS: BikeRearWheel[] = []
 
 /** An upstream wheel record the game no longer has, named for the reader and the validator. */
 export interface WithdrawnWheel {

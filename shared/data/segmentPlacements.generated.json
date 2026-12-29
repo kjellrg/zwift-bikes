@@ -7,121 +7,6 @@
         "to": 12.763
       }
     ],
-    "glasgow-crit-six": [
-      {
-        "segment": "the-clyde-kicker",
-        "from": 1.089,
-        "to": 1.388
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 2.814,
-        "to": 3.013
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 4.101,
-        "to": 4.401
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 5.826,
-        "to": 6.026
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 7.114,
-        "to": 7.413
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 8.839,
-        "to": 9.039
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 10.126,
-        "to": 10.426
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 11.851,
-        "to": 12.051
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 13.139,
-        "to": 13.438
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 14.864,
-        "to": 15.064
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 16.151,
-        "to": 16.451
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 17.876,
-        "to": 18.076
-      }
-    ],
-    "sacre-bleu": [
-      {
-        "segment": "pave-sprint",
-        "from": 45.414,
-        "to": 45.752
-      }
-    ],
-    "scotland-smash": [
-      {
-        "segment": "the-clyde-kicker",
-        "from": 1.088,
-        "to": 1.388
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 2.812,
-        "to": 3.013
-      },
-      {
-        "segment": "the-clyde-kicker",
-        "from": 13.098,
-        "to": 13.398
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 14.822,
-        "to": 15.022
-      }
-    ],
-    "makuri-madness": [
-      {
-        "segment": "tidepool-sprint",
-        "from": 11.472,
-        "to": 11.792
-      },
-      {
-        "segment": "boardwalk-sprint",
-        "from": 14.745,
-        "to": 14.983
-      }
-    ],
-    "island-outskirts": [
-      {
-        "segment": "shisa-sprint",
-        "from": 3.556,
-        "to": 3.845
-      },
-      {
-        "segment": "tidepool-sprint",
-        "from": 8.668,
-        "to": 8.985
-      }
-    ],
     "gran-fondo": [
       {
         "segment": "epic-kom",
@@ -136,112 +21,11 @@
         "to": 3.884
       }
     ],
-    "braek-fast-crits-and-grits": [
-      {
-        "segment": "the-clyde-kicker",
-        "from": 2.632,
-        "to": 2.931
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 4.356,
-        "to": 4.556
-      }
-    ],
-    "fine-and-sandy": [
-      {
-        "segment": "boardwalk-sprint",
-        "from": 3.059,
-        "to": 3.296
-      },
-      {
-        "segment": "tidepool-sprint",
-        "from": 6.385,
-        "to": 6.702
-      }
-    ],
-    "country-to-coastal": [
-      {
-        "segment": "village-sprint-rev",
-        "from": 1.493,
-        "to": 1.64
-      },
-      {
-        "segment": "country-sprint-rev",
-        "from": 7.197,
-        "to": 7.346
-      },
-      {
-        "segment": "shisa-sprint",
-        "from": 20.265,
-        "to": 20.554
-      },
-      {
-        "segment": "tidepool-sprint",
-        "from": 25.379,
-        "to": 25.697
-      }
-    ],
-    "roule-ma-poule": [
-      {
-        "segment": "pave-sprint",
-        "from": 7.717,
-        "to": 8.054
-      }
-    ],
     "makuri-40": [
-      {
-        "segment": "village-sprint-rev",
-        "from": 1.493,
-        "to": 1.64
-      },
-      {
-        "segment": "country-sprint-rev",
-        "from": 7.197,
-        "to": 7.345
-      },
       {
         "segment": "castle-park-sprint",
         "from": 17.907,
         "to": 18.114
-      },
-      {
-        "segment": "shisa-sprint-rev",
-        "from": 27.261,
-        "to": 27.527
-      }
-    ],
-    "peaky-pave": [
-      {
-        "segment": "pave-sprint-rev",
-        "from": 22.271,
-        "to": 22.615
-      }
-    ],
-    "downtown-dolphin": [
-      {
-        "segment": "prime",
-        "from": 0.878,
-        "to": 1.079
-      }
-    ],
-    "richmond-rollercoaster": [
-      {
-        "segment": "richmond-sprint",
-        "from": 0.531,
-        "to": 0.754
-      }
-    ],
-    "douce-france": [
-      {
-        "segment": "ballon-sprint",
-        "from": 6.742,
-        "to": 6.953
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 12.808,
-        "to": 13.147
       }
     ],
     "neokyo-crit-course": [
@@ -265,108 +49,11 @@
         "to": 9.685
       }
     ],
-    "gentil-8": [
-      {
-        "segment": "ballon-sprint",
-        "from": 4.076,
-        "to": 4.287
-      }
-    ],
-    "bridges-and-boardwalks": [
-      {
-        "segment": "shisa-sprint-rev",
-        "from": 2.871,
-        "to": 3.137
-      },
-      {
-        "segment": "boardwalk-sprint",
-        "from": 6.145,
-        "to": 6.382
-      }
-    ],
-    "rgv": [
-      {
-        "segment": "pave-sprint-rev",
-        "from": 10.704,
-        "to": 11.046
-      }
-    ],
-    "hell-of-the-north": [
-      {
-        "segment": "ballon-sprint",
-        "from": 15.742,
-        "to": 15.952
-      }
-    ],
     "tempus-fugit": [
       {
         "segment": "fuego-flats",
         "from": 16.764,
         "to": 17.258
-      }
-    ],
-    "france-classic-fondo": [
-      {
-        "segment": "pave-sprint-rev",
-        "from": 10.706,
-        "to": 11.049
-      },
-      {
-        "segment": "pave-sprint-rev",
-        "from": 34.804,
-        "to": 35.147
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 53.077,
-        "to": 53.289
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 66.964,
-        "to": 67.176
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 73.032,
-        "to": 73.368
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 91.068,
-        "to": 91.279
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 97.135,
-        "to": 97.473
-      },
-      {
-        "segment": "pave-sprint-rev",
-        "from": 133.829,
-        "to": 134.171
-      }
-    ],
-    "island-hopper": [
-      {
-        "segment": "boardwalk-sprint",
-        "from": 1.529,
-        "to": 1.766
-      },
-      {
-        "segment": "tidepool-sprint",
-        "from": 5.027,
-        "to": 5.345
-      },
-      {
-        "segment": "shisa-sprint",
-        "from": 10.323,
-        "to": 10.61
-      },
-      {
-        "segment": "tidepool-sprint",
-        "from": 15.263,
-        "to": 15.581
       }
     ],
     "london-the-prl-full": [
@@ -376,35 +63,11 @@
         "to": 172.093
       }
     ],
-    "tire-bouchon": [
+    "innsbruckring": [
       {
-        "segment": "pave-sprint-rev",
-        "from": 21.36,
-        "to": 21.703
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 39.599,
-        "to": 39.809
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 45.664,
-        "to": 46.001
-      }
-    ],
-    "yumezi-grit": [
-      {
-        "segment": "village-sprint-rev",
-        "from": 7.339,
-        "to": 7.488
-      }
-    ],
-    "two-village-loop": [
-      {
-        "segment": "village-sprint-rev",
-        "from": 9.847,
-        "to": 9.993
+        "segment": "innsbruck-sprint",
+        "from": 6.586,
+        "to": 6.857
       }
     ],
     "london-classique": [
@@ -414,45 +77,11 @@
         "to": 5.436
       }
     ],
-    "outer-scotland": [
-      {
-        "segment": "the-clyde-kicker",
-        "from": 9.223,
-        "to": 9.523
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 10.949,
-        "to": 11.148
-      }
-    ],
     "kaze-kicker": [
       {
         "segment": "tidepool-sprint-rev",
         "from": 1.337,
         "to": 1.644
-      },
-      {
-        "segment": "boardwalk-sprint",
-        "from": 16.621,
-        "to": 16.858
-      }
-    ],
-    "petit-boucle": [
-      {
-        "segment": "pave-sprint-rev",
-        "from": 10.703,
-        "to": 11.045
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 34.994,
-        "to": 35.332
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 53.008,
-        "to": 53.219
       }
     ],
     "mech-isle-mayhem": [
@@ -465,23 +94,6 @@
         "segment": "boardwalk-sprint-rev",
         "from": 9.964,
         "to": 10.265
-      }
-    ],
-    "makuri-pretzel": [
-      {
-        "segment": "shisa-sprint",
-        "from": 27.128,
-        "to": 27.415
-      },
-      {
-        "segment": "shisa-sprint-rev",
-        "from": 48.995,
-        "to": 49.261
-      },
-      {
-        "segment": "country-sprint-rev",
-        "from": 68.354,
-        "to": 68.502
       }
     ],
     "sleepless-city": [
@@ -510,13 +122,6 @@
         "to": 11.395
       }
     ],
-    "neon-shore-loop": [
-      {
-        "segment": "boardwalk-sprint",
-        "from": 25.311,
-        "to": 25.548
-      }
-    ],
     "bambino-fondo": [
       {
         "segment": "volcano-kom",
@@ -526,26 +131,16 @@
     ],
     "tropic-rush": [
       {
-        "segment": "shisa-sprint",
-        "from": 21.302,
-        "to": 21.589
-      },
-      {
         "segment": "castle-park-sprint",
         "from": 30.994,
         "to": 31.203
       }
     ],
-    "the-muckle-yin": [
+    "grand-central-circuit-rev": [
       {
-        "segment": "the-clyde-kicker",
-        "from": 21.474,
-        "to": 21.774
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 23.199,
-        "to": 23.399
+        "segment": "new-york-sprint-rev",
+        "from": 6.591,
+        "to": 6.819
       }
     ],
     "castle-to-castle": [
@@ -555,76 +150,15 @@
         "to": 19.253
       }
     ],
-    "glasgow-crit-circuit": [
-      {
-        "segment": "the-clyde-kicker",
-        "from": 1.088,
-        "to": 1.388
-      },
-      {
-        "segment": "champions-sprint",
-        "from": 2.814,
-        "to": 3.013
-      }
-    ],
-    "casse-pattes": [
-      {
-        "segment": "pave-sprint-rev",
-        "from": 10.706,
-        "to": 11.049
-      }
-    ],
-    "knights-of-the-roundabout": [
-      {
-        "segment": "ballon-sprint",
-        "from": 2.77,
-        "to": 2.981
-      },
-      {
-        "segment": "pave-sprint",
-        "from": 8.839,
-        "to": 9.176
-      },
-      {
-        "segment": "ballon-sprint",
-        "from": 32.804,
-        "to": 33.015
-      }
-    ],
-    "urumaze": [
-      {
-        "segment": "shisa-sprint-rev",
-        "from": 18.274,
-        "to": 18.539
-      }
-    ],
     "petite-douleur": [
-      {
-        "segment": "ballon-sprint",
-        "from": 9.831,
-        "to": 10.042
-      },
       {
         "segment": "petit-kom",
         "from": 11.188,
         "to": 13.86
       }
-    ],
-    "turf-n-surf": [
-      {
-        "segment": "shisa-sprint",
-        "from": 16.276,
-        "to": 16.563
-      }
     ]
   },
   "unplaced": [
-    {
-      "route": "lady-liberty",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
     {
       "route": "rolling-highlands",
       "segment": "breakaway-brae",
@@ -640,20 +174,8 @@
     {
       "route": "elevation-evaluation",
       "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "elevation-evaluation",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "elevation-evaluation",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "reason": "direction",
+      "detail": "the route passes the start (0.357 km) only riding the other way (turned 169° from the segment, limit 90°)"
     },
     {
       "route": "makuri-madness",
@@ -662,64 +184,10 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "island-outskirts",
-      "segment": "shisa-sprint-rev",
-      "reason": "direction",
-      "detail": "the route passes the start (4.112 km) only riding the other way (turned 173° from the segment, limit 90°)"
-    },
-    {
-      "route": "sugar-cookie",
-      "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "sugar-cookie",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "sugar-cookie",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "tides-and-temples",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "tides-and-temples",
-      "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "tides-and-temples",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "gotham-grind-rev",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "braek-fast-crits-and-grits",
       "segment": "breakaway-brae-rev",
       "reason": "held",
       "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
-    },
-    {
-      "route": "gotham-grind",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "countryside-tour",
@@ -728,76 +196,16 @@
       "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
     },
     {
-      "route": "country-to-coastal",
-      "segment": "shisa-sprint-rev",
-      "reason": "direction",
-      "detail": "the route passes the start (20.821 km) only riding the other way (turned 170° from the segment, limit 90°)"
-    },
-    {
       "route": "loch-loop",
       "segment": "breakaway-brae",
       "reason": "held",
       "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
-      "route": "hudson-hustle",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "zwift-games-2024-epic",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "zwift-games-2024-epic",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "zwift-games-2024-epic",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "zwift-games-2024-epic",
       "segment": "watopia-sprint",
       "reason": "ride-relative-route",
       "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
-    },
-    {
-      "route": "navig8",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "navig8",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "navig8",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "navig8",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "navig8",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "what-yumezi-were-lost",
@@ -812,40 +220,16 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "makuri-40",
-      "segment": "shisa-sprint",
-      "reason": "direction",
-      "detail": "the route passes the start (27.812 km) only riding the other way (turned 180° from the segment, limit 90°)"
-    },
-    {
       "route": "electric-loop",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "electric-loop",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "downtown-dolphin",
-      "segment": "prime-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "richmond-uci-rev",
-      "segment": "broad-st-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "richmond-uci-rev",
-      "segment": "richmond-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "route": "its-really-sgurry",
+      "segment": "breakaway-brae",
+      "reason": "held",
+      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
       "route": "accelerate-to-elevate",
@@ -854,52 +238,10 @@
       "detail": "start is 446 m from the route track (limit 25 m)"
     },
     {
-      "route": "accelerate-to-elevate",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "accelerate-to-elevate",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "accelerate-to-elevate",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "accelerate-to-elevate",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "neokyo-crit-course",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "duchy-estate",
-      "segment": "yorkshire-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "everything-bagel",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "everything-bagel",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "mech-isle-loop",
@@ -938,18 +280,6 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "neon-after-party",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "la-reine",
-      "segment": "ballon-sprint",
-      "reason": "ride-relative-route",
-      "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
-    },
-    {
       "route": "neokyo-all-nighter",
       "segment": "alley-sprint",
       "reason": "held",
@@ -968,34 +298,16 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "climb-control",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "climb-control",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "astoria-line-8",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "glyph-heights",
       "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "reason": "start-off-track",
+      "detail": "start is 999 m from the route track (limit 25 m)"
     },
     {
       "route": "glyph-heights",
       "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "reason": "start-off-track",
+      "detail": "start is 752 m from the route track (limit 25 m)"
     },
     {
       "route": "going-coastal",
@@ -1004,104 +316,8 @@
       "detail": "start is 446 m from the route track (limit 25 m)"
     },
     {
-      "route": "going-coastal",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "going-coastal",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "the-big-ring",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "the-big-ring",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "the-big-ring",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "the-big-ring",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "bridges-and-boardwalks",
-      "segment": "shisa-sprint",
-      "reason": "direction",
-      "detail": "the route passes the start (3.422 km) only riding the other way (turned 178° from the segment, limit 90°)"
-    },
-    {
-      "route": "rgv",
-      "segment": "marina-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "yorkshire-double-loop",
-      "segment": "yorkshire-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "park-perimeter-loop",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "knickerbocker-reverse",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "harrogate-circuit",
-      "segment": "yorkshire-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "power-to-the-tower",
       "segment": "the-grade-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "double-parked",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "france-classic-fondo",
-      "segment": "marina-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "island-hopper",
-      "segment": "shisa-sprint-rev",
-      "reason": "direction",
-      "detail": "the route passes the start (10.877 km) only riding the other way (turned 173° from the segment, limit 90°)"
-    },
-    {
-      "route": "park-perimeter-rev",
-      "segment": "new-york-sprint-rev",
       "reason": "no-segment-track",
       "detail": "the segment has no Strava id in zwift-data, so no track"
     },
@@ -1118,154 +334,16 @@
       "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
-      "route": "shorelines-and-summits",
+      "route": "coast-crusher",
       "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "shorelines-and-summits",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "shorelines-and-summits",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "temple-trek",
-      "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "temple-trek",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-climb-finish",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-climb-finish",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-climb-finish",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-climb-finish",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "new-york-kom-after-party",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "tire-bouchon",
-      "segment": "marina-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "laguardia-loop",
-      "segment": "new-york-kom",
       "reason": "start-off-track",
-      "detail": "start is 101 m from the route track (limit 25 m)"
-    },
-    {
-      "route": "2022-cycling-esports-world-championships-route",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coast-crusher",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "innsbruckring",
-      "segment": "innsbruck-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "detail": "start is 387 m from the route track (limit 25 m)"
     },
     {
       "route": "canopies-and-coastlines",
       "segment": "titans-grove-kom-rev",
       "reason": "start-off-track",
       "detail": "start is 238 m from the route track (limit 25 m)"
-    },
-    {
-      "route": "canopies-and-coastlines",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "canopies-and-coastlines",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "canopies-and-coastlines",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "canopies-and-coastlines",
@@ -1298,46 +376,16 @@
       "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
     },
     {
-      "route": "two-village-loop",
-      "segment": "village-sprint",
-      "reason": "direction",
-      "detail": "the route passes the start (10.134 km) only riding the other way (turned 173° from the segment, limit 90°)"
-    },
-    {
-      "route": "coastal-crown-loop",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "coastal-crown-loop",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "outer-scotland",
       "segment": "breakaway-brae",
       "reason": "held",
       "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
-      "route": "petit-boucle",
-      "segment": "marina-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "chasing-the-sun",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "chasing-the-sun",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "chasing-the-sun",
@@ -1346,34 +394,10 @@
       "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
     },
     {
-      "route": "bell-lap",
-      "segment": "prime-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "red-zone-repeats",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "red-zone-repeats",
       "segment": "alley-sprint",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "watts-the-limit",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "royal-pump-room-8",
-      "segment": "yorkshire-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "makuri-pretzel",
@@ -1389,27 +413,9 @@
     },
     {
       "route": "makuri-pretzel",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "makuri-pretzel",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "grand-central-circuit",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "knickerbocker",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "power-to-the-portal",
@@ -1424,28 +430,10 @@
       "detail": "zwift-data/streams has no track for the route"
     },
     {
-      "route": "rising-empire",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "stay-puft-pursuit",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "2023-continental-qualifiers",
       "segment": "innsbruck-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "2018-uci-worlds-course-short-lap",
-      "segment": "innsbruck-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "reason": "ride-relative-route",
+      "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
     },
     {
       "route": "flatland-loop",
@@ -1466,28 +454,10 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "shisa-shakedown",
-      "segment": "shisa-sprint",
-      "reason": "ride-relative-route",
-      "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
-    },
-    {
-      "route": "sprinters-playground",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "sprinters-playground",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "sukis-playground",
-      "segment": "country-sprint",
-      "reason": "no-strava-segment",
-      "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
     },
     {
       "route": "three-village-loop",
@@ -1496,10 +466,10 @@
       "detail": "end is 107 m from the route track (limit 25 m)"
     },
     {
-      "route": "three-village-loop",
-      "segment": "country-sprint",
-      "reason": "no-strava-segment",
-      "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
+      "route": "its-a-bit-sgurry",
+      "segment": "breakaway-brae",
+      "reason": "held",
+      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
       "route": "neon-flats",
@@ -1532,24 +502,6 @@
       "detail": "start is 353 m from the route track (limit 25 m)"
     },
     {
-      "route": "three-step-sisters",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "peak-performance",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "peak-performance",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "neon-shore-loop",
       "segment": "alley-sprint",
       "reason": "held",
@@ -1560,24 +512,6 @@
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "tropic-rush",
-      "segment": "shisa-sprint-rev",
-      "reason": "direction",
-      "detail": "the route passes the start (21.857 km) only riding the other way (turned 171° from the segment, limit 90°)"
-    },
-    {
-      "route": "tropic-rush",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "innsbruck-kom-after-party",
-      "segment": "innsbruck-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
       "route": "the-muckle-yin",
@@ -1592,42 +526,6 @@
       "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
     },
     {
-      "route": "laguardia-after-party",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "fuhgeddaboudit",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "southern-coast-cruise",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "southern-coast-cruise",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "southern-coast-cruise",
-      "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "grand-central-circuit-rev",
-      "segment": "new-york-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "chain-chomper",
       "segment": "country-sprint",
       "reason": "no-strava-segment",
@@ -1640,100 +538,28 @@
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "laguardia-loop-reverse",
-      "segment": "new-york-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "wandering-flats",
-      "segment": "country-sprint",
-      "reason": "no-strava-segment",
-      "detail": "Country Sprint forward has no Strava segment - too short for Strava's minimum segment length, as ZwiftInsider's page for it also says (checked 2026-10-10) - so no track to place it by"
-    },
-    {
-      "route": "wandering-flats",
-      "segment": "tower-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
       "route": "wandering-flats",
       "segment": "alley-sprint-rev",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
     },
     {
-      "route": "casse-pattes",
-      "segment": "marina-sprint-rev",
+      "route": "hilltop-hustle",
+      "segment": "the-grade-sprint-rev",
       "reason": "no-segment-track",
       "detail": "the segment has no Strava id in zwift-data, so no track"
     },
     {
-      "route": "jurassic-coast",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "jurassic-coast",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "achterbahn",
-      "segment": "innsbruck-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "mayan-8",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "mayan-8",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "radio-rendezvous",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-party",
-      "segment": "woodland-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-party",
-      "segment": "sasquatch-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-party",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "itza-party",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "route": "better-lap-than-never",
+      "segment": "itza-kom",
+      "reason": "ride-relative-route",
+      "detail": "the route's placements and track run from the ride start, and a generated placement is lap-relative"
     },
     {
       "route": "coast-to-coast",
       "segment": "sasquatch-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
+      "reason": "start-off-track",
+      "detail": "start is 334 m from the route track (limit 25 m)"
     },
     {
       "route": "scotland-after-party",
@@ -1752,60 +578,6 @@
       "segment": "alley-sprint",
       "reason": "held",
       "detail": "zwift-data's two Alley Sprint Strava ids are swapped against ZwiftInsider's (forward 30412903, reverse 30412916, the 380 m one), so neither track can say which name a route rides"
-    },
-    {
-      "route": "turf-n-surf",
-      "segment": "shisa-sprint-rev",
-      "reason": "direction",
-      "detail": "the route passes the start (16.830 km) only riding the other way (turned 172° from the segment, limit 90°)"
-    },
-    {
-      "route": "mayan-mash",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "mayan-mash",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "its-really-sgurry",
-      "segment": "breakaway-brae",
-      "reason": "held",
-      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
-    },
-    {
-      "route": "watt-goes-up-must-come-down",
-      "segment": "stoneway-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "watt-goes-up-must-come-down",
-      "segment": "acropolis-sprint",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "its-a-bit-sgurry",
-      "segment": "breakaway-brae",
-      "reason": "held",
-      "detail": "zwift-data's two Breakaway Brae Strava ids look swapped (the forward id's stream is 622 m, the reverse id's 405 m; the dictionary says forward is 450 m and reverse 600 m), so neither track can say which name a route rides"
-    },
-    {
-      "route": "better-lap-than-never",
-      "segment": "acropolis-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
-    },
-    {
-      "route": "better-lap-than-never",
-      "segment": "stoneway-sprint-rev",
-      "reason": "no-segment-track",
-      "detail": "the segment has no Strava id in zwift-data, so no track"
     }
   ]
 }

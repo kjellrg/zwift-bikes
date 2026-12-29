@@ -20,7 +20,7 @@ const CLIMB = '/segments/alpe-du-zwift'
 /** A positional sprint on a measured host, so it has a profile - and it is ranked at sprint power. */
 const SPRINT = '/segments/fuego-flats'
 /** A membership-only sprint: no position on any host, so no profile and a borrowed surface mix. */
-const UNPLACED = '/segments/acropolis-sprint'
+const UNPLACED = '/segments/country-sprint'
 
 const recommendation = (page: Page) => page.locator('section:has(#ride-recommendation-heading)')
 const riderCard = (page: Page) => page.locator('aside:has(#rider-card-heading)')
@@ -163,7 +163,7 @@ test.describe('segment recommendation', () => {
     await expect(recommendation(page)).toContainText('Limited route data: elevation and surface locations unavailable.')
     await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Sprint')
     await expect(rideNotes(page)).toContainText('The exact position of this segment along its host routes isn\'t in our route data')
-    await expect(rideNotes(page).getByRole('link', { name: 'Sugar Cookie' })).toHaveAttribute('href', '/routes/sugar-cookie')
+    await expect(rideNotes(page).getByRole('link', { name: 'Two Village Loop' })).toHaveAttribute('href', '/routes/two-village-loop')
     // Nothing to draw without a profile: the hero is a line saying so. The
     // borrowed surface mix still shows, as a mix.
     await expect(page.locator('#course-hero')).toHaveCount(0)

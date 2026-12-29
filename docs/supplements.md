@@ -124,7 +124,10 @@ on purpose says so in an `eslint-disable` comment.
    and commit the result. It deletes exactly what `--check` calls stale (below):
    every addition the package ships, every correction it now matches and every
    track it now has its own of, and needs no clone. Rerunning
-   `supplement:extract` drops them as well.
+   `supplement:extract` drops them as well. The hand-written supplements are
+   not pruned: `validate` (frames and wheels) and the unit tests (hosts and
+   Strava ids) name each entry to delete. A route the release adds that no
+   supplement had needs the derived data of step 4 too.
 
 ## What `npm run validate` checks
 

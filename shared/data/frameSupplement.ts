@@ -14,9 +14,9 @@ import type { BikeFrame } from 'zwift-data'
  *
  * - **id / isTT / modelYear** are verbatim from the dictionary wherever it
  *   has a record for the frame.
- * - **name** is the dictionary's whenever it has a real one, with one
- *   documented exception (Cervelo P5 2026, below). A frame whose record is
- *   still a localization placeholder
+ * - **name** is the dictionary's whenever it has a real one, with two
+ *   documented exceptions (Cervelo P5 2026 and Factor ONE 2026, below). A
+ *   frame whose record is still a localization placeholder
  *   (`Factor LOC_ENTITLEMENT_CYCLING_BIKE_FACTOR_HANZO_NAME`), or that has
  *   no record at all, takes ZwiftInsider's spelling (its sheet and articles
  *   such as https://zwiftinsider.com/update-1-123-166757/), the only
@@ -44,10 +44,10 @@ import type { BikeFrame } from 'zwift-data'
  * scheme is marked `awaitingMeasurement`.
  *
  * The same list can also carry RENAMES: a frame the package already ships
- * under an older name that the dictionary has since changed (the Specialized
- * S-Works Shiv Disc is one; the S-Works Tarmac SL9 and the Canyon Aeroad
- * CFR - CANYON//SRAM were, until zwift-data 2.1 caught up). The entry keeps the frame's id - which is what
- * garages, the `owned` query and the wheel drill-down key on, so a rider's
+ * under an older name that the dictionary has since changed (the S-Works
+ * Tarmac SL9 and the Canyon Aeroad CFR - CANYON//SRAM were, until zwift-data
+ * 2.1 caught up, and the S-Works Shiv Disc until 2.3). The entry keeps the
+ * frame's id - which is what garages, the `owned` query and the wheel drill-down key on, so a rider's
  * garage entry survives the rename untouched - and only the name moves,
  * with the speed-data and scheme tables re-keyed in the same commit. The
  * dictionary is the authority on what the game calls a bike;
@@ -65,48 +65,29 @@ export function isProvisionalFrameId(id: number): boolean {
 /**
  * A frame that shipped before its localized string carries the raw
  * dictionary key as its name (`Factor LOC_ENTITLEMENT_CYCLING_BIKE_FACTOR_HANZO_NAME`,
- * id 3719018442, in zwift-data 2.1). It is an upstream gap, not a bike the
- * catalog can describe - `getFrames()` drops such names, and the merge below
+ * id 3719018442, in zwift-data 2.1; 2.3 ships no such frame). It is an
+ * upstream gap, not a bike the catalog can describe - `getFrames()` drops such names, and the merge below
  * lets a supplement entry stand in for one.
  */
 export const UNLOCALIZED_FRAME_NAME = /\bLOC_[A-Z0-9_]+_NAME\b/
 
 export const SUPPLEMENT_FRAMES: BikeFrame[] = [
-  // zwift-data 2.1 ships these four under placeholder names; the dictionary
-  // has named them since (id/name/isTT/modelYear verbatim).
-  { id: 3719018442, name: 'Factor Hanzō', modelYear: 2026, isTT: true },
-  { id: 2124063579, name: 'Cannondale SuperSlice LAB71', modelYear: 2026, isTT: true },
-  { id: 244289700, name: 'Giant Trinity Advanced SL', modelYear: 2026, isTT: true },
-  { id: 3851032184, name: 'Liv Avow Advanced SL', modelYear: 2026, isTT: true },
-  // Rename: zwift-data 2.1 still ships id 2460287610 as "Specialized Shiv
-  // Disc"; the dictionary renamed it on 2026-10-09, the name ZwiftInsider
-  // re-tested it under in update 1.123.
-  { id: 2460287610, name: 'Specialized S-Works Shiv Disc', modelYear: 2019, isTT: true },
-  // Not in zwift-data 2.1 at all. They had provisional ids until the
-  // dictionary gave them records on 2026-10-09 (id/isTT/modelYear verbatim).
-  // The new Quintana Roo takes the dictionary's spelling, brand run together
-  // like the old "QuintanaRoo Roo V-PR".
-  { id: 2475649027, name: 'QuintanaRoo V-PRI', modelYear: 2026, isTT: true },
-  { id: 2389526374, name: 'Cube Aerium C:68X', modelYear: 2026, isTT: true },
-  // One of two entries (with Factor ONE 2026) whose name does NOT follow the dictionary. The dictionary
-  // calls this frame plain "Cervelo P5", which is also the name of the 2015
-  // bike (3932292289) - and name is the key of every speed-data and scheme
-  // table, so the two would share one row. The 2015 bike keeps the plain
-  // name, so nothing measured or owned for it moves; this one keeps its
+  // Both names here deliberately do NOT follow the dictionary, and both
+  // override the package's (zwift-data 2.3 ships the dictionary's), so these
+  // two entries stay for as long as the game keeps the shared names.
+  //
+  // The dictionary calls this frame plain "Cervelo P5", which is also the name
+  // of the 2015 bike (3932292289) - and name is the key of every speed-data
+  // and scheme table, so the two would share one row. The 2015 bike keeps the
+  // plain name, so nothing measured or owned for it moves; this one keeps its
   // year. `dictionary:check` accepts the difference for this id only
   // (its ACCEPTED_GAPS).
   { id: 1969226988, name: 'Cervelo P5 2026', modelYear: 2026, isTT: true },
-  // Halo TT, absent from zwift-data 2.1; dictionary record verified 2026-11-21.
-  { id: 1298256174, name: 'Cervelo Baracchi', modelYear: 2026, isTT: true },
-  // Update 1.127. The dictionary calls this frame plain "Factor ONE" (named
-  // since 2026-12-11), which is also the 2020 "Factor One" under a
-  // case-insensitive match, so the key carries its year like the Cervelo P5
-  // above; `dictionary:check` accepts the difference for this id only.
-  { id: 645692457, name: 'Factor ONE 2026', modelYear: 2026, isTT: false },
-  // Dictionary records verified 2026-12-18; id/isTT/modelYear/name verbatim.
-  // MONZA Rapha Edition is granted to Rapha Cycling Club members, not sold in the Drop Shop.
-  { id: 394211468, name: 'Factor MONZA Rapha Edition', modelYear: 2026, isTT: false },
-  { id: 1103715569, name: 'Factor ELARA', modelYear: 2026, isTT: false }
+  // Update 1.127. The dictionary calls this frame plain "Factor ONE", which is
+  // also the 2020 "Factor One" under a case-insensitive match, so the key
+  // carries its year like the Cervelo P5 above; `dictionary:check` accepts the
+  // difference for this id only.
+  { id: 645692457, name: 'Factor ONE 2026', modelYear: 2026, isTT: false }
 ]
 
 /**

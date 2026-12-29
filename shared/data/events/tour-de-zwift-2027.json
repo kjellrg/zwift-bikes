@@ -290,7 +290,7 @@
               "laps": 1,
               "officialDistanceKm": 57.7,
               "officialElevationM": 219,
-              "curatorNote": "No routeSlug on purpose: checked 2026-12-27, Ring Leader is in neither zwift-data (2.1.0 installed, 2.3.0 latest) nor Zwift's game dictionary. ZwiftInsider's route page gives 57.1 km / 204 m plus a 0.6 km / 16 m event lead-in, and Strava segment 42490839. Once the route is in the package or a supplement, add its slug here and update the season note; the page then appears by itself. The stage starts 2027-02-01."
+              "curatorNote": "No routeSlug on purpose: checked 2026-12-27, Ring Leader is in neither zwift-data (2.3.0) nor Zwift's game dictionary. ZwiftInsider's route page gives 57.1 km / 204 m plus a 0.6 km / 16 m event lead-in, and Strava segment 42490839. Once the route is in the package or a supplement, add its slug here and update the season note; the page then appears by itself. The stage starts 2027-02-01."
             }
           ],
           "powerups": {

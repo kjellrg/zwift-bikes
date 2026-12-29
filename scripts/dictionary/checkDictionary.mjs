@@ -57,10 +57,6 @@ const quote = JSON.stringify
  */
 export const ACCEPTED_GAPS = [
   {
-    reason: 'zwift-data has only the run version of Hilltop Hustle; the cycling route has been missing upstream since it was published (2025-04-14), not lagging',
-    findings: [{ kind: 'route-not-in-catalog', id: 3961473046, name: 'Hilltop Hustle' }]
-  },
-  {
     reason: 'the six event-only routes on the Gravel Mountain map, which zwift-data has no world for',
     findings: [
       { kind: 'route-not-in-catalog', id: 3687150686, name: 'Red Rock Loop' },

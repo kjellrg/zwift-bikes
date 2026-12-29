@@ -93,8 +93,8 @@ describe('the route document', () => {
 
     // The same question the page publishes as FAQ structured data, so a
     // model and a crawler come away with one answer.
-    expect(markdown.startsWith('# What\'s the fastest bike for Watopia Hilly Route?')).toBe(true)
-    expect(markdown).toMatch(/ZwiftBikes predicts the .+ is the best bike and wheels for Watopia Hilly Route in Watopia: the fastest road setup for a 75 kg rider at 225 W, finishing in \d+:\d\d/)
+    expect(markdown.startsWith('# What\'s the fastest bike for Hilly Route?')).toBe(true)
+    expect(markdown).toMatch(/ZwiftBikes predicts the .+ is the best bike and wheels for Hilly Route in Watopia: the fastest road setup for a 75 kg rider at 225 W, finishing in \d+:\d\d/)
     expect(markdown).toContain('Canonical page: <https://zwiftbikes.com/routes/hilly-route>')
     // Links stay on the host that served it, the way the HTML's are relative.
     expect(markdown).toContain('https://zwift-bikes-pr-1.workers.dev/api/recommend/')
@@ -625,7 +625,7 @@ describe('the index documents', () => {
     // itself is pinned in `shared/utils/catalog.test.ts`).
     expect(home).toContain(`## Every route (${getRoutesWithMeta().length})`)
     expect(home).not.toContain('lutece-express-run')
-    expect(home).toContain('[Watopia Hilly Route](https://zwift-bikes-pr-1.workers.dev/routes/hilly-route)')
+    expect(home).toContain('[Hilly Route](https://zwift-bikes-pr-1.workers.dev/routes/hilly-route)')
     expect(home).toContain('`hilly-route`')
 
     const segments = (await markdownDocumentFor('/segments')!(CONTEXT)).markdown

@@ -5,7 +5,8 @@ import { placeSegmentOnTrack } from './segmentMatching'
 import { placementsAreRideRelative } from './routeClimbs'
 import { getGeneratedRouteSurface } from '../data/routeSurfaces'
 import { heldReason, supplementHostsFor } from '../data/segmentHostSupplement'
-import { noStravaSegmentReason } from '../data/segmentStravaIdSupplement'
+import { SUPPLEMENT_SEGMENT_STRAVA_IDS, noStravaSegmentReason } from '../data/segmentStravaIdSupplement'
+import type { SupplementSegmentStravaId } from '../data/segmentStravaIdSupplement'
 import type { RejectedSupplementTrack, SupplementStreamsFile } from './segmentSupplementStreams'
 import { resolveSupplementTracks } from './segmentSupplementStreams'
 
@@ -79,10 +80,14 @@ function isRideRelativeForPlacing(route: Route): boolean {
  * the committed `segmentStreams.supplement.json`, passed in like `tracks` -
  * if its length fits the record (#274).
  */
-export function placeSegmentHosts(tracks: StreamTracks, supplement: SupplementStreamsFile = {}): SegmentPlacementsFile {
+export function placeSegmentHosts(
+  tracks: StreamTracks,
+  supplement: SupplementStreamsFile = {},
+  stravaIds: readonly SupplementSegmentStravaId[] = SUPPLEMENT_SEGMENT_STRAVA_IDS
+): SegmentPlacementsFile {
   const placements: Record<string, GeneratedSegmentPlacement[]> = {}
   const unplaced: UnplacedSegmentHost[] = []
-  const fromSupplement = resolveSupplementTracks(supplement, tracks.segments)
+  const fromSupplement = resolveSupplementTracks(supplement, tracks.segments, stravaIds)
 
   for (const route of getRoutes()) {
     // #324: the catalog is cycling-only, so a host on a running-only route is never read.

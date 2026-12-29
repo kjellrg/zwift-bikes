@@ -79,27 +79,19 @@ describe('the Cervelo Baracchi Halo TT', () => {
   })
 })
 
-describe('the placeholder stand-ins (update 1.123\'s TT frames)', () => {
-  // zwift-data 2.1 ships these four ids under localization placeholders
-  // (`Giant LOC_ENTITLEMENT_CYCLING_BIKE_GIANT_TRINITY_ADVANCED_SL_2026_NAME`
-  // ...). The supplement entry sharing the id is what the catalog shows,
-  // and it is the key of the frame's measured speed row - so the placeholder
-  // must never win, whatever the package ships.
-  const STAND_INS: Record<number, string> = {
+describe('update 1.123\'s TT frames', () => {
+  // zwift-data 2.1 shipped these four ids under localization placeholders and
+  // the supplement named them; 2.3 ships the names. Each is the key of the
+  // frame's measured speed row, so it must stay the one the catalog shows.
+  const NAMES: Record<number, string> = {
     244289700: 'Giant Trinity Advanced SL',
     2124063579: 'Cannondale SuperSlice LAB71',
     3719018442: 'Factor Hanzō',
     3851032184: 'Liv Avow Advanced SL'
   }
 
-  it('upstream still carries each one as a placeholder', () => {
-    for (const id of Object.keys(STAND_INS).map(Number)) {
-      expect(bikeFrames.find(f => f.id === id)?.name, String(id)).toMatch(UNLOCALIZED_FRAME_NAME)
-    }
-  })
-
-  it('the catalog shows our name for each, once, as a measured TT frame', () => {
-    for (const [id, name] of Object.entries(STAND_INS)) {
+  it('the catalog shows each under its name, once, as a measured TT frame', () => {
+    for (const [id, name] of Object.entries(NAMES)) {
       const matches = getFrames().filter(f => f.id === Number(id))
       expect(matches.map(f => f.name), id).toEqual([name])
       expect(matches[0]?.category, name).toBe('tt')

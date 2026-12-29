@@ -7,7 +7,7 @@ import { placeSegmentHosts } from './segmentHostPlacement'
 import type { SupplementStreamsFile } from './segmentSupplementStreams'
 import { getRoutes, getSegments } from '../data/catalogSources'
 import { SUPPLEMENT_SEGMENT_HOSTS } from '../data/segmentHostSupplement'
-import { supplementStravaIdFor } from '../data/segmentStravaIdSupplement'
+import type { SupplementSegmentStravaId } from '../data/segmentStravaIdSupplement'
 import committed from '../data/segmentPlacements.generated.json'
 import committedSupplementStreams from '../data/segmentStreams.supplement.json'
 
@@ -91,36 +91,16 @@ describe('placeSegmentHosts', () => {
     expect(placed('the-epiloch', 'breakaway-brae-rev')).toBeUndefined()
   })
 
-  it('places the supplement\'s hosts from the committed fetch, in km from the lap start', () => {
-    // ZwiftInsider: Castle Park Sprint is the last sprint on Castle to Castle;
-    // Pavé Sprint sits in Knights of the Roundabout's first lap; The Clyde
-    // Kicker is Outer Scotland's mid-route kicker.
+  it('places the supplement\'s host by its track, in km from the lap start', () => {
+    // ZwiftInsider: Castle Park Sprint is the last sprint on Castle to Castle.
     const [castle] = placed('castle-to-castle', 'castle-park-sprint')!
     expect(castle![0]).toBeCloseTo(19.05, 1)
     expect(castle![1]).toBeCloseTo(19.25, 1)
-    const [pave] = placed('knights-of-the-roundabout', 'pave-sprint')!
-    expect(pave![0]).toBeCloseTo(8.84, 1)
-    expect(pave![1]).toBeCloseTo(9.18, 1)
-    const [clyde] = placed('outer-scotland', 'the-clyde-kicker')!
-    expect(clyde![0]).toBeCloseTo(9.22, 1)
-    expect(clyde![1]).toBeCloseTo(9.52, 1)
   })
 
-  it('places the direction the track proves and reports zwift-data\'s other direction as ridden the other way', () => {
-    // Downtown Dolphin rides the 200 m Prime track forward (#274); zwift-data
-    // lists `prime-rev`, which has no id anywhere, so that host stays unplaced.
-    const [prime] = placed('downtown-dolphin', 'prime')!
-    expect(prime![0]).toBeCloseTo(0.88, 1)
-    expect(prime![1]).toBeCloseTo(1.08, 1)
-    expect(unplaced('downtown-dolphin', 'prime-rev')).toMatchObject({ reason: 'no-segment-track' })
-    expect(placed('island-outskirts', 'shisa-sprint')).toBeDefined()
-    expect(unplaced('island-outskirts', 'shisa-sprint-rev')).toMatchObject({ reason: 'direction', detail: expect.stringMatching(/riding the other way/) })
-  })
-
-  it('with no fetch yet, reports the supplement\'s hosts as having no segment track', () => {
-    const unfetched = placeSegmentHosts(streams, {}).unplaced
-    expect(unfetched.find(u => u.route === 'castle-to-castle' && u.segment === 'castle-park-sprint')).toMatchObject({ reason: 'no-segment-track' })
-    expect(unfetched.find(u => u.route === 'knights-of-the-roundabout' && u.segment === 'pave-sprint')).toMatchObject({ reason: 'no-segment-track' })
+  it('reports a host the route only rides the other way', () => {
+    expect(placed('elevation-evaluation', 'sasquatch-sprint')).toBeUndefined()
+    expect(unplaced('elevation-evaluation', 'sasquatch-sprint')).toMatchObject({ reason: 'direction', detail: expect.stringMatching(/riding the other way/) })
   })
 
   it('reports Country Sprint forward\'s hosts as having no Strava segment at all', () => {
@@ -129,21 +109,24 @@ describe('placeSegmentHosts', () => {
     }
   })
 
-  it('tells a host whose hand-found Strava id has no fetched track yet how to fetch it', () => {
-    const id = supplementStravaIdFor('pave-sprint')!.stravaSegmentId
-    expect(placeSegmentHosts(streams, {}).unplaced.find(u => u.route === 'knights-of-the-roundabout' && u.segment === 'pave-sprint')).toEqual({
-      route: 'knights-of-the-roundabout',
-      segment: 'pave-sprint',
-      reason: 'no-segment-track',
-      detail: `Strava segment ${id} is in segmentStravaIdSupplement.ts but its track has not been fetched: run \`npm run segment-streams:fetch\``
-    })
-    // A slug with no id anywhere keeps the package's wording.
-    expect(unplaced('lady-liberty', 'new-york-sprint-rev')).toMatchObject({ reason: 'no-segment-track', detail: 'the segment has no Strava id in zwift-data, so no track' })
+  it('says a segment has no Strava id when neither the package nor the supplement has one', () => {
+    expect(unplaced('hilltop-hustle', 'the-grade-sprint-rev')).toMatchObject({ reason: 'no-segment-track', detail: 'the segment has no Strava id in zwift-data, so no track' })
   })
 
-  describe('with a fetched supplement track', () => {
-    /** The stretch of a recorded track between two distances, re-based to start at 0 m. */
-    function cut(track: { latlng: ReadonlyArray<readonly [number, number]>, distance: ReadonlyArray<number>, altitude: ReadonlyArray<number> }, fromM: number, toM: number) {
+  describe('with a hand-found Strava id for a segment the package has no track for', () => {
+    // Castle Park Sprint as it was before zwift-data 2.3 shipped its track.
+    const entry: SupplementSegmentStravaId = { segment: 'castle-park-sprint', stravaSegmentId: 38168855, source: 'test', measuredLengthM: 220 }
+    const { 'castle-park-sprint': _shipped, ...otherSegments } = streams.segments
+    const untracked = { ...streams, segments: otherSegments }
+    const onCastle = (file: SupplementStreamsFile) => {
+      const { placements, unplaced } = placeSegmentHosts(untracked, file, [entry])
+      const isIt = (p: { segment: string }) => p.segment === 'castle-park-sprint'
+      return { passes: placements['castle-to-castle']?.filter(isIt) ?? [], report: unplaced.find(u => u.route === 'castle-to-castle' && isIt(u)) }
+    }
+
+    /** The stretch of Castle to Castle's own track between two distances, re-based to start at 0 m. */
+    function cut(fromM: number, toM: number) {
+      const track = streams.routes['castle-to-castle']!
       const i = track.distance.findIndex(d => d >= fromM)
       const j = track.distance.findIndex(d => d >= toM)
       return {
@@ -153,28 +136,33 @@ describe('placeSegmentHosts', () => {
         fetchedAt: '2026-10-10'
       }
     }
-    const castleTrack = streams.routes['castle-to-castle']!
 
-    it('places a supplement segment by the track fetched for its Strava id', () => {
-      // Stands in for Castle Park Sprint's track: 220 m (its measured length)
-      // of Castle to Castle's own, from 1.0 km.
-      const id = supplementStravaIdFor('castle-park-sprint')!.stravaSegmentId
-      const withTrack = placeSegmentHosts(streams, { [id]: cut(castleTrack, 1000, 1220) })
-      const [pass, ...more] = withTrack.placements['castle-to-castle']!.filter(p => p.segment === 'castle-park-sprint')
-      expect(more).toEqual([])
-      expect(pass!.from).toBeCloseTo(1.0, 1)
-      expect(pass!.to).toBeCloseTo(1.22, 1)
-      expect(withTrack.unplaced.find(u => u.route === 'castle-to-castle' && u.segment === 'castle-park-sprint')).toBeUndefined()
+    it('says how to fetch the track while there is none', () => {
+      expect(onCastle({})).toEqual({
+        passes: [],
+        report: {
+          route: 'castle-to-castle',
+          segment: 'castle-park-sprint',
+          reason: 'no-segment-track',
+          detail: 'Strava segment 38168855 is in segmentStravaIdSupplement.ts but its track has not been fetched: run `npm run segment-streams:fetch`'
+        }
+      })
     })
 
-    it('never places a track whose length is more than 20 % off the record - 288 m for Prime\'s 197 m', () => {
-      const id = supplementStravaIdFor('prime')!.stravaSegmentId
-      const dolphin = streams.routes['downtown-dolphin']!
-      const withLongTrack = placeSegmentHosts(streams, { [id]: cut(dolphin, 878, 1166) })
-      expect(withLongTrack.placements['downtown-dolphin']?.some(p => p.segment === 'prime')).toBeFalsy()
-      expect(withLongTrack.unplaced.find(u => u.route === 'downtown-dolphin' && u.segment === 'prime')).toMatchObject({
+    it('places the segment by the track fetched for the id', () => {
+      const { passes, report } = onCastle({ 38168855: cut(1000, 1220) })
+      expect(passes).toHaveLength(1)
+      expect(passes[0]!.from).toBeCloseTo(1.0, 1)
+      expect(passes[0]!.to).toBeCloseTo(1.22, 1)
+      expect(report).toBeUndefined()
+    })
+
+    it('never places a track whose length is more than 20 % off', () => {
+      const { passes, report } = onCastle({ 38168855: cut(1000, 1320) })
+      expect(passes).toEqual([])
+      expect(report).toMatchObject({
         reason: 'supplement-track-length',
-        detail: expect.stringMatching(new RegExp(`^Strava segment ${id}'s track is \\d+ m against the 197 m expected`))
+        detail: expect.stringMatching(/^Strava segment 38168855's track is \d+ m against the 220 m expected/)
       })
     })
   })
