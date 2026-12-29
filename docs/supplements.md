@@ -106,8 +106,16 @@ on purpose says so in an `eslint-disable` comment.
    other route's ranking, but it does move the standings means.
 5. **Validate** with `npm run validate`.
 6. **Open the upstream pull request by hand.**
-7. **After the package release that ships it** (Renovate bumps the version),
-   `npm run validate` fails and names each entry the package now has. Run
+7. **After the package release that ships it**, take it straight away:
+   `zwift-data` is exempt from the 7-day release-age wait, in `.npmrc`
+   (`min-release-age-exclude`) and in `renovate.json`, where each release gets
+   a PR of its own. By hand it is
+
+   ```sh
+   npm install zwift-data@<version> --save-exact
+   ```
+
+   `npm run validate` then fails and names each entry the package now has. Run
 
    ```sh
    npm run supplement:prune
