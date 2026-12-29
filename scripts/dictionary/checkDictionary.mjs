@@ -87,16 +87,18 @@ export const ACCEPTED_GAPS = [
   },
   {
     // Name is the key of every speed-data and scheme table (see frameSupplement.ts).
-    reason: 'the dictionary calls both Cervelo P5s plain "Cervelo P5"; the 2015 bike keeps that name and the 2026 bike keeps its year, so the two never share a table row (#314)',
+    reason: 'the dictionary calls both Cervelo P5s plain "Cervelo P5"; each keeps its year here, so the two never share a table row and a rider can tell them apart (#314)',
     findings: [
       { kind: 'frame-rename', id: 1969226988, ours: 'Cervelo P5 2026', theirs: 'Cervelo P5' },
+      { kind: 'frame-rename', id: 3932292289, ours: 'Cervelo P5 2015', theirs: 'Cervelo P5' },
       { kind: 'duplicate-name', group: 'frame', name: 'Cervelo P5', ids: [1969226988, 3932292289] }
     ]
   },
   {
-    reason: 'the dictionary calls the 2026 bike plain "Factor ONE", which a case-insensitive match makes the 2020 "Factor One"; the 2020 bike keeps its name and the 2026 bike keeps its year, so the two never share a table row',
+    reason: 'the dictionary calls the 2026 bike plain "Factor ONE", which a case-insensitive match makes the 2020 "Factor One"; each keeps its year here, so the two never share a table row and a rider can tell them apart',
     findings: [
       { kind: 'frame-rename', id: 645692457, ours: 'Factor ONE 2026', theirs: 'Factor ONE' },
+      { kind: 'frame-rename', id: 3469325930, ours: 'Factor One 2020', theirs: 'Factor One' },
       { kind: 'duplicate-name', group: 'frame', name: 'Factor ONE', ids: [645692457, 3469325930] }
     ]
   },

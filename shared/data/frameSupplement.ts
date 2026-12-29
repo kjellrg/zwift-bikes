@@ -14,8 +14,8 @@ import type { BikeFrame } from 'zwift-data'
  *
  * - **id / isTT / modelYear** are verbatim from the dictionary wherever it
  *   has a record for the frame.
- * - **name** is the dictionary's whenever it has a real one, with two
- *   documented exceptions (Cervelo P5 2026 and Factor ONE 2026, below). A
+ * - **name** is the dictionary's whenever it has a real one, except for the
+ *   two pairs it gives one name (the Cervelo P5s and Factor Ones, below). A
  *   frame whose record is still a localization placeholder
  *   (`Factor LOC_ENTITLEMENT_CYCLING_BIKE_FACTOR_HANZO_NAME`), or that has
  *   no record at all, takes ZwiftInsider's spelling (its sheet and articles
@@ -72,21 +72,18 @@ export function isProvisionalFrameId(id: number): boolean {
 export const UNLOCALIZED_FRAME_NAME = /\bLOC_[A-Z0-9_]+_NAME\b/
 
 export const SUPPLEMENT_FRAMES: BikeFrame[] = [
-  // Both names here deliberately do NOT follow the dictionary, and both
-  // override the package's (zwift-data 2.3 ships the dictionary's), so these
-  // two entries stay for as long as the game keeps the shared names.
-  //
-  // The dictionary calls this frame plain "Cervelo P5", which is also the name
-  // of the 2015 bike (3932292289) - and name is the key of every speed-data
-  // and scheme table, so the two would share one row. The 2015 bike keeps the
-  // plain name, so nothing measured or owned for it moves; this one keeps its
-  // year. `dictionary:check` accepts the difference for this id only
-  // (its ACCEPTED_GAPS).
+  // All four names deliberately do NOT follow the dictionary, and override the
+  // package's (zwift-data 2.3 ships the dictionary's), so they stay for as long
+  // as the game keeps the shared names. The dictionary gives the old and the
+  // new bike of each pair one name, and name is the key of every speed-data and
+  // scheme table, so a pair would share one row; to a rider, one bike with a
+  // year beside one without is hard to tell apart. Each carries its model year.
+  // The old bikes' names are ZwiftInsider's. `dictionary:check` accepts the
+  // differences for these ids only (its ACCEPTED_GAPS).
+  { id: 3932292289, name: 'Cervelo P5 2015', modelYear: 2015, isTT: true },
   { id: 1969226988, name: 'Cervelo P5 2026', modelYear: 2026, isTT: true },
-  // Update 1.127. The dictionary calls this frame plain "Factor ONE", which is
-  // also the 2020 "Factor One" under a case-insensitive match, so the key
-  // carries its year like the Cervelo P5 above; `dictionary:check` accepts the
-  // difference for this id only.
+  // "Factor One" and "Factor ONE" differ only by case.
+  { id: 3469325930, name: 'Factor One 2020', modelYear: 2020, isTT: false },
   { id: 645692457, name: 'Factor ONE 2026', modelYear: 2026, isTT: false }
 ]
 
