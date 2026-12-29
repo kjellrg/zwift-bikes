@@ -25,7 +25,7 @@ import { formatDistance } from '../../../shared/utils/units'
 import { MAX_UPGRADE_STAGE } from '../../../shared/utils/upgradeStage'
 import { worldStatement } from '../../../shared/utils/worldStatement'
 import { recommendRouteQuerySchema, recommendSegmentQuerySchema } from '../apiQuerySchemas'
-import { CONFIDENCE_NOTE, formatComboTable, formatSurface } from '../mcp/format'
+import { CONFIDENCE_NOTE, formatClimbTable, formatComboTable, formatSurface } from '../mcp/format'
 import { rankRideForQuery, type CourseToRank, type RankingFor, type RideForCourse, type RouteRanking, type SegmentRanking } from '../rankRide'
 import { routesInWorld, worldListing } from '../worldListing'
 
@@ -487,15 +487,7 @@ async function renderRouteDocument(slug: string, context: MarkdownRenderContext)
   )
 
   if (route.terrain.climbs.length > 0) {
-    lines.push(
-      '### Named climbs',
-      '',
-      '| Climb | Length | Elevation | Avg grade | Category |',
-      '| --- | --- | --- | --- | --- |',
-      ...route.terrain.climbs.map(climb =>
-        `| ${climb.name} | ${climb.lengthKm.toFixed(1)} km | ${Math.round(climb.elevationM)} m | ${climb.avgGradePercent.toFixed(1)}% | ${climb.climbType ?? '-'} |`),
-      ''
-    )
+    lines.push('### Named climbs', '', formatClimbTable(route.terrain.climbs), '')
   }
 
   lines.push(...physicsSection(ranking))

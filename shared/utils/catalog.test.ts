@@ -5,10 +5,10 @@ import { getRouteBySlug, getRoutesWithMeta } from './catalog'
 import { placementsAreRideRelative } from './routeClimbs'
 
 describe('getRoutesWithMeta: cycling routes only (#324)', () => {
-  it('holds the 293 cycling routes and none of the running-only ones', () => {
+  it('holds the 318 cycling routes and none of the running-only ones', () => {
     const catalog = getRoutesWithMeta()
     const packageCycling = routes.filter(r => r.slug && r.sports.includes('cycling'))
-    expect(packageCycling).toHaveLength(293)
+    expect(packageCycling).toHaveLength(318)
     // The package's cycling routes, then the supplement's (shared/data/supplement/routes.generated.json).
     expect(catalog).toHaveLength(getRoutes().filter(r => r.slug && r.sports.includes('cycling')).length)
     for (const route of packageCycling) expect(catalog.some(r => r.slug === route.slug), route.slug).toBe(true)
@@ -24,7 +24,7 @@ describe('getRoutesWithMeta: cycling routes only (#324)', () => {
 describe('getRoutesWithMeta: segment hosts and placements beyond zwift-data (#273)', () => {
   it('adds the supplement\'s hosts to the route\'s membership, after the package\'s own', () => {
     expect(getRouteBySlug('castle-to-castle')!.segments).toEqual(['alley-sprint', 'tower-sprint', 'castle-park-sprint'])
-    expect(getRouteBySlug('outer-scotland')!.segments).toEqual(['champions-sprint', 'the-clyde-kicker', 'breakaway-brae'])
+    expect(getRouteBySlug('outer-scotland')!.segments).toEqual(['the-clyde-kicker', 'champions-sprint', 'breakaway-brae'])
   })
 
   it('places a generated placement on the route, where the route\'s terrain reads it', () => {

@@ -82,7 +82,7 @@ test.describe('course analysis tabs', () => {
     // The elevation profile is the Course hero, never a tab of its own.
     await expect(tab(page, 'Elevation')).toHaveCount(0)
     await expect(hero(page)).toBeVisible()
-    await expect(hero(page).getByRole('img')).toHaveAttribute('aria-label', /^Elevation profile of Watopia Hilly Route: .*1 named climb, 1 sprint\.$/)
+    await expect(hero(page).getByRole('img')).toHaveAttribute('aria-label', /^Elevation profile of Hilly Route: .*1 named climb, 1 sprint\.$/)
     await expect(tab(page, 'TTT plan')).toHaveCount(0)
     await expect(briefing(page)).not.toContainText('View TTT plan')
     await expect(tab(page, 'Climbs and sprints')).toHaveAttribute('aria-selected', 'true')

@@ -11,7 +11,9 @@ they carry its MIT license; the notice is in
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
 Everything here is temporary by design. The package is always the base and
-always wins: when it ships the same thing, the supplement entry is deleted.
+always wins: when it ships the same thing, the supplement entry is deleted. The
+one exception is the permanent frame name overrides;
+[`frameSupplement.ts`](../shared/data/frameSupplement.ts) says which and why.
 
 This page covers routes, segments and their tracks. The older, hand-written
 supplements work the same way and are described in their own files:
@@ -20,6 +22,7 @@ supplements work the same way and are described in their own files:
 - wheels: [`shared/data/wheelSupplement.ts`](../shared/data/wheelSupplement.ts)
 - extra Host routes for a segment: [`shared/data/segmentHostSupplement.ts`](../shared/data/segmentHostSupplement.ts)
 - a Strava segment id found by hand: [`shared/data/segmentStravaIdSupplement.ts`](../shared/data/segmentStravaIdSupplement.ts)
+- segment passes in a route's lead-in that the package does not place: [`shared/data/routeLeadInPlacements.ts`](../shared/data/routeLeadInPlacements.ts)
 
 ## What is stored
 
@@ -106,8 +109,16 @@ on purpose says so in an `eslint-disable` comment.
    other route's ranking, but it does move the standings means.
 5. **Validate** with `npm run validate`.
 6. **Open the upstream pull request by hand.**
-7. **After the package release that ships it** (Renovate bumps the version),
-   `npm run validate` fails and names each entry the package now has. Run
+7. **After the package release that ships it**, take it straight away:
+   `zwift-data` is exempt from the 7-day release-age wait, in `.npmrc`
+   (`min-release-age-exclude`) and in `renovate.json`, where each release gets
+   a PR of its own. By hand it is
+
+   ```sh
+   npm install zwift-data@<version> --save-exact
+   ```
+
+   `npm run validate` then fails and names each entry the package now has. Run
 
    ```sh
    npm run supplement:prune
@@ -116,7 +127,13 @@ on purpose says so in an `eslint-disable` comment.
    and commit the result. It deletes exactly what `--check` calls stale (below):
    every addition the package ships, every correction it now matches and every
    track it now has its own of, and needs no clone. Rerunning
-   `supplement:extract` drops them as well.
+   `supplement:extract` drops them as well. The hand-written supplements are
+   not pruned: `validate` (frames and wheels) and the unit tests (hosts, Strava
+   ids, and lead-in passes on a route the package comes to place from the ride
+   start) name each entry to delete. A route the release adds that no
+   supplement had needs the derived data of step 4 too. When a release changes
+   a route's Strava segment, its surface, placements and standings must be
+   regenerated as in step 4.
 
 ## What `npm run validate` checks
 

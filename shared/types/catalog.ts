@@ -185,7 +185,7 @@ export interface SurfaceEstimate {
   composition?: SurfaceComposition
   /** Real position-tagged surface stretches for one lap, when measured (see `confidence: 'measured'`) - lets the dynamic physics model use the real surface at each point instead of one blended value for the whole route. */
   segments?: SurfaceSegment[]
-  /** The lead-in's own measured surface stretches (km relative to the RIDE start), present only for the few routes whose source trace covered the lead-in - see `routeSurfaces.ts`. */
+  /** The lead-in's own measured surface stretches (km relative to the RIDE start), present only for the few routes where a source trace has covered the lead-in - see `routeSurfaces.ts`. */
   leadInSegments?: SurfaceSegment[]
   /**
    * - `measured`: computed from the route's real GPS trace intersected against zwiftmap's world
@@ -287,7 +287,7 @@ export interface TerrainProfile {
    * move, measured elevations never do.
    */
   elevationProfile?: RouteElevationPoint[]
-  /** The lead-in's own measured elevation shape (`distanceM: 0` at the ride start), present only when the source trace covered the lead-in. */
+  /** The lead-in's own measured elevation shape (`distanceM: 0` at the ride start), present only when a source trace has covered the lead-in. */
   leadInElevationProfile?: RouteElevationPoint[]
 }
 

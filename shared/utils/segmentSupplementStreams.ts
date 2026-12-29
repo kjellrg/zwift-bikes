@@ -2,6 +2,7 @@ import { getSegments } from '../data/catalogSources'
 import type { Track } from './segmentMatching'
 import { MAX_LENGTH_ERROR } from './segmentMatching'
 import { SUPPLEMENT_SEGMENT_STRAVA_IDS } from '../data/segmentStravaIdSupplement'
+import type { SupplementSegmentStravaId } from '../data/segmentStravaIdSupplement'
 
 /**
  * `shared/data/segmentStreams.supplement.json`: the Strava streams fetched
@@ -75,14 +76,17 @@ export function supplementTrackLengthMismatch(track: Track, expectedM: number | 
  * track fetched for its id if the length check passes, is rejected if it
  * fails, and is unfetched if there is no track for its id yet. The package
  * wins: a slug `zwift-data/streams` already tracks (`packageSegmentTracks`)
- * takes no supplement track and is in none of the three.
+ * takes no supplement track and is in none of the three. `entries` is for
+ * tests, which exercise this lifecycle with entries of their own while the
+ * list is empty.
  */
 export function resolveSupplementTracks(
   fetched: SupplementStreamsFile,
-  packageSegmentTracks: Readonly<Record<string, Track | undefined>> = {}
+  packageSegmentTracks: Readonly<Record<string, Track | undefined>> = {},
+  entries: readonly SupplementSegmentStravaId[] = SUPPLEMENT_SEGMENT_STRAVA_IDS
 ): ResolvedSupplementTracks {
   const resolved: ResolvedSupplementTracks = { tracks: {}, rejected: {}, unfetched: {} }
-  for (const entry of SUPPLEMENT_SEGMENT_STRAVA_IDS) {
+  for (const entry of entries) {
     const { segment, stravaSegmentId } = entry
     if (packageSegmentTracks[segment]) continue
     const track = fetched[stravaSegmentId]

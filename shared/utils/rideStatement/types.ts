@@ -31,7 +31,7 @@ export interface RideTrailItem {
  * name, question, trail and report subject where they go.
  */
 export interface RideStatementBase {
-  /** "Watopia Hilly Route in Watopia", "the Alpe du Zwift climb in Watopia" - the name the answer gives the Ride. */
+  /** "Hilly Route in Watopia", "the Alpe du Zwift climb in Watopia" - the name the answer gives the Ride. */
   rideName: string
   /** The question the page's title asks: the answer's heading and the FAQ entry's question. */
   question: string

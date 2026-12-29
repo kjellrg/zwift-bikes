@@ -109,7 +109,7 @@ describe('useRankingPage', () => {
   it('answers in the page\'s words for the Applied course and laps, and gives the FAQ the same text', () => {
     const { page, appliedRide } = setup()
     appliedRide.value = { course: { kind: 'route', slug: 'hilly-route' }, laps: 3 }
-    expect(page.answer.value?.text).toMatch(/^ZwiftBikes predicts the Specialized Tarmac SL9 with Shimano C99\/Disc is the best bike and wheels for Watopia Hilly Route in Watopia: /)
+    expect(page.answer.value?.text).toMatch(/^ZwiftBikes predicts the Specialized Tarmac SL9 with Shimano C99\/Disc is the best bike and wheels for Hilly Route in Watopia: /)
     // The lap count is the scope line's to state, once - not the Ride name's as well.
     expect(page.answer.value?.text).toContain('3 laps, including any lead-in once')
     expect(page.answer.value?.text.match(/3 laps/g)).toHaveLength(1)
@@ -132,10 +132,10 @@ describe('useRankingPage', () => {
     expect(JSON.parse(breadcrumbs!.innerHTML).itemListElement).toEqual([
       { '@type': 'ListItem', 'position': 1, 'name': 'Home', 'item': SITE },
       { '@type': 'ListItem', 'position': 2, 'name': 'Watopia', 'item': `${SITE}/worlds/watopia` },
-      { '@type': 'ListItem', 'position': 3, 'name': 'Watopia Hilly Route', 'item': `${SITE}/routes/hilly-route` }
+      { '@type': 'ListItem', 'position': 3, 'name': 'Hilly Route', 'item': `${SITE}/routes/hilly-route` }
     ])
     const question = JSON.parse(faq!.innerHTML).mainEntity[0]
-    expect(question.name).toBe('What\'s the fastest bike for Watopia Hilly Route?')
+    expect(question.name).toBe('What\'s the fastest bike for Hilly Route?')
     expect(question.acceptedAnswer.text).toBe(page.answer.value?.text)
     expect(page.faqQuestion.value).toBe(question.name)
   })
@@ -143,7 +143,7 @@ describe('useRankingPage', () => {
   it('hands the page its statement, its description naming rank 1 in the category ranked', () => {
     const { page, combos, appliedInputs } = setup()
     appliedInputs.value = { ...appliedInputs.value, category: 'standard' }
-    expect(page.statement.value?.description).toBe('The best bike and wheels for Watopia Hilly Route: ZwiftBikes predicts the Specialized Tarmac SL9 with Shimano C99/Disc, fastest on road bikes.')
+    expect(page.statement.value?.description).toBe('The best bike and wheels for Hilly Route: ZwiftBikes predicts the Specialized Tarmac SL9 with Shimano C99/Disc, fastest on road bikes.')
     combos.value = []
     expect(page.statement.value?.description).toMatch(/ranked by predicted finish time for your weight and power\.$/)
   })
@@ -175,7 +175,7 @@ describe('useRankingPage', () => {
     expect(page.appliedLaps.value).toBe(1)
     expect(page.courseAnalysis.value).toMatchObject({ kind: 'route' })
     expect(page.courseAnalysis.value?.ride).toMatchObject({ route: hilly, laps: 1 })
-    expect(page.why.value).toMatchObject({ course: hilly, combo: rank1, rideName: 'Watopia Hilly Route', physicsMode: 'dynamic', draftMode: 'solo' })
+    expect(page.why.value).toMatchObject({ course: hilly, combo: rank1, rideName: 'Hilly Route', physicsMode: 'dynamic', draftMode: 'solo' })
     expect(page.reportLine.value).toBe('1 lap, 225 W, Solo')
     // The one live reading: the TT chips follow the rule of the Ride being asked for.
     expect(page.hideTtCategory.value).toBe(true)

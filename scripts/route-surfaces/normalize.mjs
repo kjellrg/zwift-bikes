@@ -21,6 +21,23 @@ export function traceAlignmentToleranceKm(lapKm) {
   return Math.max(0.3, lapKm * 0.01)
 }
 
+/**
+ * A route re-pointed from a lead-in + lap segment to a lap-only one rides the
+ * same lead-in as before, so its measurement is carried over from the
+ * `previous` entry - without `traceCoveredLeadIn`, which would mark the
+ * route's placements as ride-relative. Returns `entry` itself when there is
+ * nothing to carry.
+ */
+export function carryOverLeadIn(entry, previous, classification, leadInKm) {
+  const measuredKm = previous?.leadInSegments?.at(-1)?.toKm
+  if (classification !== 'lap' || measuredKm === undefined
+    || Math.abs(measuredKm - leadInKm) > traceAlignmentToleranceKm(leadInKm)) return entry
+
+  const { generatedAt, stravaSegmentId, ...lap } = entry
+  const { leadInSegments, leadInElevationProfile } = previous
+  return { ...lap, leadInSegments, ...(leadInElevationProfile ? { leadInElevationProfile } : {}), generatedAt, stravaSegmentId }
+}
+
 function interpolateElevationAt(profile, distanceM) {
   if (distanceM <= profile[0].distanceM) return profile[0].elevationM
   for (let i = 0; i < profile.length - 1; i++) {

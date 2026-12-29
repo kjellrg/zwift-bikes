@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { expectedSupplementLengthM, resolveSupplementTracks, supplementTrackLengthMismatch } from './segmentSupplementStreams'
 import type { SupplementStreamsFile } from './segmentSupplementStreams'
-import { SUPPLEMENT_SEGMENT_STRAVA_IDS } from '../data/segmentStravaIdSupplement'
+import { CASTLE_PARK_SPRINT_ENTRY as castle, PAVE_SPRINT_ENTRY as pave, PRIME_ENTRY as prime } from '../data/segmentStravaIdSupplement.fixture'
 
 /** A straight track of this many metres, sampled every 10 m. */
 function straightTrack(lengthM: number) {
@@ -40,18 +40,17 @@ describe('expectedSupplementLengthM', () => {
 })
 
 describe('resolveSupplementTracks', () => {
-  const pave = SUPPLEMENT_SEGMENT_STRAVA_IDS.find(e => e.segment === 'pave-sprint')!
-  const prime = SUPPLEMENT_SEGMENT_STRAVA_IDS.find(e => e.segment === 'prime')!
+  const entries = [pave, prime, castle]
 
   it('gives a fetched track to its slug, by Strava id', () => {
     const track = fetched(straightTrack(333))
-    const { tracks, unfetched } = resolveSupplementTracks({ [pave.stravaSegmentId]: track })
+    const { tracks, unfetched } = resolveSupplementTracks({ [pave.stravaSegmentId]: track }, {}, entries)
     expect(tracks['pave-sprint']).toBe(track)
     expect(unfetched['pave-sprint']).toBeUndefined()
   })
 
   it('rejects a track whose length is more than 20 % off the record, naming the id - Prime Rev\'s 288 m under Prime\'s 197 m', () => {
-    const { tracks, rejected } = resolveSupplementTracks({ [prime.stravaSegmentId]: fetched(straightTrack(288)) })
+    const { tracks, rejected } = resolveSupplementTracks({ [prime.stravaSegmentId]: fetched(straightTrack(288)) }, {}, entries)
     expect(tracks['prime']).toBeUndefined()
     expect(rejected['prime']).toEqual({
       reason: 'supplement-track-length',
@@ -60,26 +59,24 @@ describe('resolveSupplementTracks', () => {
   })
 
   it('checks a track against the entry\'s measured length where the game\'s label is known wrong', () => {
-    const castle = SUPPLEMENT_SEGMENT_STRAVA_IDS.find(e => e.segment === 'castle-park-sprint')!
-    expect(castle.measuredLengthM).toBe(220)
-    const accepted = resolveSupplementTracks({ [castle.stravaSegmentId]: fetched(straightTrack(210)) })
+    const accepted = resolveSupplementTracks({ [castle.stravaSegmentId]: fetched(straightTrack(210)) }, {}, entries)
     expect(accepted.tracks['castle-park-sprint']).toBeDefined()
     // The game's 320 m label would have fitted the record, and is now refused.
-    const refused = resolveSupplementTracks({ [castle.stravaSegmentId]: fetched(straightTrack(320)) })
+    const refused = resolveSupplementTracks({ [castle.stravaSegmentId]: fetched(straightTrack(320)) }, {}, entries)
     expect(refused.rejected['castle-park-sprint']?.detail).toMatch(/320 m against the 220 m expected/)
   })
 
   it('lists every entry with no fetched track by its id', () => {
-    const { tracks, unfetched } = resolveSupplementTracks({})
+    const { tracks, unfetched } = resolveSupplementTracks({}, {}, entries)
     expect(tracks).toEqual({})
-    expect(Object.keys(unfetched)).toHaveLength(SUPPLEMENT_SEGMENT_STRAVA_IDS.length)
+    expect(Object.keys(unfetched)).toHaveLength(entries.length)
     expect(unfetched['pave-sprint']).toBe(pave.stravaSegmentId)
   })
 
   it('lets the package win: a slug zwift-data/streams already tracks takes no supplement track', () => {
     const packageTrack = straightTrack(333)
     const file: SupplementStreamsFile = { [pave.stravaSegmentId]: fetched(straightTrack(333)) }
-    const { tracks, unfetched, rejected } = resolveSupplementTracks(file, { 'pave-sprint': packageTrack })
+    const { tracks, unfetched, rejected } = resolveSupplementTracks(file, { 'pave-sprint': packageTrack }, entries)
     expect(tracks['pave-sprint']).toBeUndefined()
     expect(unfetched['pave-sprint']).toBeUndefined()
     expect(rejected['pave-sprint']).toBeUndefined()

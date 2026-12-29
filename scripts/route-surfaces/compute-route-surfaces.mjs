@@ -53,7 +53,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { getRouteStream } from '../supplement/streams.mjs'
 import { loadSharedModule } from './loadShared.mjs'
-import { normalizeRouteSurfaceEntry } from './normalize.mjs'
+import { carryOverLeadIn, normalizeRouteSurfaceEntry } from './normalize.mjs'
 
 const routes = loadSharedModule('shared/data/catalogSources.ts').getRoutes()
 const { computeSurfaceProfile } = loadSharedModule('shared/utils/surfaceGeometry.ts')
@@ -169,23 +169,25 @@ for (const route of routesToProcess) {
     // alignment. Uses the effective (event-override-corrected) lead-in, the
     // same one geometryForRouteLaps cuts the ride with.
     const leadInKm = eventLeadIn(route.slug, route.leadInDistance, route.leadInElevation).leadInDistance ?? 0
-    const { entry, classification, profileDropped } = normalizeRouteSurfaceEntry({
+    const { entry: normalized, classification, profileDropped } = normalizeRouteSurfaceEntry({
       composition,
       segments,
       ...(elevationProfile ? { elevationProfile } : {}),
       generatedAt: new Date().toISOString(),
       stravaSegmentId: route.stravaSegmentId
     }, route.distance, leadInKm, route.elevation, route.lap)
+    const entry = carryOverLeadIn(normalized, existing[route.slug], classification, leadInKm)
     results[route.slug] = entry
     const elevationNote = profileDropped
       ? ', ALTITUDE STREAM REJECTED (flat, or a lap that does not close) - elevation profile discarded (synthesis fallback applies)'
       : elevationProfile ? `, ${elevationProfile.length} elevation points` : ', no altitude stream'
     const alignmentNote = classification === 'ride-split' ? ', trace covered lead-in - split' : classification === 'ambiguous' ? ', ALIGNMENT AMBIGUOUS - check trace end vs lap distance' : ''
+    const leadInNote = entry !== normalized ? ', kept the previously measured lead-in' : ''
     const drift = traceDriftPercent(entry, route.distance)
     const driftNote = drift !== undefined && Math.abs(drift) > TRACE_DRIFT_WARN_PERCENT
       ? `, TRACE ${drift > 0 ? 'LONGER' : 'SHORTER'} THAN OFFICIAL BY ${Math.abs(drift).toFixed(1)}% - positions are stretched onto the official distance at runtime`
       : ''
-    console.log(Object.entries(entry.composition).map(([k, v]) => `${k} ${v.toFixed(1)}%`).join(', '), `(${entry.segments.length} segments${elevationNote}${alignmentNote}${driftNote})`)
+    console.log(Object.entries(entry.composition).map(([k, v]) => `${k} ${v.toFixed(1)}%`).join(', '), `(${entry.segments.length} segments${elevationNote}${alignmentNote}${leadInNote}${driftNote})`)
   } catch (err) {
     console.log(`FAILED: ${err.message}`)
   }

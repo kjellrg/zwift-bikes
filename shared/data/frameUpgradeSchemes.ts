@@ -168,8 +168,8 @@ export const FRAME_UPGRADE_SCHEMES: Record<string, UpgradeScheme> = {
   'Colnago V3RS': { axis: 'distance', tier: 'high' },
   'Cube Litening': { axis: 'distance', tier: 'mid' },
   'Cube Litening C:68X': { axis: 'distance', tier: 'high' },
-  'Factor One': { axis: 'distance', tier: 'high' },
-  // By hand: the supplement key differs from the dictionary's name, so its lvId isn't read; sibling Factor One and ZwiftInsider's frame page say distance / high-end.
+  'Factor One 2020': { axis: 'distance', tier: 'high' },
+  // lvId 4169711732 (the dictionary, matched by id though its name there differs), which ZwiftInsider's frame page confirms.
   'Factor ONE 2026': { axis: 'distance', tier: 'high' },
   // lvId 4169711732 (the dictionary), which ZwiftInsider's frame page confirms.
   'Factor MONZA Rapha Edition': { axis: 'distance', tier: 'high' },
@@ -254,7 +254,7 @@ export const FRAME_UPGRADE_SCHEMES: Record<string, UpgradeScheme> = {
   'Canyon Speedmax CF SLX Disc': { axis: 'duration', tier: 'high' },
   'Canyon Speedmax CFR': { axis: 'duration', tier: 'high' },
   'Cervelo Baracchi': { axis: 'duration', tier: 'high' }, // lvId 3750357616 (Halo)
-  'Cervelo P5': { axis: 'duration', tier: 'mid' },
+  'Cervelo P5 2015': { axis: 'duration', tier: 'mid' },
   'Cervelo P5 2026': { axis: 'duration', tier: 'high' },
   // Real, documented exception: TT-type frame that upgrades on the
   // Distance axis, like a road bike.

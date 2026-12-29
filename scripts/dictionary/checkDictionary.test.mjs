@@ -187,7 +187,7 @@ describe('the supplement as it was before #314, against the 2026-10-09 dictionar
 })
 
 describe('the accepted-gaps list', () => {
-  const hilltop = { name: 'Hilltop Hustle', signature: 3961473046, eventOnly: 0, sports: 1, distanceInMeters: 13633.9 }
+  const redRock = { name: 'Red Rock Loop', signature: 3687150686, eventOnly: 1, sports: 1, distanceInMeters: 5000 }
 
   it('gives every entry a reason and at least one pattern, each naming a kind the check reports', () => {
     for (const gap of ACCEPTED_GAPS) {
@@ -198,11 +198,11 @@ describe('the accepted-gaps list', () => {
   })
 
   it('accepts a listed difference with its reason, and fails on the same record once it changes again', () => {
-    const accepted = run(dictionaryOf({ routes: [hilltop] }), catalogOf(), ACCEPTED_GAPS)
+    const accepted = run(dictionaryOf({ routes: [redRock] }), catalogOf(), ACCEPTED_GAPS)
     expect(accepted.exitCode).toBe(0)
-    expect(accepted.text).toMatch(/Accepted gaps[\s\S]*Hilltop Hustle[\s\S]*accepted: zwift-data has only the run version/)
+    expect(accepted.text).toMatch(/Accepted gaps[\s\S]*Red Rock Loop[\s\S]*accepted: the six event-only routes/)
 
-    const renamed = run(dictionaryOf({ routes: [{ ...hilltop, name: 'Hilltop Hustle Ride' }] }), catalogOf(), ACCEPTED_GAPS)
+    const renamed = run(dictionaryOf({ routes: [{ ...redRock, name: 'Red Rock Loop Ride' }] }), catalogOf(), ACCEPTED_GAPS)
     expect(renamed.exitCode).toBe(1)
   })
 

@@ -160,7 +160,7 @@ describe('raceRide', () => {
 })
 
 describe('scoringRows', () => {
-  // Two laps of Watopia Hilly Route: the KOM at 1.4 and 10.6 km, the sprint
+  // Two laps of Hilly Route: the KOM at 1.4 and 10.6 km, the sprint
   // at 6.7 and 15.9 km.
   const group = {
     cats: ['A' as const],

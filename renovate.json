@@ -15,6 +15,14 @@
   "packageRules": [{
     "matchDepTypes": ["resolutions"],
     "enabled": false
+  }, {
+    "description": "zwift-data is the game's data, with no dependencies and no install scripts, so each release gets its own PR at once: no release-age wait, weekly schedule, dashboard approval or grouping. .npmrc excludes it from min-release-age too. Its PR fails `npm run validate` until the supplements it ships are pruned (docs/supplements.md).",
+    "matchPackageNames": ["zwift-data"],
+    "minimumReleaseAge": null,
+    "schedule": ["at any time"],
+    "dependencyDashboardApproval": false,
+    "groupName": null,
+    "groupSlug": null
   }],
   "postUpdateOptions": ["npmDedupe"]
 }

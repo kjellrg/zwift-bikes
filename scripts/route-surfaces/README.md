@@ -52,6 +52,10 @@ nothing in `app/`, `server/`, or the Nuxt build runs these scripts.
    the same transform over the whole committed file (offline, no Strava) -
    idempotent, run it after any hand edit. A trace matching neither lap nor
    lap+lead-in within tolerance is reported as ambiguous and left untouched.
+   When a route moves from a lead-in + lap segment to a lap-only one,
+   `compute-route-surfaces.mjs` keeps the measured lead-in from the existing
+   entry, without `traceCoveredLeadIn` (the placements are lap-relative now),
+   as long as the route's lead-in length still matches it.
    The same pass discards implausibly flat elevation profiles (ascent under
    25% of the route's official elevation - 16 community segments ship a
    flat/garbage altitude stream) so the physics falls back to synthesizing

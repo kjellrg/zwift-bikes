@@ -9,37 +9,37 @@ const hilly = getRouteBySlug('hilly-route')!
 describe('routeStatement', () => {
   it('names the route and asks the page\'s question', () => {
     const statement = routeStatement({ ride: rideForRoute(hilly, 1), siteUrl: SITE })
-    expect(statement.rideName).toBe('Watopia Hilly Route in Watopia')
-    expect(statement.question).toBe('What\'s the fastest bike for Watopia Hilly Route?')
-    expect(statement.title).toBe('Fastest bike for Watopia Hilly Route in Watopia | ZwiftBikes')
-    expect(statement.ogTitle).toBe('Fastest bike for Watopia Hilly Route')
+    expect(statement.rideName).toBe('Hilly Route in Watopia')
+    expect(statement.question).toBe('What\'s the fastest bike for Hilly Route?')
+    expect(statement.title).toBe('Fastest bike for Hilly Route in Watopia | ZwiftBikes')
+    expect(statement.ogTitle).toBe('Fastest bike for Hilly Route')
     expect(statement.heading).toEqual({
-      name: 'Watopia Hilly Route',
+      name: 'Hilly Route',
       crumbs: [{ label: 'All routes', to: '/' }, { label: 'Watopia', to: '/worlds/watopia' }, { label: 'Rolling' }]
     })
     // The world is the trail's middle entry, visible and marked up (#58).
     expect(statement.breadcrumbs).toEqual([
       { name: 'Home', item: SITE },
       { name: 'Watopia', item: `${SITE}/worlds/watopia` },
-      { name: 'Watopia Hilly Route', item: `${SITE}/routes/hilly-route` }
+      { name: 'Hilly Route', item: `${SITE}/routes/hilly-route` }
     ])
-    expect(statement.reportItem).toBe('Watopia Hilly Route')
+    expect(statement.reportItem).toBe('Hilly Route')
     expect(statement.reportSubject).toBeUndefined()
     expect(statement.rules).toBeUndefined()
   })
 
   it('describes one lap, lead-in once, and names rank 1 when there is one', () => {
     expect(routeStatement({ ride: rideForRoute(hilly, 3), siteUrl: SITE }).description)
-      .toBe('The best bike and wheels for Watopia Hilly Route in Watopia (9.7 km, 110 m of climbing), ranked by predicted finish time for your weight and power.')
+      .toBe('The best bike and wheels for Hilly Route in Watopia (9.7 km, 110 m of climbing), ranked by predicted finish time for your weight and power.')
     const answered = routeStatement({ ride: rideForRoute(hilly, 1), siteUrl: SITE, answer: { setup: 'Zwift Carbon with Zwift 32mm Carbon', category: 'standard' } })
-    expect(answered.description).toBe('The best bike and wheels for Watopia Hilly Route: ZwiftBikes predicts the Zwift Carbon with Zwift 32mm Carbon, fastest on road bikes.')
-    expect(answered.ogDescription).toBe('Every Zwift frame and wheelset ranked by finish time on Watopia Hilly Route in Watopia – 9.7 km with 110 m of climbing.')
+    expect(answered.description).toBe('The best bike and wheels for Hilly Route (9.7 km, 110 m of climbing): ZwiftBikes predicts the Zwift Carbon with Zwift 32mm Carbon, fastest on road bikes.')
+    expect(answered.ogDescription).toBe('Every Zwift frame and wheelset ranked by finish time on Hilly Route in Watopia – 9.7 km with 110 m of climbing.')
   })
 
   it('gives the share card one lap\'s figures and its alt text', () => {
     expect(routeStatement({ ride: rideForRoute(hilly, 3), siteUrl: SITE }).shareCard).toEqual({
-      props: { title: 'Watopia Hilly Route', world: 'Watopia', distance: '9.7 km', elevation: '110 m' },
-      alt: 'Fastest bike for Watopia Hilly Route in Watopia: the route\'s profile and its fastest bike and wheel setup'
+      props: { title: 'Hilly Route', world: 'Watopia', distance: '9.7 km', elevation: '110 m' },
+      alt: 'Fastest bike for Hilly Route in Watopia: the route\'s profile and its fastest bike and wheel setup'
     })
   })
 

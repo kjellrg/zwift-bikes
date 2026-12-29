@@ -43,7 +43,7 @@
     "audit:signatures": "node scripts/audit-signatures.mjs"
   },
   "dependencies": {
-    "@iconify-json/lucide": "^1.2.168",
+    "@iconify-json/lucide": "^1.2.169",
     "@iconify-json/simple-icons": "^1.2.107",
     "@nuxt/ui": "^4.13.3",
     "@nuxtjs/robots": "^7.3.1",
@@ -54,7 +54,7 @@
     "nuxt-og-image": "^7.4.1",
     "tailwindcss": "^4.3.5",
     "zod": "^4.6.7",
-    "zwift-data": "2.1.0"
+    "zwift-data": "2.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -69,7 +69,7 @@
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.4.3",
-    "wrangler": "^4.176.0"
+    "wrangler": "^4.177.0"
   },
   "allowScripts": {
     "esbuild@0.28.2": true,

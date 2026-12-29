@@ -51,7 +51,7 @@ export interface RecommendationAnswerInputs {
   ranking: readonly AnswerCombo[]
   /** The distance the time covers, for the average speed; a ride without one omits the speed. */
   distanceKm?: number
-  /** "Watopia Hilly Route in Watopia" - the ride as the page titles it. */
+  /** "Hilly Route in Watopia" - the ride as the page titles it. */
   rideName: string
   /**
    * The Ride's own equipment and drafting regulations, as one sentence ahead

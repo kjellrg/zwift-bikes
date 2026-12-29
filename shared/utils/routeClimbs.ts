@@ -2,6 +2,7 @@ import type { Route } from 'zwift-data'
 import { getSegments } from '../data/catalogSources'
 import type { RouteClimb, RouteSegmentPlacement } from '../types/catalog'
 import { getGeneratedRouteSurface } from '../data/routeSurfaces'
+import { getLeadInPlacements } from '../data/routeLeadInPlacements'
 
 /**
  * `zwift-data` carries two fields nothing in this app used before: a route's
@@ -23,7 +24,8 @@ import { getGeneratedRouteSurface } from '../data/routeSurfaces'
  * ride-relative), the "Innsbruck KOM" segment appears twice: once at km
  * 3.1-10.6 (entirely inside the lead-in - ridden once, ever) and again at km
  * 16.8-24.2, which is km 6.0-13.4 once the lead-in is subtracted (inside the
- * lap - ridden once per lap).
+ * lap - ridden once per lap). Lead-in passes a lap-relative route cannot
+ * express come from `routeLeadInPlacements.ts`.
  */
 const segmentsBySlug = new Map(getSegments().map(segment => [segment.slug, segment]))
 
@@ -63,17 +65,30 @@ export function placementsAreRideRelative(route: Route): boolean {
   return route.segmentsOnRoute.some(placement => placement.to > route.distance + toleranceKm)
 }
 
-export function getRouteClimbs(route: Route): RouteClimb[] {
-  if (!route.segmentsOnRoute?.length) return []
+/**
+ * Every pass a route makes over a segment: its `segmentsOnRoute`, then the
+ * lead-in passes kept by hand (`routeLeadInPlacements.ts`). `fromKm` is from
+ * the lap start on a `perLap` pass and from the ride start otherwise.
+ */
+function segmentPasses(route: Route) {
   const leadInKm = route.leadInDistance ?? 0
   const rideRelative = placementsAreRideRelative(route)
 
-  const climbs: RouteClimb[] = []
-  for (const placement of route.segmentsOnRoute) {
-    const segment = segmentsBySlug.get(placement.segment)
-    if (!segment || segment.type !== 'climb') continue
+  const listed = (route.segmentsOnRoute ?? []).map(({ segment, from, to }) => {
+    const perLap = !rideRelative || from >= leadInKm
+    return { segment, fromKm: rideRelative && perLap ? from - leadInKm : from, lengthKm: to - from, perLap }
+  })
+  const leadInOnly = getLeadInPlacements(route.slug)
+    .map(({ segment, from, to }) => ({ segment, fromKm: from, lengthKm: to - from, perLap: false }))
 
-    const lengthKm = placement.to - placement.from
+  return [...listed, ...leadInOnly]
+}
+
+export function getRouteClimbs(route: Route): RouteClimb[] {
+  const climbs: RouteClimb[] = []
+  for (const { segment: slug, fromKm, lengthKm, perLap } of segmentPasses(route)) {
+    const segment = segmentsBySlug.get(slug)
+    if (!segment || segment.type !== 'climb') continue
     if (lengthKm <= 0) continue
 
     const elevationM = segment.avgIncline !== undefined
@@ -82,8 +97,6 @@ export function getRouteClimbs(route: Route): RouteClimb[] {
     if (!elevationM || elevationM <= 0) continue
 
     const avgGradePercent = segment.avgIncline ?? (elevationM / (lengthKm * 1000)) * 100
-    const perLap = !rideRelative || placement.from >= leadInKm
-    const fromKm = rideRelative && perLap ? placement.from - leadInKm : placement.from
 
     climbs.push({
       name: segment.name,
@@ -113,24 +126,16 @@ export function getRouteClimbs(route: Route): RouteClimb[] {
  * whether a route's positions include the lead-in.
  */
 export function getRouteSprints(route: Route): RouteSegmentPlacement[] {
-  if (!route.segmentsOnRoute?.length) return []
-  const leadInKm = route.leadInDistance ?? 0
-  const rideRelative = placementsAreRideRelative(route)
-
   const sprints: RouteSegmentPlacement[] = []
-  for (const placement of route.segmentsOnRoute) {
-    const segment = segmentsBySlug.get(placement.segment)
+  for (const { segment: slug, fromKm, lengthKm, perLap } of segmentPasses(route)) {
+    const segment = segmentsBySlug.get(slug)
     if (!segment || segment.type !== 'sprint') continue
-
-    const lengthKm = placement.to - placement.from
     if (lengthKm <= 0) continue
 
     const elevationM = Math.max(0, segment.avgIncline !== undefined
       ? (segment.avgIncline / 100) * lengthKm * 1000
       : (segment.elevation ?? 0))
     const avgGradePercent = segment.avgIncline ?? (elevationM > 0 ? (elevationM / (lengthKm * 1000)) * 100 : 0)
-    const perLap = !rideRelative || placement.from >= leadInKm
-    const fromKm = rideRelative && perLap ? placement.from - leadInKm : placement.from
 
     sprints.push({
       name: segment.name,

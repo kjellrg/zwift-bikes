@@ -47,20 +47,19 @@ const SHEET_NAME_ALIASES = {
   // stage-less sheet row and stays unmatched on purpose.
   'Wilier Filante SLR ID2': 'Wilier Filante SLR ID2 Team',
   // Update 1.123 (2026-10) replaced three TT frames with new revisions and
-  // the sheet retitled the OLD rows with their model year; the game keeps
-  // the old names, so the retitled rows map back to the existing keys. The
-  // sheet's plain "Cervelo P5" is now the 2026 bike - see frameSupplement.ts.
+  // the sheet retitled the OLD rows with their model year. Where our key has
+  // no year, the retitled row maps back to it. The Cervelo P5 needs no such
+  // alias: "Cervelo P5 2015" is our key, and the sheet's plain "Cervelo P5"
+  // is now the 2026 bike - see frameSupplement.ts.
   'Cervelo P5': 'Cervelo P5 2026',
-  'Cervelo P5 2015': 'Cervelo P5',
   'Cube Aerium 2019': 'Cube Aerium',
   'Quintana Roo V-PR 2022': 'QuintanaRoo Roo V-PR',
   // Retitled after 1.123 too, though no new Bolide shipped.
   'Pinarello Bolide 2015': 'Pinarello Bolide',
   // The new Quintana Roo, under the game's spelling since 2026-10-09.
   'Quintana Roo V-PRi': 'QuintanaRoo V-PRI',
-  // Update 1.127: the sheet's "Factor ONE" is the 2026 bike, the old one is retitled.
+  // Update 1.127: the sheet's "Factor ONE" is the 2026 bike; the old one's title is our key.
   'Factor ONE': 'Factor ONE 2026',
-  'Factor One 2020': 'Factor One',
   'Factor MONZA': 'Factor MONZA Rapha Edition'
 }
 

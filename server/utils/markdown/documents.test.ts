@@ -93,8 +93,8 @@ describe('the route document', () => {
 
     // The same question the page publishes as FAQ structured data, so a
     // model and a crawler come away with one answer.
-    expect(markdown.startsWith('# What\'s the fastest bike for Watopia Hilly Route?')).toBe(true)
-    expect(markdown).toMatch(/ZwiftBikes predicts the .+ is the best bike and wheels for Watopia Hilly Route in Watopia: the fastest road setup for a 75 kg rider at 225 W, finishing in \d+:\d\d/)
+    expect(markdown.startsWith('# What\'s the fastest bike for Hilly Route?')).toBe(true)
+    expect(markdown).toMatch(/ZwiftBikes predicts the .+ is the best bike and wheels for Hilly Route in Watopia: the fastest road setup for a 75 kg rider at 225 W, finishing in \d+:\d\d/)
     expect(markdown).toContain('Canonical page: <https://zwiftbikes.com/routes/hilly-route>')
     // Links stay on the host that served it, the way the HTML's are relative.
     expect(markdown).toContain('https://zwift-bikes-pr-1.workers.dev/api/recommend/')
@@ -131,6 +131,18 @@ describe('the route document', () => {
     // 9.2 km + a 0.5 km lead-in, 109 m + 1 m: the page's Fact row for one lap.
     expect(markdown).toContain('- 9.7 km with the 0.5 km lead-in\n- 110 m of climbing\n')
     expect(markdown).toContain('**Lead-in** (ridden once): 0.5 km, 1 m')
+  })
+
+  it('says which pass of a climb is in the lead-in, on a route that rides it there and on the lap', async () => {
+    const { markdown } = await markdownDocumentFor('/routes/better-lap-than-never')!(CONTEXT)
+    const climbs = markdown.split('\n').filter(line => / KOM[^|]*\| \d\.\d km \|/.test(line)).map(line => line.split('|')[1]!.trim())
+    expect(climbs.toSorted()).toEqual([
+      'Itza KOM',
+      'Itza KOM (lead-in)',
+      'Jarvis KOM Rev. (lead-in)',
+      'Mayan Mountainside KOM',
+      'Mayan Mountainside KOM (lead-in)'
+    ])
   })
 
   describe('with ?leadin=off', () => {
@@ -625,7 +637,7 @@ describe('the index documents', () => {
     // itself is pinned in `shared/utils/catalog.test.ts`).
     expect(home).toContain(`## Every route (${getRoutesWithMeta().length})`)
     expect(home).not.toContain('lutece-express-run')
-    expect(home).toContain('[Watopia Hilly Route](https://zwift-bikes-pr-1.workers.dev/routes/hilly-route)')
+    expect(home).toContain('[Hilly Route](https://zwift-bikes-pr-1.workers.dev/routes/hilly-route)')
     expect(home).toContain('`hilly-route`')
 
     const segments = (await markdownDocumentFor('/segments')!(CONTEXT)).markdown

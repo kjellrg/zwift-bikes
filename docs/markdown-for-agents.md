@@ -8,10 +8,10 @@ twelve World pages (the terms are defined in [CONTEXT.md](../CONTEXT.md)).
 ```
 $ curl -H 'Accept: text/markdown' https://zwiftbikes.com/routes/hilly-route
 
-# What's the fastest bike for Watopia Hilly Route?
+# What's the fastest bike for Hilly Route?
 
 ZwiftBikes predicts the Specialized Tarmac SL9 with Shimano C99/Disc is the
-best bike and wheels for Watopia Hilly Route in Watopia: the fastest road setup
+best bike and wheels for Hilly Route in Watopia: the fastest road setup
 for a 75 kg rider at 225 W, finishing in 17:42 (~32.9 km/h). The Canyon Aeroad
 2024 with Zipp 858/Super9 is 0.33 s behind.
 

@@ -81,12 +81,12 @@ test.describe('about and reporting', () => {
     await expect(reportOverlay(page)).toBeVisible()
 
     // The link sat under the route's ranking, so the correction already names it.
-    await expect(reportOverlay(page).getByLabel('Which bike, wheel or route?')).toHaveValue('Watopia Hilly Route')
+    await expect(reportOverlay(page).getByLabel('Which bike, wheel or route?')).toHaveValue('Hilly Route')
     // ...and carries what only the page knows: the applied laps, power and
     // draft mode behind the list, which the URL alone never spells out.
     await expect(await sentText(page)).toContainText('Ride:     2 laps, 225 W, Solo')
 
-    await reportOverlay(page).getByLabel('Short summary').fill('Watopia Hilly Route climbing looks low')
+    await reportOverlay(page).getByLabel('Short summary').fill('Hilly Route climbing looks low')
     await reportOverlay(page).getByLabel('What the site currently shows').fill('335 m')
     await reportOverlay(page).getByLabel('What it should show, and why').fill('The lap has more than that')
     await reportOverlay(page).getByLabel('Source').fill('https://zwiftinsider.com/route/hilly-route/')
@@ -95,8 +95,8 @@ test.describe('about and reporting', () => {
     const github = new URL(href!)
     expect(github.origin + github.pathname).toBe('https://github.com/kjellrg/zwift-bikes/issues/new')
     expect(github.searchParams.get('template')).toBe('data-correction.yml')
-    expect(github.searchParams.get('title')).toBe('Watopia Hilly Route climbing looks low')
-    expect(github.searchParams.get('item')).toBe('Watopia Hilly Route')
+    expect(github.searchParams.get('title')).toBe('Hilly Route climbing looks low')
+    expect(github.searchParams.get('item')).toBe('Hilly Route')
     expect(github.searchParams.get('app-context')).toContain('Ride:     2 laps, 225 W, Solo')
   })
 

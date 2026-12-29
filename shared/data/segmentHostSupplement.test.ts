@@ -4,15 +4,14 @@ import { HELD_SEGMENTS, SUPPLEMENT_SEGMENT_HOSTS, heldReason, supplementHostsThe
 
 describe('the segment host supplement', () => {
   it('flags an entry once the package ships the same pair', () => {
-    const shipped = [{ slug: 'sacre-bleu', segments: ['aqueduc-kom', 'pave-sprint'] }]
+    const shipped = [{ slug: 'castle-to-castle', segments: ['tower-sprint', 'castle-park-sprint'] }]
     expect(supplementHostsThePackageShips(shipped)).toEqual([
-      { segment: 'pave-sprint', route: 'sacre-bleu', source: 'game dictionary onRoutes, 2026-10-09' }
+      { segment: 'castle-park-sprint', route: 'castle-to-castle', source: 'game dictionary onRoutes, 2026-10-09' }
     ])
   })
 
   it('does not count the other direction as the same pair', () => {
-    // Sacre Bleu already has `ballon-sprint-rev`; the entry is the forward one.
-    expect(supplementHostsThePackageShips([{ slug: 'sacre-bleu', segments: ['ballon-sprint-rev'] }])).toEqual([])
+    expect(supplementHostsThePackageShips([{ slug: 'castle-to-castle', segments: ['castle-park-sprint-rev'] }])).toEqual([])
   })
 
   it('carries no pair the installed zwift-data already ships - delete any entry named here', () => {

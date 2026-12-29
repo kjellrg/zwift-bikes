@@ -43,14 +43,16 @@ interface GeneratedRouteSurface {
   /** Real per-lap elevation profile from the same GPS trace, simplified - see `shared/utils/elevationGeometry.ts`. Lap-relative, first point `{0,0}`. */
   elevationProfile?: RouteElevationPoint[]
   /**
-   * Present only when the source trace covered the lead-in as well
-   * (`traceCoveredLeadIn`): the lead-in's own measured surface stretches and
-   * elevation shape, km/m relative to the RIDE start (which is the lead-in's
-   * own start). Split off by the normalizer so the lap arrays above stay
-   * purely lap-relative without throwing the lead-in's real data away.
+   * The lead-in's own measured surface stretches and elevation shape, km/m
+   * relative to the RIDE start (which is the lead-in's own start). Split off
+   * by the normalizer from a trace that covered the lead-in, so the lap arrays
+   * above stay purely lap-relative without throwing the lead-in's real data
+   * away; kept when such a route is re-pointed to a lap-only trace and its
+   * lead-in length is unchanged.
    */
   leadInSegments?: SurfaceSegment[]
   leadInElevationProfile?: RouteElevationPoint[]
+  /** The CURRENT source trace covered the lead-in, so the route's placements are ride-relative too (see `routeClimbs.ts`). */
   traceCoveredLeadIn?: boolean
   generatedAt: string
   stravaSegmentId: number

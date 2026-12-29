@@ -5,6 +5,7 @@ import type { ClassifiedBikeFrame, RouteSummary, RouteWithMeta } from '../types/
 import { classifyBikeFrame } from './classifyBikeFrame'
 import { SUPPLEMENT_FRAMES, UNLOCALIZED_FRAME_NAME, applyFrameSupplement } from '../data/frameSupplement'
 import { eventLeadIn } from '../data/routeEventLeadIns'
+import { getLeadInPlacements } from '../data/routeLeadInPlacements'
 import { supplementHostsFor } from '../data/segmentHostSupplement'
 import { getGeneratedSegmentPlacements } from '../data/segmentPlacements'
 import { computeTerrain, estimateSurface } from './routeTerrain'
@@ -94,9 +95,11 @@ export function getRoutesWithMeta(): RouteWithMeta[] {
 }
 
 function withSegmentHostsBeyondPackage(route: Route): Pick<Route, 'segments' | 'segmentsOnRoute'> {
-  const added = supplementHostsFor(route)
+  // A segment passed only in the lead-in makes the route a host too.
+  const inLeadIn = new Set(getLeadInPlacements(route.slug).map(p => p.segment).filter(slug => !route.segments?.includes(slug)))
+  const added = [...supplementHostsFor(route), ...inLeadIn]
   const placed = getGeneratedSegmentPlacements(route.slug)
-  // The package's hosts, then the hand-written supplement's, then those a generated correction adds.
+  // The package's hosts, then the hand-written ones, then those a generated correction adds.
   const generated = generatedHostsFor(route)
   const own = generated.length ? (route.segments ?? []).filter(slug => !generated.includes(slug)) : route.segments ?? []
   return {

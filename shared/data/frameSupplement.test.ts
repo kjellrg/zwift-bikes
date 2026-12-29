@@ -79,27 +79,19 @@ describe('the Cervelo Baracchi Halo TT', () => {
   })
 })
 
-describe('the placeholder stand-ins (update 1.123\'s TT frames)', () => {
-  // zwift-data 2.1 ships these four ids under localization placeholders
-  // (`Giant LOC_ENTITLEMENT_CYCLING_BIKE_GIANT_TRINITY_ADVANCED_SL_2026_NAME`
-  // ...). The supplement entry sharing the id is what the catalog shows,
-  // and it is the key of the frame's measured speed row - so the placeholder
-  // must never win, whatever the package ships.
-  const STAND_INS: Record<number, string> = {
+describe('update 1.123\'s TT frames', () => {
+  // zwift-data 2.1 shipped these four ids under localization placeholders and
+  // the supplement named them; 2.3 ships the names. Each is the key of the
+  // frame's measured speed row, so it must stay the one the catalog shows.
+  const NAMES: Record<number, string> = {
     244289700: 'Giant Trinity Advanced SL',
     2124063579: 'Cannondale SuperSlice LAB71',
     3719018442: 'Factor Hanzō',
     3851032184: 'Liv Avow Advanced SL'
   }
 
-  it('upstream still carries each one as a placeholder', () => {
-    for (const id of Object.keys(STAND_INS).map(Number)) {
-      expect(bikeFrames.find(f => f.id === id)?.name, String(id)).toMatch(UNLOCALIZED_FRAME_NAME)
-    }
-  })
-
-  it('the catalog shows our name for each, once, as a measured TT frame', () => {
-    for (const [id, name] of Object.entries(STAND_INS)) {
+  it('the catalog shows each under its name, once, as a measured TT frame', () => {
+    for (const [id, name] of Object.entries(NAMES)) {
       const matches = getFrames().filter(f => f.id === Number(id))
       expect(matches.map(f => f.name), id).toEqual([name])
       expect(matches[0]?.category, name).toBe('tt')
@@ -185,14 +177,23 @@ describe('the frames the dictionary gave real records on 2026-10-09 (#314)', () 
   })
 
   it('the Cervelo P5 of 2015 and of 2026 are two frames with their own ids, schemes and measurements', () => {
-    // The dictionary calls both "Cervelo P5"; the 2026 bike keeps its year
-    // so no name-keyed table confuses them.
+    // The dictionary calls both "Cervelo P5"; each keeps its year so no
+    // name-keyed table, and no rider, confuses them.
     const p5 = byId(3932292289)
     const p5of2026 = byId(1969226988)
-    expect(p5.map(f => [f.name, f.modelYear])).toEqual([['Cervelo P5', 2015]])
+    expect(p5.map(f => [f.name, f.modelYear])).toEqual([['Cervelo P5 2015', 2015]])
     expect(p5of2026.map(f => [f.name, f.modelYear])).toEqual([['Cervelo P5 2026', 2026]])
     expect(p5[0]?.upgradeScheme).toEqual({ axis: 'duration', tier: 'mid' })
     expect(p5of2026[0]?.upgradeCurve?.flat[0]).toBe(48.4)
     expect(p5[0]?.upgradeCurve?.flat).not.toEqual(p5of2026[0]?.upgradeCurve?.flat)
+  })
+
+  it('the Factor One of 2020 and of 2026 both carry their year, on their own measurements', () => {
+    const [old, current] = [byId(3469325930), byId(645692457)]
+    expect(old.map(f => f.name)).toEqual(['Factor One 2020'])
+    expect(current.map(f => f.name)).toEqual(['Factor ONE 2026'])
+    // The sheet's 300 W stage 0 rows.
+    expect(old[0]?.upgradeCurve?.flat[0]).toBe(51.5)
+    expect(current[0]?.upgradeCurve?.flat[0]).toBe(64.6)
   })
 })
