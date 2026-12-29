@@ -1,4 +1,4 @@
-import type { ComboScore, SurfaceEstimate } from '../../../shared/types/catalog'
+import type { ComboScore, RouteClimb, SurfaceEstimate } from '../../../shared/types/catalog'
 import type { RaceFormat } from '../../../shared/utils/events'
 import { formatDuration, formatDurationGap } from '../../../shared/utils/duration'
 import { RECOMMEND_MAX_OFFSET } from '../../../shared/utils/recommendLimits'
@@ -32,6 +32,16 @@ export function formatSurface(surface: SurfaceEstimate): string {
     surface.cobble > 0 ? `${Math.round(surface.cobble)}% cobbles` : undefined
   ].filter(Boolean)
   return `${parts.join(', ') || 'unknown'} (${surface.confidence})`
+}
+
+/** A route's named climbs as a markdown table. A climb can be listed twice, so a pass in the lead-in says so. */
+export function formatClimbTable(climbs: RouteClimb[]): string {
+  return [
+    '| Climb | Length | Elevation | Avg grade | Category |',
+    '| --- | --- | --- | --- | --- |',
+    ...climbs.map(climb =>
+      `| ${climb.name}${climb.perLap ? '' : ' (lead-in)'} | ${climb.lengthKm.toFixed(1)} km | ${Math.round(climb.elevationM)} m | ${climb.avgGradePercent.toFixed(1)}% | ${climb.climbType ?? '-'} |`)
+  ].join('\n')
 }
 
 /**

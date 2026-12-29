@@ -133,6 +133,18 @@ describe('the route document', () => {
     expect(markdown).toContain('**Lead-in** (ridden once): 0.5 km, 1 m')
   })
 
+  it('says which pass of a climb is in the lead-in, on a route that rides it there and on the lap', async () => {
+    const { markdown } = await markdownDocumentFor('/routes/better-lap-than-never')!(CONTEXT)
+    const climbs = markdown.split('\n').filter(line => / KOM[^|]*\| \d\.\d km \|/.test(line)).map(line => line.split('|')[1]!.trim())
+    expect(climbs.toSorted()).toEqual([
+      'Itza KOM',
+      'Itza KOM (lead-in)',
+      'Jarvis KOM Rev. (lead-in)',
+      'Mayan Mountainside KOM',
+      'Mayan Mountainside KOM (lead-in)'
+    ])
+  })
+
   describe('with ?leadin=off', () => {
     const LEFT_OUT = { ...CONTEXT, query: (key: string) => key === 'leadin' ? 'off' : undefined }
 

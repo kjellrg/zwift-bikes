@@ -17,6 +17,7 @@ import { rankRideForQuery, RIDER_STALLED_MESSAGE } from '../rankRide'
 import type { RpcContext } from './protocol'
 import {
   CONFIDENCE_NOTE,
+  formatClimbTable,
   formatComboTable,
   formatPagination,
   formatSurface,
@@ -460,10 +461,7 @@ const TOOLS: ToolDefinition[] = [
       ].filter(Boolean)
 
       if (route.terrain.climbs.length > 0) {
-        lines.push('', '## Named climbs', '', '| Climb | Length | Elevation | Avg grade | Category |', '| --- | --- | --- | --- | --- |')
-        for (const climb of route.terrain.climbs) {
-          lines.push(`| ${climb.name} | ${climb.lengthKm.toFixed(1)} km | ${Math.round(climb.elevationM)} m | ${climb.avgGradePercent.toFixed(1)}% | ${climb.climbType ?? '-'} |`)
-        }
+        lines.push('', '## Named climbs', '', formatClimbTable(route.terrain.climbs))
       }
 
       return text(lines.join('\n'))

@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { routes, segments } from 'zwift-data'
+import type { RouteWithMeta } from '../types/catalog'
+import { ROUTE_LEAD_IN_PLACEMENTS, getLeadInPlacements } from '../data/routeLeadInPlacements'
+import { getRouteBySlug } from './catalog'
 import { getRouteClimbs, getRouteSprints, placementsAreRideRelative } from './routeClimbs'
+import { routeWithoutLeadIn } from './routeLaps'
 
 const routeBySlug = (slug: string) => {
   const route = routes.find(r => r.slug === slug)
@@ -87,11 +91,53 @@ describe('getRouteSprints placement frames', () => {
     // sprint that vanished from the profile would read as "no sprint here".
     const sprintSlugs = new Set(segments.filter(s => s.type === 'sprint').map(s => s.slug))
     const missing = routes.filter((route) => {
-      const listed = (route.segmentsOnRoute ?? []).filter(p => sprintSlugs.has(p.segment) && p.to > p.from).length
+      const listed = [...route.segmentsOnRoute ?? [], ...getLeadInPlacements(route.slug)]
+        .filter(p => sprintSlugs.has(p.segment) && p.to > p.from).length
       return listed !== getRouteSprints(route).length
     }).map(r => r.slug)
     expect(missing).toEqual([])
     const placed = routes.flatMap(route => getRouteSprints(route))
     expect(placed.filter(s => s.elevationM === 0 && s.avgGradePercent === 0).length).toBeGreaterThan(0)
+  })
+})
+
+describe('lead-in placements kept by hand', () => {
+  const passes = (route: RouteWithMeta) => [...route.terrain.climbs, ...route.terrain.sprints]
+    .sort((a, b) => Number(a.perLap) - Number(b.perLap) || a.fromKm - b.fromKm)
+    .map(p => [p.slug, p.perLap ? 'lap' : 'lead-in', Math.round(p.fromKm * 10) / 10])
+
+  it('gives Better Lap Than Never its lead-in passes beside the lap ones', () => {
+    const route = getRouteBySlug('better-lap-than-never')!
+    const onTheLap = [
+      ['acropolis-sprint-rev', 'lap', 4.7],
+      ['stoneway-sprint-rev', 'lap', 7.3],
+      ['mayan-mountainside-kom', 'lap', 8.7],
+      ['itza-kom', 'lap', 11.3]
+    ]
+    expect(passes(route)).toEqual([
+      ['jarvis-sprint-rev', 'lead-in', 3.8],
+      ['jarvis-kom-rev', 'lead-in', 4.3],
+      ['sunset-sprint-rev', 'lead-in', 21.7],
+      ['mayan-mountainside-kom', 'lead-in', 28.8],
+      ['itza-kom', 'lead-in', 31.4],
+      ...onTheLap
+    ])
+    expect(passes(routeWithoutLeadIn(route))).toEqual(onTheLap)
+  })
+
+  it('name a real route and segment, inside a lead-in the catalog cannot place itself', () => {
+    const segmentSlugs = new Set(segments.map(s => s.slug))
+    for (const [slug, placements] of Object.entries(ROUTE_LEAD_IN_PLACEMENTS)) {
+      const route = getRouteBySlug(slug)!
+      expect(route, slug).toBeDefined()
+      // Once the package's own placements reach the lead-in, the entry is a second copy of them.
+      expect(placementsAreRideRelative(route), `delete the "${slug}" entry`).toBe(false)
+      for (const { segment, from, to } of placements) {
+        expect(segmentSlugs, segment).toContain(segment)
+        expect(from, segment).toBeGreaterThanOrEqual(0)
+        expect(to, segment).toBeGreaterThan(from)
+        expect(to, segment).toBeLessThanOrEqual(route.leadInDistance!)
+      }
+    }
   })
 })

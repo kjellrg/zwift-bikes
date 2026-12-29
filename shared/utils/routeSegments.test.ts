@@ -236,6 +236,17 @@ describe('every Host route is listed on its segment (#273)', () => {
     for (const { segment, route } of SUPPLEMENT_SEGMENT_HOSTS) expect(hostSlugs(segment), segment).toContain(route)
   })
 
+  it('lists a route that passes a segment only in its lead-in, and still slices its climbs off the lap', () => {
+    for (const segment of ['jarvis-sprint-rev', 'jarvis-kom-rev', 'sunset-sprint-rev']) {
+      expect(hostSlugs(segment), segment).toContain('better-lap-than-never')
+    }
+    const host = getRoutesWithMeta().find(route => route.slug === 'better-lap-than-never')
+    for (const segment of ['mayan-mountainside-kom', 'itza-kom']) {
+      const summary = getAllSegmentSummaries().find(s => s.slug === segment)!
+      expect(routeWithMetaForSegmentHost(summary, host).terrain.elevationProfile, segment).toBeDefined()
+    }
+  })
+
   it('lists every route\'s membership on the segment, placed or not', () => {
     const missing: string[] = []
     for (const route of getRoutesWithMeta()) {
