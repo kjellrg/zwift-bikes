@@ -169,7 +169,7 @@ export const FRAME_UPGRADE_SCHEMES: Record<string, UpgradeScheme> = {
   'Cube Litening': { axis: 'distance', tier: 'mid' },
   'Cube Litening C:68X': { axis: 'distance', tier: 'high' },
   'Factor One 2020': { axis: 'distance', tier: 'high' },
-  // By hand: the supplement key differs from the dictionary's name, so its lvId isn't read; sibling Factor One 2020 and ZwiftInsider's frame page say distance / high-end.
+  // lvId 4169711732 (the dictionary, matched by id though its name there differs), which ZwiftInsider's frame page confirms.
   'Factor ONE 2026': { axis: 'distance', tier: 'high' },
   // lvId 4169711732 (the dictionary), which ZwiftInsider's frame page confirms.
   'Factor MONZA Rapha Edition': { axis: 'distance', tier: 'high' },

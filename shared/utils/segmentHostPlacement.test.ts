@@ -7,7 +7,7 @@ import { placeSegmentHosts } from './segmentHostPlacement'
 import type { SupplementStreamsFile } from './segmentSupplementStreams'
 import { getRoutes, getSegments } from '../data/catalogSources'
 import { SUPPLEMENT_SEGMENT_HOSTS } from '../data/segmentHostSupplement'
-import type { SupplementSegmentStravaId } from '../data/segmentStravaIdSupplement'
+import { CASTLE_PARK_SPRINT_ENTRY as entry } from '../data/segmentStravaIdSupplement.fixture'
 import committed from '../data/segmentPlacements.generated.json'
 import committedSupplementStreams from '../data/segmentStreams.supplement.json'
 
@@ -115,7 +115,6 @@ describe('placeSegmentHosts', () => {
 
   describe('with a hand-found Strava id for a segment the package has no track for', () => {
     // Castle Park Sprint as it was before zwift-data 2.3 shipped its track.
-    const entry: SupplementSegmentStravaId = { segment: 'castle-park-sprint', stravaSegmentId: 38168855, source: 'test', measuredLengthM: 220 }
     const { 'castle-park-sprint': _shipped, ...otherSegments } = streams.segments
     const untracked = { ...streams, segments: otherSegments }
     const onCastle = (file: SupplementStreamsFile) => {

@@ -11,7 +11,9 @@ they carry its MIT license; the notice is in
 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md).
 
 Everything here is temporary by design. The package is always the base and
-always wins: when it ships the same thing, the supplement entry is deleted.
+always wins: when it ships the same thing, the supplement entry is deleted. The
+one exception is the permanent frame name overrides;
+[`frameSupplement.ts`](../shared/data/frameSupplement.ts) says which and why.
 
 This page covers routes, segments and their tracks. The older, hand-written
 supplements work the same way and are described in their own files:
@@ -127,7 +129,9 @@ on purpose says so in an `eslint-disable` comment.
    `supplement:extract` drops them as well. The hand-written supplements are
    not pruned: `validate` (frames and wheels) and the unit tests (hosts and
    Strava ids) name each entry to delete. A route the release adds that no
-   supplement had needs the derived data of step 4 too.
+   supplement had needs the derived data of step 4 too. When a release changes
+   a route's Strava segment, its surface, placements and standings must be
+   regenerated as in step 4.
 
 ## What `npm run validate` checks
 

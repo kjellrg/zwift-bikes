@@ -137,7 +137,8 @@ for (const [label, supplement, upstream, withdrawnLabel, withdrawn] of [
 // an upstream id is an override of that record's name (placeholder stand-in
 // or rename): legitimate while the names differ - the game dictionary, not
 // the package, decides what a bike is called, and `dictionary:check` is
-// what proves the override - and dead weight the moment upstream ships the
+// what proves the override (the permanent ones, see `frameSupplement.ts`,
+// are accepted there instead) - and dead weight the moment upstream ships the
 // same name. A new id under a name upstream already uses is dropped by the
 // merge, so it fails here rather than silently attaching no data.
 const frames = applyFrameSupplement(bikeFrames, SUPPLEMENT_FRAMES)
@@ -152,7 +153,7 @@ const frameNames = frames.map(f => f.name)
       if (byId.name === frame.name) {
         errors.push(`SUPPLEMENT_FRAMES: upstream now ships ${JSON.stringify(frame.name)} - delete its supplement entry`)
       } else if (!UNLOCALIZED_FRAME_NAME.test(byId.name)) {
-        console.warn(`WARN: SUPPLEMENT_FRAMES: ${JSON.stringify(frame.name)} (id ${frame.id}) overrides the upstream name ${JSON.stringify(byId.name)} - \`npm run dictionary:check\` confirms the game still agrees`)
+        console.warn(`WARN: SUPPLEMENT_FRAMES: ${JSON.stringify(frame.name)} (id ${frame.id}) overrides the upstream name ${JSON.stringify(byId.name)} - \`npm run dictionary:check\` compares it with the game (deliberate differences are in its ACCEPTED_GAPS)`)
       }
       if (byName && byName.id !== frame.id) errors.push(`SUPPLEMENT_FRAMES: ${JSON.stringify(frame.name)} (id ${frame.id}) is also the upstream name of id ${byName.id} - two frames cannot share a name-keyed row`)
       continue

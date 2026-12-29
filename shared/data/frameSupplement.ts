@@ -6,7 +6,8 @@ import type { BikeFrame } from 'zwift-data'
  * `applyFrameSupplement` merges these into the catalog and an upstream
  * release that includes the frame wins automatically, at which point
  * `scripts/validate-speed-data.mjs` fails the build naming the entry to
- * delete (and the key to re-spell, if upstream's name differs).
+ * delete (and the key to re-spell, if upstream's name differs). The one
+ * exception is the permanent name overrides (see `SUPPLEMENT_FRAMES`).
  *
  * Where it differs from the wheel supplement is what "copied verbatim from
  * the game dictionary" can mean for a frame, because Zwift ships a frame's
@@ -52,7 +53,8 @@ import type { BikeFrame } from 'zwift-data'
  * with the speed-data and scheme tables re-keyed in the same commit. The
  * dictionary is the authority on what the game calls a bike;
  * `dictionary:check` proves each rename is still what it says. The entry is
- * deleted once the package catches up (the validator says so).
+ * deleted once the package catches up (the validator says so). Neither holds
+ * for the permanent overrides, which differ from the dictionary on purpose.
  */
 
 /** First id that can never be a real Zwift signature (those are uint32). */
@@ -72,9 +74,11 @@ export function isProvisionalFrameId(id: number): boolean {
 export const UNLOCALIZED_FRAME_NAME = /\bLOC_[A-Z0-9_]+_NAME\b/
 
 export const SUPPLEMENT_FRAMES: BikeFrame[] = [
-  // All four names deliberately do NOT follow the dictionary, and override the
-  // package's (zwift-data 2.3 ships the dictionary's), so they stay for as long
-  // as the game keeps the shared names. The dictionary gives the old and the
+  // Permanent name overrides, the one exception to supplements being temporary
+  // and the package winning. All four names deliberately do NOT follow the
+  // dictionary, and override the package's (zwift-data 2.3 ships the
+  // dictionary's), so they stay for as long as the game keeps the shared
+  // names. The dictionary gives the old and the
   // new bike of each pair one name, and name is the key of every speed-data and
   // scheme table, so a pair would share one row; to a rider, one bike with a
   // year beside one without is hard to tell apart. Each carries its model year.
@@ -90,8 +94,9 @@ export const SUPPLEMENT_FRAMES: BikeFrame[] = [
 /**
  * Merges the supplement into the upstream catalog. An id is one frame: a
  * supplement entry sharing an upstream id REPLACES that record in place
- * (a placeholder stand-in or a rename - either way the entry's name is the
- * one the game shows, and the id the garage holds is unchanged). An entry
+ * (a placeholder stand-in, a rename or a permanent override on
+ * `SUPPLEMENT_FRAMES` - in each the entry's name wins, and the id the garage
+ * holds is unchanged). An entry
  * whose id is new is appended, unless its name already belongs to a
  * different upstream frame - name is the key of every speed-data and
  * scheme table, so that entry would attach the wrong data, and upstream

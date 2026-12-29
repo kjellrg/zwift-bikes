@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { expectedSupplementLengthM, resolveSupplementTracks, supplementTrackLengthMismatch } from './segmentSupplementStreams'
 import type { SupplementStreamsFile } from './segmentSupplementStreams'
-import type { SupplementSegmentStravaId } from '../data/segmentStravaIdSupplement'
+import { CASTLE_PARK_SPRINT_ENTRY as castle, PAVE_SPRINT_ENTRY as pave, PRIME_ENTRY as prime } from '../data/segmentStravaIdSupplement.fixture'
 
 /** A straight track of this many metres, sampled every 10 m. */
 function straightTrack(lengthM: number) {
@@ -40,10 +40,6 @@ describe('expectedSupplementLengthM', () => {
 })
 
 describe('resolveSupplementTracks', () => {
-  // Entries the list held until zwift-data 2.3 shipped them.
-  const pave: SupplementSegmentStravaId = { segment: 'pave-sprint', stravaSegmentId: 24710565, source: 'test' }
-  const prime: SupplementSegmentStravaId = { segment: 'prime', stravaSegmentId: 38170270, source: 'test' }
-  const castle: SupplementSegmentStravaId = { segment: 'castle-park-sprint', stravaSegmentId: 38168855, source: 'test', measuredLengthM: 220 }
   const entries = [pave, prime, castle]
 
   it('gives a fetched track to its slug, by Strava id', () => {

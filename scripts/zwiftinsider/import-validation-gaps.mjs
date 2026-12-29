@@ -86,8 +86,9 @@ const FRAME_ALIASES = {
   'WilierFilante Filante SLR ID2 Team': 'Wilier Filante SLR ID2 Team',
   'Quintana Roo V-PR': 'QuintanaRoo Roo V-PR',
   // Update 1.123 retitled the superseded TT frames' rows with their model
-  // year (the game keeps the old names) - same aliases as
-  // import-stage-curves.mjs.
+  // year. Where our key has no year, the retitled row maps back to it; the
+  // Cervelo P5's matches its key as it is, and the sheet's plain "Cervelo P5"
+  // is the 2026 bike - same aliases as import-stage-curves.mjs.
   'Cervelo P5': 'Cervelo P5 2026',
   'Cube Aerium 2019': 'Cube Aerium',
   'Quintana Roo V-PR 2022': 'QuintanaRoo Roo V-PR',

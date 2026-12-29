@@ -81,7 +81,8 @@ export function noStravaSegmentReason(segment: string): string | undefined {
  * The entries the package has caught up with: the slug now has a Strava id
  * upstream (the same one or a different one - either way a human decides)
  * or `zwift-data/streams` ships a track for it. The package wins: each one
- * named here is to be deleted.
+ * named here is to be deleted. `entries` is for tests, which exercise this
+ * lifecycle with entries of their own while the list is empty.
  */
 export function supplementIdsThePackageShips(
   packageSegments: ReadonlyArray<{ slug: string, stravaSegmentId?: number }>,

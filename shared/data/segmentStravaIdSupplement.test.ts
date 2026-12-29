@@ -2,12 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { segments } from 'zwift-data'
 import * as streams from 'zwift-data/streams'
 import { NO_STRAVA_SEGMENT, SUPPLEMENT_SEGMENT_STRAVA_IDS, noStravaSegmentReason, supplementIdsThePackageShips, supplementStravaIdFor } from './segmentStravaIdSupplement'
-import type { SupplementSegmentStravaId } from './segmentStravaIdSupplement'
+import { PAVE_SPRINT_ENTRY as entry } from './segmentStravaIdSupplement.fixture'
 
 describe('the segment Strava id supplement', () => {
-  // An entry the list held until zwift-data 2.3 shipped it.
-  const entry: SupplementSegmentStravaId = { segment: 'pave-sprint', stravaSegmentId: 24710565, source: 'test' }
-
   it('flags an entry once the package gives the slug a Strava id, whether or not it is the same id', () => {
     expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: entry.stravaSegmentId }], [], [entry])).toEqual([entry])
     expect(supplementIdsThePackageShips([{ slug: 'pave-sprint', stravaSegmentId: 1 }], [], [entry])).toEqual([entry])
@@ -47,15 +44,6 @@ describe('the segment Strava id supplement', () => {
     ]
     const accounted = (slug: string) => !!supplementStravaIdFor(slug) || !!noStravaSegmentReason(slug) || !!segments.find(s => s.slug === slug)?.stravaSegmentId
     expect(listed.filter(slug => !accounted(slug))).toEqual([])
-  })
-
-  it('gives a measured length only with the evidence in its note, and only where it differs from the record by more than the 20 % rule', () => {
-    const measured = SUPPLEMENT_SEGMENT_STRAVA_IDS.filter(e => e.measuredLengthM !== undefined)
-    for (const entry of measured) {
-      expect(entry.note, entry.segment).toMatch(/ZwiftInsider/)
-      const recordM = segments.find(s => s.slug === entry.segment)!.distance * 1000
-      expect(Math.abs(entry.measuredLengthM! - recordM) / recordM, entry.segment).toBeGreaterThan(0.2)
-    }
   })
 
   it('says why Country Sprint forward has no Strava segment, and gives no other slug that reason', () => {

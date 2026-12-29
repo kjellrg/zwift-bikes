@@ -76,7 +76,9 @@ export function supplementTrackLengthMismatch(track: Track, expectedM: number | 
  * track fetched for its id if the length check passes, is rejected if it
  * fails, and is unfetched if there is no track for its id yet. The package
  * wins: a slug `zwift-data/streams` already tracks (`packageSegmentTracks`)
- * takes no supplement track and is in none of the three.
+ * takes no supplement track and is in none of the three. `entries` is for
+ * tests, which exercise this lifecycle with entries of their own while the
+ * list is empty.
  */
 export function resolveSupplementTracks(
   fetched: SupplementStreamsFile,
