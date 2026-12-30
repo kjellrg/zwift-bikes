@@ -84,7 +84,7 @@ test.describe('race briefing', () => {
     await expect(line).toHaveCount(1)
     await expect(line.locator('path[data-grade="flat"]').first()).toBeAttached()
     await expect(line.locator('path[data-grade="uphill"]').first()).toBeAttached()
-    for (const text of ['Height relative to the finish', '0 m', '-20 m', 'Distance to go', 'Downhill', 'Flat', 'Uphill', 'Steep']) {
+    for (const text of ['Height relative to the finish', '0 m', '-50 m', 'Distance to go', 'Downhill', 'Flat', 'Uphill', 'Steep']) {
       await expect(figure.getByText(text, { exact: true }).first()).toBeVisible()
     }
 
@@ -115,6 +115,39 @@ test.describe('race briefing', () => {
       expect(await labelCollisions(page), path).toEqual([])
       await expectNoHorizontalOverflow(page)
     }
+  })
+
+  test('draws the finish gradients without near-vertical slopes at any width', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await card(page).getByText('Finish details').click()
+    const plot = card(page).getByRole('figure', { name: /Elevation profile/ }).getByRole('img')
+    await expect(plot).toBeVisible()
+
+    for (const width of [360, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 })
+      /** The steepest segment as displayed, after the SVG is stretched to its box. */
+      const steepest = await plot.evaluate((svg: SVGSVGElement) => Math.max(...[...svg.querySelectorAll<SVGPathElement>('[data-grade]')].map((path) => {
+        const matrix = path.getScreenCTM()!
+        const from = path.getPointAtLength(0).matrixTransform(matrix)
+        const to = path.getPointAtLength(path.getTotalLength()).matrixTransform(matrix)
+        return Math.atan2(Math.abs(to.y - from.y), Math.abs(to.x - from.x)) * 180 / Math.PI
+      })))
+      expect(steepest, `${width}px`).toBeLessThanOrEqual(50)
+    }
+  })
+
+  test('leaves the finish trace uncovered by marker dots on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await card(page).getByText('Finish details').click()
+    await expect(card(page).locator('[data-marker-label]').first()).toBeVisible()
+    const dots = card(page).locator('[data-marker-dot]')
+    await expect(dots.filter({ visible: true })).toHaveCount(0)
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(dots.filter({ visible: true })).toHaveCount(6)
   })
 
   test('says where a partial finish trace has no data', async ({ page }) => {

@@ -6,12 +6,15 @@ import { distanceText, gradeText } from '#shared/utils/courseWording'
 /**
  * The measured profile up to the line, drawn and in words. Each stretch's
  * elevation is relative to its own end, so heights compare only within one.
- * Labels and dots are HTML over the SVG, which stretches to its box.
+ * Labels and dots are HTML over the SVG, which stretches to its box. A narrow
+ * screen drops the dots, which would hide the colours of a short profile.
  */
 const props = defineProps<{ finish: FinishFacts }>()
 
 const VIEW_WIDTH = 1000
 const VIEW_HEIGHT = 200
+/** The smallest height range drawn, per metre across, so gentle gradients do not look like walls. */
+const MIN_RANGE_PER_SPAN = 0.03
 /** Distances to go worth a marker, besides the start of the profile and the line. */
 const MARKERS_M = [2500, 1000, 500, 300]
 /**
@@ -44,8 +47,8 @@ const scale = computed(() => {
   const heights = props.finish.profile.flat().map(point => point.elevationM)
   let low = Math.min(0, ...heights)
   const high = Math.max(0, ...heights)
-  // A floor on the range, so a metre of noise is not drawn as a wall.
-  if (high - low < 10) low = high - 10
+  // The 10 m keeps noise on a very short span flat.
+  low = Math.min(low, high - Math.max(10, props.finish.spanM * MIN_RANGE_PER_SPAN))
   const rough = (high - low) / 3
   const power = 10 ** Math.floor(Math.log10(rough))
   const step = power * [1, 2, 5, 10].find(factor => factor * power >= rough)!
@@ -172,7 +175,7 @@ const sampleCount = computed(() => props.finish.profile.reduce((sum, points) => 
           :style="{ top: percent(down(tick)) }"
         >{{ signed(tick) }}</span>
       </div>
-      <div class="relative h-40 sm:h-52">
+      <div class="relative aspect-[5/1] max-h-48 min-h-20 w-full">
         <svg
           :viewBox="`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`"
           preserveAspectRatio="none"
@@ -235,7 +238,7 @@ const sampleCount = computed(() => props.finish.profile.reduce((sum, points) => 
             v-if="marker.top"
             data-marker-dot
             aria-hidden="true"
-            class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-elevated"
+            class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-elevated max-sm:hidden"
             :class="marker.toGoM ? 'size-2.5' : 'size-3.5'"
             :style="{ left: marker.left, top: marker.top }"
           />
