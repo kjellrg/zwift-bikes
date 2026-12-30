@@ -2,7 +2,7 @@
 
 ## In one sentence
 
-The event pages are driven entirely by hand-curated JSON files under `shared/data/events/` — adding a race is answering the scaffolder's prompts (or editing one file) and letting the validator check it, and everything else (pages, prerendering, sitemap, navigation, homepage teaser, route-page cross-links) follows automatically.
+The event pages are driven entirely by hand-curated JSON files under `shared/data/events/` — adding a race is answering the scaffolder's prompts (or editing one file) and letting the validator check it, and everything else (pages, prerendering, sitemap, navigation, homepage teaser and route order, route-page cross-links) follows automatically.
 
 ## Why this is hand-curated
 
@@ -123,7 +123,7 @@ A race only gets a page once **all** of these hold: a `format` (the equipment ru
 
 Until then the race appears on the season calendar as a TBC row — riders plan around dates long before routes are announced — but gets **no page, no prerendered HTML and no sitemap entry**. A round in which nothing at all is announced yet (no race has a format or a category group) is listed as one line instead, under "Not announced yet", with its race count and dates (`groupRoundsByAnnouncement`); once any of its races is announced, the round gets its heading back and a row per race. Two dozen date-and-placeholder pages is the pattern search engines treat as doorway pages.
 
-Enforced in one place — `isRacePublishable()` — which the sitemap, the prerender list, the race page's own 404 check, the homepage teaser and the route-page cross-links all read, so none of them can drift.
+Enforced in one place — `isRacePublishable()` — which the sitemap, the prerender list, the race page's own 404 check, the homepage teaser and route order, and the route-page cross-links all read, so none of them can drift.
 
 ## Adding a race
 

@@ -13,11 +13,11 @@ import { expect, type Locator, type Page, type Response } from '@playwright/test
  */
 
 /**
- * The day the dev server renders the events pages on, whatever the real date
- * is: `playwright.config.ts` passes it to the server as `EVENTS_TODAY` (see
- * `useToday`), and a journey pins the browser's clock with `page.clock` to
- * this day or a later one. Mid-round 1 of ZRL 2026/27 and mid-window for
- * ZRacing's September stage 3.
+ * The day the dev server renders the events pages and the homepage's route
+ * order on, whatever the real date is: `playwright.config.ts` passes it to the
+ * server as `EVENTS_TODAY` (see `useToday`), and a journey pins the browser's
+ * clock with `page.clock` to this day or a later one. Mid-round 1 of ZRL
+ * 2026/27 and mid-window for ZRacing's September stage 3.
  */
 export const EVENTS_SERVER_DAY = '2026-09-25'
 

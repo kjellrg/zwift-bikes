@@ -1,5 +1,6 @@
 import type { TerrainCategory } from '../../shared/types/catalog'
 import type { RouteCardData } from '#shared/utils/routeCards'
+import { hasBeenRun, type EventRace } from '#shared/utils/events'
 import { matchesSearch } from './homeSearch'
 
 /** The top of the homepage's distance slider, in km: a range ending here is open above. */
@@ -59,4 +60,47 @@ export function filterRouteCards<T extends FilterableRoute>(cards: readonly T[],
     && withinRange(card.distance, filters.distance, ROUTE_DISTANCE_MAX_KM)
     && withinRange(card.elevation, filters.elevation, ROUTE_ELEVATION_MAX_M)
     && (!filters.terrain.length || filters.terrain.includes(card.terrain)))
+}
+
+/** The homepage's sort orders, in the order its control lists them. */
+export const ROUTE_SORTS = ['upcoming', 'name', 'shortest', 'longest', 'least-climbing', 'most-climbing'] as const
+export type RouteSort = typeof ROUTE_SORTS[number]
+
+/** Route slug -> ISO start day of the earliest race on it that has not been run on `today`; every Category group counts. */
+export function upcomingRouteDays(races: readonly { race: Pick<EventRace, 'date' | 'endDate' | 'categories'> }[], today: string): Map<string, string> {
+  const days = new Map<string, string>()
+  for (const { race } of races) {
+    if (hasBeenRun(race, today)) continue
+    for (const { routeSlug } of race.categories) {
+      if (!routeSlug) continue
+      const earliest = days.get(routeSlug)
+      if (!earliest || race.date < earliest) days.set(routeSlug, race.date)
+    }
+  }
+  return days
+}
+
+// The locale is pinned: the homepage is prerendered, and a browser collating
+// in its own locale could order the names differently from the served HTML (a
+// hydration mismatch).
+const collator = new Intl.Collator('en')
+
+/** A-Z, with the names that start with a digit after Z: otherwise "1 x 3 min Lightning Lap" and its like open the list. */
+function byName(a: { name: string }, b: { name: string }): number {
+  return Number(/^\d/.test(a.name)) - Number(/^\d/.test(b.name)) || collator.compare(a.name, b.name)
+}
+
+/** The cards in the chosen order, as a new array. Ties are A-Z. */
+export function sortRouteCards<T extends Pick<RouteCardData, 'slug' | 'name' | 'distance' | 'elevation'>>(cards: readonly T[], sort: RouteSort, upcoming: ReadonlyMap<string, string>): T[] {
+  // A route no race is coming up on sorts after every real day.
+  const day = (card: T) => upcoming.get(card.slug) ?? '9999-12-31'
+  const orders: Record<RouteSort, (a: T, b: T) => number> = {
+    'upcoming': (a, b) => day(a).localeCompare(day(b)),
+    'name': () => 0,
+    'shortest': (a, b) => a.distance - b.distance,
+    'longest': (a, b) => b.distance - a.distance,
+    'least-climbing': (a, b) => a.elevation - b.elevation,
+    'most-climbing': (a, b) => b.elevation - a.elevation
+  }
+  return [...cards].sort((a, b) => orders[sort](a, b) || byName(a, b))
 }

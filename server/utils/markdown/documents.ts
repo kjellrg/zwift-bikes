@@ -701,7 +701,7 @@ function worldLink(slug: string, name: string, origin: string): string {
   return `[${name}](${origin}/worlds/${slug})`
 }
 
-/** `| Slug | Name | ... |` for the route catalog, as the homepage lists it. */
+/** `| Slug | Name | ... |` for a list of routes, in the order given: the homepage twin's is every route by name. */
 function routeTable(routes: RouteSummary[], origin: string): string[] {
   return [
     '| Route | Slug | World | Distance/lap | Elevation/lap | Terrain | Surface |',
