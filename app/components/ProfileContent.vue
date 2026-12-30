@@ -72,6 +72,11 @@ const briefingOptions: { label: string, value: BriefingVisibility }[] = [
   { label: 'Races only', value: 'races' },
   { label: 'Off', value: 'off' }
 ]
+// A select's button is only as wide as the chosen label, and its dropdown
+// copies that width, cutting off longer options. Let the dropdown grow, from
+// the button's left edge.
+const selectContent = { align: 'start' } as const
+const selectUi = { content: 'min-w-fit' }
 // Where the climb slider sits. Once a team pace is stored that is what it
 // shows; until then it tracks the rider's normal power, so the control starts
 // at a sensible place without the profile actually claiming a value - which is
@@ -245,6 +250,8 @@ const tttClimbLabelId = useId()
           value-key="value"
           :items="defaultUnownedLevelOptions"
           :search-input="false"
+          :content="selectContent"
+          :ui="selectUi"
           aria-label="Assumed upgrade stage for bikes you don't own"
           @update:model-value="(level: number) => setDefaultUnownedLevel(level)"
         />
@@ -264,6 +271,8 @@ const tttClimbLabelId = useId()
           value-key="value"
           :items="bikeCategoryOptions"
           :search-input="false"
+          :content="selectContent"
+          :ui="selectUi"
           aria-label="Default bike category"
           @update:model-value="(value: BikeCategory | 'all') => setBikeCategory(value)"
         />
@@ -297,8 +306,9 @@ const tttClimbLabelId = useId()
           value-key="value"
           :items="briefingOptions"
           :search-input="false"
+          :content="selectContent"
+          :ui="selectUi"
           aria-label="Show briefings"
-          class="w-48"
           @update:model-value="(value: BriefingVisibility) => setShowBriefings(value)"
         />
         <p class="mt-1.5 text-sm text-toned">
@@ -317,6 +327,8 @@ const tttClimbLabelId = useId()
           value-key="value"
           :items="DRAFT_MODE_OPTIONS"
           :search-input="false"
+          :content="selectContent"
+          :ui="selectUi"
           aria-label="Default draft mode"
           @update:model-value="(value: string) => setDraftMode(value === 'ttt' || value === 'race' ? value : 'solo')"
         />

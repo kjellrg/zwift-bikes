@@ -145,13 +145,27 @@ test.describe('rider profile', () => {
     await expect(briefingSelect(page)).toHaveText('Races and routes')
   })
 
-  test('shows every Show briefings option in full beside the shortest choice', async ({ page }) => {
+  test('shows every dropdown option in full beside a short choice', async ({ page }) => {
     await visitPage(page, '/profile')
-    await chooseBriefings(page, 'Off')
-    await briefingSelect(page).click()
-    for (const name of ['Races and routes', 'Races only', 'Off']) {
-      const label = page.getByRole('option', { name }).getByText(name, { exact: true })
-      expect(await label.evaluate(element => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0)
+    const shortChoices = {
+      'Assumed upgrade stage for bikes you don\'t own': 'Stage 1',
+      'Default bike category': 'Gravel',
+      'Show briefings': 'Off',
+      'Default draft mode': 'Solo'
+    }
+    const options = page.getByRole('option')
+    for (const [name, choice] of Object.entries(shortChoices)) {
+      const select = page.getByRole('button', { name, exact: true })
+      await select.click()
+      await page.getByRole('option', { name: choice, exact: true }).click()
+      await expect(options).toHaveCount(0)
+      await select.click()
+      await expect(options.first()).toBeVisible()
+      const truncated = await options.locator('span').evaluateAll(spans =>
+        spans.filter(span => span.scrollWidth > span.clientWidth).map(span => span.textContent))
+      expect(truncated, name).toEqual([])
+      await page.keyboard.press('Escape')
+      await expect(options).toHaveCount(0)
     }
   })
 
