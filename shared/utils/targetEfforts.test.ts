@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getRouteBySlug } from './catalog'
 import { rideForRoute } from './recommendRide'
 import { routeAsRidden } from './routeLaps'
-import { targetEfforts } from './targetEfforts'
+import { sectionName, targetEfforts } from './targetEfforts'
 
 const route = (slug: string) => getRouteBySlug(slug)!
 const find = (slug: string, laps: number, includeLeadIn = true) => targetEfforts(rideForRoute(route(slug), laps, false, includeLeadIn))
@@ -46,6 +46,20 @@ describe('targetEfforts', () => {
     // Nothing repeats the climb's own stretch under another id.
     expect(sections.filter(effort => Math.abs(effort.fromM - climb.fromM) < 50 && Math.abs(effort.toM - climb.toM) < 50)).toEqual([])
     expect(new Set(efforts.map(effort => effort.id)).size).toBe(efforts.length)
+  })
+
+  it('reads a name that opens without one of its own with "the"', () => {
+    const climb = { kind: 'climb' as const, evidence: 'measured' as const, fromM: 0, toM: 1000 }
+    expect(sectionName([climb]).inSentence).toBe('the climb')
+    expect(sectionName([climb, { ...climb, name: 'Hilly KOM' }]).inSentence).toBe('the climb + Hilly KOM')
+    expect(sectionName([{ ...climb, name: 'Hilly KOM' }]).inSentence).toBe('Hilly KOM')
+  })
+
+  it('keeps that wording on a steep ramp and a Finish', () => {
+    const named = find('road-to-sky', 1)
+    expect(named.find(effort => effort.id === 'f:300')!.inSentence).toBe('the final 300 m')
+    const unnamed = find('hilly-route-rev', 1)
+    expect(unnamed.find(effort => effort.name === 'Climb steep ramp')?.inSentence).toBe('the climb steep ramp')
   })
 
   it('explains an occurrence the Finish cuts short rather than timing it as complete', () => {

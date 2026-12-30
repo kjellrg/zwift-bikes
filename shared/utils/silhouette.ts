@@ -126,8 +126,11 @@ export interface CourseProfileOptions {
   samples?: number
 }
 
-/** Elevation at `distanceM`, linearly interpolated the way the simulator reads grade between points. */
-function elevationAt(points: readonly RouteGeometryPoint[], distanceM: number): number {
+/**
+ * Elevation at `distanceM`, linearly interpolated the way the simulator reads grade between points.
+ * Past either end it carries the end grade on, so clamp first where that is not wanted.
+ */
+export function profileElevationAt(points: readonly RouteGeometryPoint[], distanceM: number): number {
   let index = 1
   while (index < points.length - 1 && points[index]!.distanceM < distanceM) index++
   const a = points[index - 1]!
@@ -140,7 +143,7 @@ function resample(points: readonly RouteGeometryPoint[], samples: number): Route
   const totalM = points.at(-1)!.distanceM
   return Array.from({ length: samples }, (_, index) => {
     const distanceM = (index / (samples - 1)) * totalM
-    return { distanceM, elevationM: elevationAt(points, distanceM) }
+    return { distanceM, elevationM: profileElevationAt(points, distanceM) }
   })
 }
 

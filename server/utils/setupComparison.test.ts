@@ -94,6 +94,14 @@ describe('compareSetups', () => {
     expect(result.points[0]).toEqual({ atM: 0, gapSec: 0 })
   })
 
+  it('samples the target finely enough to chart it on its own', () => {
+    const only = id(garageFrames[0]!.id, garageWheels[0]!.key)
+    const result = ok(ask({ ...garage, target: finish, a: only, b: id(garageFrames[1]!.id, garageWheels[1]!.key) }))
+    const totalM = ride.totals.distanceKm * 1000
+
+    expect(result.points.filter(point => point.atM >= totalM - 300).length).toBeGreaterThan(30)
+  })
+
   it('names one setup twice when the whole-Ride winner also wins the target', () => {
     const [frame, wheel] = [garageFrames[0]!, garageWheels[0]!]
     const other = garageWheels.map(w => w).find(w => ok(ask({ ...garage, target: climb.id, a: id(frame.id, wheel.key), b: id(frame.id, w.key) })).finishGapSec > 1)!
