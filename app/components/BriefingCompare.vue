@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { CompareFrameOption, CompareResponse, CompareResult, CompareSetup, CompareSide, CompareWheelOption } from '#shared/types/compare'
 import type { CourseFacts } from '#shared/utils/courseFacts'
+import { distanceText } from '#shared/utils/courseWording'
 import { isWheelsetCompatible, matchesSearch } from '#shared/utils/scoring'
 import { formatSetupGap } from '#shared/utils/setupGap'
 import { targetEfforts, type TargetEffort, type TargetKind } from '#shared/utils/targetEfforts'
@@ -216,13 +217,33 @@ function pin(side: CompareSide, frameId: number, wheelKey?: string) {
   // a link left out stays empty until the rider chooses it.
   const otherId = pins.value ? pins.value[other] : suggestedId(other) ?? id
   pins.value = side === 'a' ? { a: id, b: otherId } : { a: otherId, b: id }
+  editing[side] = true
 }
 
 const frameLabel = (frame: CompareFrameOption) => frame.upgradeStage === undefined ? frame.frameName : `${frame.frameName} (stage ${frame.upgradeStage})`
 
-const sideName = (side: CompareSide) => {
-  if (pins.value) return side.toUpperCase()
-  return side === 'a' ? 'A · Fastest overall' : 'B · Fastest on this effort'
+const sideTitle = (side: CompareSide) => {
+  if (pins.value) return 'Chosen setup'
+  return side === 'a' ? 'Fastest overall' : 'Fastest on this effort'
+}
+
+/** The sides whose selects the rider has opened. */
+const editing = reactive({ a: false, b: false })
+/** A side with nothing to show has to be chosen, so its selects stay out. */
+const mustChoose = (side: CompareSide) => Boolean(pins.value) && picked(side).frameId === undefined
+
+/** What a side's card says of its setup. */
+function card(side: CompareSide) {
+  const { frameId, wheelKey } = picked(side)
+  const frame = frameOf(frameId)
+  if (!frame) {
+    if (current.value?.cancelled) return { name: 'Not named', detail: 'The search was cancelled.' }
+    return { name: current.value ? 'No setup' : 'Working it out…', detail: '' }
+  }
+  const wheels = frame.fixedWheels ? 'Built-in wheels' : options.value!.wheels.find(wheel => wheel.key === wheelKey)?.name
+  const stage = frame.upgradeStage === undefined ? undefined : `Stage ${frame.upgradeStage}`
+  const supplied = frame.source === 'supplied' ? 'Supplied by the organiser' : undefined
+  return { name: frame.frameName, detail: [wheels, stage, supplied].filter(Boolean).join(' · ') }
 }
 
 function setupText(setup: CompareSetup) {
@@ -230,12 +251,14 @@ function setupText(setup: CompareSetup) {
   return `${setup.frameName}${stage}${setup.wheelsetName ? ` + ${setup.wheelsetName}` : ''}`
 }
 
-function timeText(seconds: number) {
-  const tenths = Math.round(seconds * 10)
-  const hours = Math.floor(tenths / 36000)
-  const minutes = Math.floor(tenths % 36000 / 600)
-  const rest = (tenths % 600 / 10).toFixed(1).padStart(4, '0')
-  return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
+const gapClass = (gapSec: number) => gapSec === 0 ? 'text-highlighted' : gapSec < 0 ? 'text-success' : 'text-error'
+
+/** The effort on show in the picker, which outlives a refresh like its list. */
+const shownTarget = computed(() => offeredTargets.value.find(effort => effort.id === targetId.value && !effort.unavailable))
+
+const reset = () => {
+  pins.value = undefined
+  editing.a = editing.b = false
 }
 
 const gapSentence = (gapSec: number) => gapSec === 0 ? 'B is equal to A' : `B is ${formatSetupGap(gapSec)} than A`
@@ -256,31 +279,75 @@ const rows = computed(() => {
   let total = 0
   return (result.value?.rows ?? []).map((row) => {
     total += row.gapSec
-    return { ...row, total, name: stretchName(row.fromM, row.toM) }
+    const chosen = Boolean(target.value) && row.fromM >= target.value!.fromM - 0.5 && row.toM <= target.value!.toM + 0.5
+    return { ...row, total, chosen, name: stretchName(row.fromM, row.toM) }
   })
 })
 
+// The chart's height in the SVG's units is also its height in pixels, so the
+// HTML labels laid over the stretched SVG share its vertical positions.
 const WIDTH = 1000
-const PROFILE_HEIGHT = 80
-const GAP_HEIGHT = 120
+const HEIGHT = 200
+const PROFILE_TOP = 16
+const PROFILE_BOTTOM = 80
+const GAP_TOP = 96
+const GAP_BOTTOM = 192
+const GAP_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600]
+const KM_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100]
+
+const signedSeconds = (seconds: number) => {
+  const size = Number(Math.abs(seconds).toFixed(1))
+  return `${size === 0 ? '' : seconds > 0 ? '+' : '−'}${size} s`
+}
 
 const chart = computed(() => {
   const found = result.value
   const profile = settled.value?.profile()
-  if (!found || !target.value) return undefined
+  const effort = target.value
+  if (!found || !effort) return undefined
   const totalM = found.points.at(-1)!.atM
+  const totalKm = totalM / 1000
   const x = (atM: number) => (atM / totalM * WIDTH).toFixed(1)
-  const scale = Math.max(0.1, ...found.points.map(point => Math.abs(point.gapSec)))
-  const y = (gapSec: number) => (GAP_HEIGHT / 2 - gapSec / scale * (GAP_HEIGHT / 2 - 6)).toFixed(1)
-  const outline = profile?.points.map(point => `${(point.x * WIDTH).toFixed(1)},${(PROFILE_HEIGHT - 4 - point.y * (PROFILE_HEIGHT - 8)).toFixed(1)}`).join(' L')
+  const percent = (atM: number) => atM / totalM * 100
+
+  const gaps = found.points.map(point => point.gapSec)
+  const low = Math.min(0, ...gaps)
+  const high = Math.max(0, ...gaps)
+  const step = GAP_STEPS.find(size => (high - low) / size <= 2.5) ?? GAP_STEPS.at(-1)!
+  const bottom = Math.floor(low / step + 1e-6)
+  const top = Math.max(bottom + 1, Math.ceil(high / step - 1e-6))
+  const y = (gapSec: number) => GAP_BOTTOM - (gapSec / step - bottom) / (top - bottom) * (GAP_BOTTOM - GAP_TOP)
+
+  const kmStep = KM_STEPS.find(size => totalKm / size <= 6) ?? KM_STEPS.at(-1)!
+  // A tick too close to the end would run into the total.
+  const xTicks = Array.from({ length: Math.floor(totalKm / kmStep) + 1 }, (_, i) => Number((i * kmStep).toFixed(1)))
+    .filter(km => (totalKm - km) / totalKm > 0.12)
+
+  const gapAt = (atM: number) => found.points.reduce((best, point) => Math.abs(point.atM - atM) < Math.abs(best.atM - atM) ? point : best).gapSec
+  const dots = [effort.fromM, effort.toM, totalM].map(atM => ({ left: `${percent(atM)}%`, top: `${y(gapAt(atM))}px` }))
+
+  // The effort's name sits beside its shading, on whichever side has room.
+  const before = percent(effort.fromM) > 35
+  const effortLabel = before
+    ? { text: `${effort.name} →`, style: { right: `${100 - percent(effort.fromM)}%`, maxWidth: `${percent(effort.fromM)}%` } }
+    : { text: `← ${effort.name}`, style: { left: `${percent(effort.toM)}%`, maxWidth: `${100 - percent(effort.toM)}%` } }
+
+  const outline = profile?.points.map(point => `${(point.x * WIDTH).toFixed(1)},${(PROFILE_BOTTOM - point.y * (PROFILE_BOTTOM - PROFILE_TOP)).toFixed(1)}`).join(' L')
   return {
-    area: outline ? `M0,${PROFILE_HEIGHT} L${outline} L${WIDTH},${PROFILE_HEIGHT} Z` : undefined,
-    line: `M${found.points.map(point => `${x(point.atM)},${y(point.gapSec)}`).join(' L')}`,
-    targetX: x(target.value.fromM),
-    targetWidth: ((target.value.toM - target.value.fromM) / totalM * WIDTH).toFixed(1),
-    scale,
-    totalKm: (totalM / 1000).toFixed(1),
-    label: `Cumulative gap, B minus A, over ${(totalM / 1000).toFixed(1)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
+    area: outline ? `M0,${PROFILE_BOTTOM} L${outline} L${WIDTH},${PROFILE_BOTTOM} Z` : undefined,
+    line: `M${found.points.map(point => `${x(point.atM)},${y(point.gapSec).toFixed(1)}`).join(' L')}`,
+    targetX: x(effort.fromM),
+    targetWidth: x(effort.toM - effort.fromM),
+    yTicks: Array.from({ length: top - bottom + 1 }, (_, i) => (bottom + i) * step).map(gapSec => ({ label: signedSeconds(gapSec), y: y(gapSec) })),
+    xTicks: [
+      // A phone has room for every other tick, and none close to the total.
+      ...xTicks.map((km, i) => ({ label: `${km} km`, left: `${km / totalKm * 100}%`, class: [km ? '-translate-x-1/2' : '', i % 2 || (totalKm - km) / totalKm < 0.2 ? 'max-sm:hidden' : ''] })),
+      { label: `${Number(totalKm.toFixed(1))} km`, left: '100%', class: ['-translate-x-1/2'] }
+    ],
+    dots,
+    end: { label: signedSeconds(found.finishGapSec), top: dots[2]!.top },
+    effortLabel,
+    label: `Cumulative gap, B minus A, over ${totalKm.toFixed(1)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
   }
 })
 
@@ -314,35 +381,64 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
         Two setups on one effort, and what the difference costs over the whole ride. This page's link keeps the effort and any setups you choose; suggested setups are worked out again for whoever opens it.
       </p>
       <div>
-        <label
-          :for="effortId"
-          class="mb-1 block font-medium text-highlighted"
-        >Effort</label>
-        <select
-          :id="effortId"
-          ref="effortSelect"
-          :class="SELECT_CLASS"
-          :value="targetId ?? ''"
-          @change="chooseTarget(($event.target as HTMLSelectElement).value)"
-        >
-          <option value="">
-            Choose an effort…
-          </option>
-          <optgroup
-            v-for="group in groups"
-            :key="group.kind"
-            :label="group.label"
+        <!-- The native select lies unseen over the bar, so the picker, its
+             groups and its keyboard handling stay the browser's own. -->
+        <div class="relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-default bg-default py-2.5 pr-10 pl-3 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-primary">
+          <label
+            :for="effortId"
+            class="text-muted"
+          >Target effort</label>
+          <template v-if="shownTarget">
+            <span
+              class="font-semibold text-highlighted"
+              aria-hidden="true"
+              data-effort-name
+            >{{ shownTarget.name }}</span>
+            <span
+              class="text-toned"
+              aria-hidden="true"
+              data-effort-place
+            >{{ shownTarget.label.slice(shownTarget.name.length + 3) }}</span>
+            <span
+              class="ml-auto text-highlighted"
+              aria-hidden="true"
+            >{{ distanceText(shownTarget.toM - shownTarget.fromM) }}</span>
+          </template>
+          <span
+            v-else
+            class="text-highlighted"
+            aria-hidden="true"
+          >Choose an effort…</span>
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="absolute right-3 size-4 text-muted"
+          />
+          <select
+            :id="effortId"
+            ref="effortSelect"
+            class="absolute inset-0 h-full w-full cursor-pointer bg-default text-highlighted opacity-0"
+            :value="targetId ?? ''"
+            @change="chooseTarget(($event.target as HTMLSelectElement).value)"
           >
-            <option
-              v-for="effort in group.efforts"
-              :key="effort.id"
-              :value="effort.id"
-              :disabled="Boolean(effort.unavailable)"
-            >
-              {{ effort.label }}{{ effort.unavailable ? ` (${effort.unavailable})` : '' }}
+            <option value="">
+              Choose an effort…
             </option>
-          </optgroup>
-        </select>
+            <optgroup
+              v-for="group in groups"
+              :key="group.kind"
+              :label="group.label"
+            >
+              <option
+                v-for="effort in group.efforts"
+                :key="effort.id"
+                :value="effort.id"
+                :disabled="Boolean(effort.unavailable)"
+              >
+                {{ effort.label }}{{ effort.unavailable ? ` (${effort.unavailable})` : '' }}
+              </option>
+            </optgroup>
+          </select>
+        </div>
         <p
           v-if="notice"
           role="alert"
@@ -363,57 +459,88 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
           v-if="offered?.status !== 'problem' || offered.problem !== 'too-few'"
           class="grid gap-3 sm:grid-cols-2"
         >
-          <fieldset
+          <div
             v-for="side in SIDES"
             :key="side"
-            class="min-w-0 space-y-1.5"
+            role="group"
+            :aria-labelledby="`${panelId}-${side}`"
+            class="min-w-0 rounded-lg bg-accented p-4"
           >
-            <legend class="mb-1 font-medium text-highlighted">
-              {{ sideName(side) }}
-            </legend>
-            <select
-              :class="SELECT_CLASS"
-              :aria-label="`Setup ${side.toUpperCase()} frame`"
-              :value="picked(side).frameId ?? ''"
-              :disabled="options.frames.length === 1 && options.frames[0]!.source === 'supplied' && picked(side).frameId !== undefined"
-              @change="pin(side, Number(($event.target as HTMLSelectElement).value), picked(side).wheelKey)"
+            <div class="flex items-center gap-2">
+              <h4
+                :id="`${panelId}-${side}`"
+                class="flex items-center gap-2 font-semibold text-highlighted"
+              >
+                <span class="flex size-6 shrink-0 items-center justify-center rounded bg-inverted text-xs text-inverted">{{ side.toUpperCase() }}</span>
+                {{ sideTitle(side) }}
+              </h4>
+              <button
+                v-if="!mustChoose(side)"
+                type="button"
+                class="ml-auto cursor-pointer font-semibold text-primary hover:underline"
+                :aria-label="`${editing[side] ? 'Done changing' : 'Change'} setup ${side.toUpperCase()}`"
+                :aria-expanded="editing[side]"
+                @click="editing[side] = !editing[side]"
+              >
+                {{ editing[side] ? 'Done' : 'Change' }}
+              </button>
+            </div>
+            <template v-if="!mustChoose(side)">
+              <p class="mt-3 text-base font-semibold text-highlighted">
+                {{ card(side).name }}
+              </p>
+              <p class="text-toned">
+                {{ card(side).detail }}
+              </p>
+            </template>
+            <div
+              v-if="editing[side] || mustChoose(side)"
+              class="mt-3 space-y-1.5"
             >
-              <option
-                value=""
-                disabled
+              <select
+                :class="SELECT_CLASS"
+                :aria-label="`Setup ${side.toUpperCase()} frame`"
+                :value="picked(side).frameId ?? ''"
+                :disabled="options.frames.length === 1 && options.frames[0]!.source === 'supplied' && picked(side).frameId !== undefined"
+                @change="pin(side, Number(($event.target as HTMLSelectElement).value), picked(side).wheelKey)"
               >
-                Choose a frame…
-              </option>
-              <option
-                v-for="frame in options.frames"
-                :key="frame.frameId"
-                :value="frame.frameId"
+                <option
+                  value=""
+                  disabled
+                >
+                  Choose a frame…
+                </option>
+                <option
+                  v-for="frame in options.frames"
+                  :key="frame.frameId"
+                  :value="frame.frameId"
+                >
+                  {{ frameLabel(frame) }}{{ frame.source === 'supplied' ? ' · supplied by the organiser' : '' }}
+                </option>
+              </select>
+              <select
+                :class="SELECT_CLASS"
+                :aria-label="`Setup ${side.toUpperCase()} wheels`"
+                :value="picked(side).wheelKey ?? ''"
+                :disabled="!wheelsFor(frameOf(picked(side).frameId)).length"
+                @change="pin(side, picked(side).frameId!, ($event.target as HTMLSelectElement).value)"
               >
-                {{ frameLabel(frame) }}{{ frame.source === 'supplied' ? ' · supplied by the organiser' : '' }}
-              </option>
-            </select>
-            <select
-              :class="SELECT_CLASS"
-              :aria-label="`Setup ${side.toUpperCase()} wheels`"
-              :value="picked(side).wheelKey ?? ''"
-              :disabled="!wheelsFor(frameOf(picked(side).frameId)).length"
-              @change="pin(side, picked(side).frameId!, ($event.target as HTMLSelectElement).value)"
-            >
-              <option
-                v-if="frameOf(picked(side).frameId)?.fixedWheels"
-                value=""
-              >
-                Built-in wheels
-              </option>
-              <option
-                v-for="wheel in wheelsFor(frameOf(picked(side).frameId))"
-                :key="wheel.key"
-                :value="wheel.key"
-              >
-                {{ wheel.name }}
-              </option>
-            </select>
-          </fieldset>
+                <option
+                  v-if="frameOf(picked(side).frameId)?.fixedWheels"
+                  value=""
+                >
+                  Built-in wheels
+                </option>
+                <option
+                  v-for="wheel in wheelsFor(frameOf(picked(side).frameId))"
+                  :key="wheel.key"
+                  :value="wheel.key"
+                >
+                  {{ wheel.name }}
+                </option>
+              </select>
+            </div>
+          </div>
         </div>
       </template>
 
@@ -421,7 +548,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
         v-if="pins"
         type="button"
         :class="LINK_CLASS"
-        @click="pins = undefined"
+        @click="reset()"
       >
         Show fastest on this effort
       </button>
@@ -492,9 +619,6 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
         aria-label="Comparison result"
         class="space-y-2"
       >
-        <p class="font-medium text-highlighted">
-          {{ target.label }}
-        </p>
         <p
           v-if="sameWinner"
           class="text-toned"
@@ -502,23 +626,30 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
           {{ setupText(result.a) }} is the fastest over the whole ride and also on this effort. Change either setup above to compare it with another.
         </p>
         <template v-else>
-          <dl class="space-y-1">
-            <div
-              v-for="side in SIDES"
-              :key="side"
-            >
-              <dt class="inline font-medium text-highlighted">
-                {{ sideName(side) }}:
+          <dl class="grid gap-3 py-2 sm:grid-cols-2">
+            <div class="px-4">
+              <dt class="text-highlighted">
+                B on {{ target.name }}
               </dt>
-              <dd class="inline text-toned">
-                {{ setupText(result[side]) }} · effort {{ timeText(result[side].targetSec) }} · ride {{ timeText(result[side].finishSec) }}
+              <dd
+                class="text-2xl font-bold font-heading"
+                :class="gapClass(result.targetGapSec)"
+              >
+                {{ formatSetupGap(result.targetGapSec) }}
+              </dd>
+            </div>
+            <div class="px-4">
+              <dt class="text-highlighted">
+                B over the whole ride
+              </dt>
+              <dd
+                class="text-2xl font-bold font-heading"
+                :class="gapClass(result.finishGapSec)"
+              >
+                {{ formatSetupGap(result.finishGapSec) }}
               </dd>
             </div>
           </dl>
-          <p class="text-highlighted">
-            <span class="block">On this effort: {{ gapSentence(result.targetGapSec) }}.</span>
-            <span class="block">Over the whole ride: {{ gapSentence(result.finishGapSec) }}.</span>
-          </p>
 
           <details>
             <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
@@ -529,64 +660,112 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
               class="mt-3"
             >
               <figcaption class="text-xs text-muted">
-                Cumulative gap (B minus A) under the elevation profile. Above the middle line B is behind, below it B is ahead. Scale ±{{ chart.scale.toFixed(1) }} s. The shaded part is the chosen effort.
+                Modelled time compared with A. Above 0 s B is behind, below it B is ahead. The shaded part is the chosen effort.
               </figcaption>
-              <svg
-                :viewBox="`0 0 ${WIDTH} ${PROFILE_HEIGHT + GAP_HEIGHT}`"
-                preserveAspectRatio="none"
-                class="mt-2 h-48 w-full"
-                role="img"
-                :aria-label="chart.label"
-              >
-                <rect
-                  :x="chart.targetX"
-                  y="0"
-                  :width="chart.targetWidth"
-                  :height="PROFILE_HEIGHT + GAP_HEIGHT"
-                  fill="currentColor"
-                  class="text-primary"
-                  opacity="0.12"
-                />
-                <path
-                  v-if="chart.area"
-                  :d="chart.area"
-                  fill="currentColor"
-                  class="text-muted"
-                  opacity="0.3"
-                />
-                <g :transform="`translate(0 ${PROFILE_HEIGHT})`">
-                  <line
-                    x1="0"
-                    :x2="WIDTH"
-                    :y1="GAP_HEIGHT / 2"
-                    :y2="GAP_HEIGHT / 2"
-                    class="stroke-rule-strong"
-                    stroke-dasharray="4 4"
-                    vector-effect="non-scaling-stroke"
+              <div class="mt-2 grid grid-cols-[2.75rem_minmax(0,1fr)_4rem] text-xs text-muted">
+                <div
+                  class="relative h-50"
+                  aria-hidden="true"
+                >
+                  <span
+                    v-if="chart.area"
+                    class="absolute left-0 top-12 -translate-y-1/2"
+                  >Elev.</span>
+                  <span
+                    v-for="tick in chart.yTicks"
+                    :key="tick.y"
+                    class="absolute left-0 -translate-y-1/2 whitespace-nowrap"
+                    :style="{ top: `${tick.y}px` }"
+                    data-gap-tick
+                  >{{ tick.label }}</span>
+                </div>
+                <div class="relative h-50">
+                  <svg
+                    :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+                    preserveAspectRatio="none"
+                    class="block h-full w-full"
+                    role="img"
+                    :aria-label="chart.label"
+                  >
+                    <rect
+                      :x="chart.targetX"
+                      y="0"
+                      :width="chart.targetWidth"
+                      :height="HEIGHT"
+                      fill="currentColor"
+                      class="text-primary"
+                      opacity="0.15"
+                    />
+                    <path
+                      v-if="chart.area"
+                      :d="chart.area"
+                      fill="currentColor"
+                      class="text-muted"
+                      opacity="0.25"
+                    />
+                    <line
+                      v-for="tick in chart.yTicks"
+                      :key="tick.y"
+                      x1="0"
+                      :x2="WIDTH"
+                      :y1="tick.y"
+                      :y2="tick.y"
+                      class="stroke-rule"
+                      vector-effect="non-scaling-stroke"
+                    />
+                    <path
+                      :d="chart.line"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      class="text-primary"
+                      vector-effect="non-scaling-stroke"
+                      data-gap-line
+                    />
+                  </svg>
+                  <span
+                    class="absolute top-0 truncate px-1 text-toned"
+                    :style="chart.effortLabel.style"
+                    aria-hidden="true"
+                  >{{ chart.effortLabel.text }}</span>
+                  <span
+                    v-for="(dot, i) in chart.dots"
+                    :key="i"
+                    class="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-(--ui-bg)"
+                    :style="dot"
+                    aria-hidden="true"
                   />
-                  <path
-                    :d="chart.line"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    class="text-primary"
-                    vector-effect="non-scaling-stroke"
-                    data-gap-line
-                  />
-                </g>
-              </svg>
-              <p
-                class="flex justify-between text-xs text-muted"
-                aria-hidden="true"
-              >
-                <span>Start</span><span>{{ chart.totalKm }} km</span>
-              </p>
+                </div>
+                <div
+                  class="relative h-50"
+                  aria-hidden="true"
+                >
+                  <span
+                    class="absolute left-2 -translate-y-1/2 whitespace-nowrap font-semibold text-highlighted"
+                    :style="{ top: chart.end.top }"
+                    data-gap-end
+                  >{{ chart.end.label }}</span>
+                </div>
+                <div />
+                <div
+                  class="relative h-5"
+                  aria-hidden="true"
+                >
+                  <span
+                    v-for="tick in chart.xTicks"
+                    :key="tick.label"
+                    class="absolute top-1 whitespace-nowrap"
+                    :class="tick.class"
+                    :style="{ left: tick.left }"
+                  >{{ tick.label }}</span>
+                </div>
+              </div>
             </figure>
             <div
               tabindex="0"
               role="region"
               aria-label="Section gaps"
-              class="mt-3 max-h-80 overflow-auto"
+              class="mt-3 overflow-auto"
             >
               <table class="w-full text-xs">
                 <caption class="pb-1 text-left text-muted">
@@ -596,7 +775,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                   <tr class="border-b border-default">
                     <th
                       scope="col"
-                      class="py-1 text-left font-medium"
+                      class="py-1 pl-2 text-left font-medium"
                     >
                       Stretch (km)
                     </th>
@@ -608,7 +787,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                     </th>
                     <th
                       scope="col"
-                      class="py-1 pl-2 text-right font-medium"
+                      class="py-1 px-2 text-right font-medium"
                     >
                       B so far
                     </th>
@@ -619,20 +798,24 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                     v-for="row in rows"
                     :key="row.fromM"
                     class="border-b border-default"
+                    :class="row.chosen ? 'bg-primary/10 font-semibold text-primary' : ''"
+                    :aria-current="row.chosen ? 'true' : undefined"
                   >
                     <th
                       scope="row"
-                      class="py-1 text-left font-normal"
+                      class="py-1 pl-2 text-left"
+                      :class="row.chosen ? 'font-semibold' : 'font-normal'"
                     >
                       {{ km(row.fromM) }}–{{ km(row.toM) }}<span
                         v-if="row.name"
-                        class="block text-muted"
+                        class="block"
+                        :class="row.chosen ? '' : 'text-muted'"
                       >{{ row.name }}</span>
                     </th>
                     <td class="py-1 pl-2 text-right">
                       {{ formatSetupGap(row.gapSec) }}
                     </td>
-                    <td class="py-1 pl-2 text-right">
+                    <td class="py-1 px-2 text-right">
                       {{ formatSetupGap(row.total) }}
                     </td>
                   </tr>
@@ -641,13 +824,13 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                   <tr>
                     <th
                       scope="row"
-                      class="py-1 text-left"
+                      class="py-1 pl-2 text-left"
                     >
                       Chosen effort total
                     </th>
                     <td
                       colspan="2"
-                      class="py-1 text-right"
+                      class="py-1 px-2 text-right"
                     >
                       {{ formatSetupGap(result.targetGapSec) }}
                     </td>
@@ -655,13 +838,13 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                   <tr>
                     <th
                       scope="row"
-                      class="py-1 text-left"
+                      class="py-1 pl-2 text-left"
                     >
                       Whole ride
                     </th>
                     <td
                       colspan="2"
-                      class="py-1 text-right"
+                      class="py-1 px-2 text-right"
                     >
                       {{ formatSetupGap(result.finishGapSec) }}
                     </td>

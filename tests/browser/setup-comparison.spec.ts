@@ -12,6 +12,8 @@ const card = (page: Page) => page.getByRole('region', { name: /briefing/i })
 const toggle = (page: Page) => card(page).getByRole('button', { name: 'Compare setups', exact: true })
 const effort = (page: Page) => card(page).getByRole('combobox', { name: 'Effort' })
 const frame = (page: Page, side: 'A' | 'B') => card(page).getByRole('combobox', { name: `Setup ${side} frame` })
+const change = (page: Page, side: 'A' | 'B') => card(page).getByRole('button', { name: `Change setup ${side}` }).click()
+const setup = (page: Page, side: 'A' | 'B') => card(page).getByRole('group', { name: new RegExp(`^${side} `) })
 const result = (page: Page) => card(page).getByRole('region', { name: 'Comparison result' })
 const reset = (page: Page) => card(page).getByRole('button', { name: 'Show fastest on this effort' })
 const param = (page: Page, key: string) => new URL(page.url()).searchParams.get(key)
@@ -44,7 +46,7 @@ test.describe('setup comparison', () => {
     expect(requests).toEqual([])
 
     await effort(page).selectOption('f:500')
-    await expect(result(page)).toContainText('Over the whole ride:', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
   })
 
   test('compares from the Finish shortcut, by keyboard, then by hand, and back', async ({ page }) => {
@@ -61,12 +63,15 @@ test.describe('setup comparison', () => {
     expect(param(page, 'compare')).toBe('f:300')
     expect(param(page, 'a')).toBeNull()
 
+    await expect(setup(page, 'B')).toContainText('Fastest on this effort')
+    await expect(frame(page, 'B')).toHaveCount(0)
+    await change(page, 'B')
     const suggested = await frame(page, 'B').inputValue()
     const other = await frame(page, 'B').locator('option:not([disabled])').evaluateAll((options, not) =>
       options.map(option => (option as HTMLOptionElement).value).find(value => value !== not)!, suggested)
     await frame(page, 'B').selectOption(other)
     await expect.poll(() => param(page, 'b')?.split(':')[0]).toBe(other)
-    await expect(result(page)).toContainText('B is', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
 
     // The pair is kept across a change of effort.
     await effort(page).selectOption('f:1000')
@@ -86,6 +91,8 @@ test.describe('setup comparison', () => {
     await expect(effort(page)).not.toHaveValue('')
     const target = await effort(page).inputValue()
     const pick = await (async () => {
+      await change(page, 'A')
+      await change(page, 'B')
       await expect(frame(page, 'A')).not.toHaveValue('', SLOW)
       const a = await frame(page, 'A').inputValue()
       return frame(page, 'B').locator('option:not([disabled])').evaluateAll((options, not) =>
@@ -102,6 +109,12 @@ test.describe('setup comparison', () => {
     expect(lastSoFar).toBe(total)
     await expect(table.getByRole('row', { name: /Chosen effort total/ })).toBeVisible()
     await expect(card(page).getByRole('img', { name: /Cumulative gap/ }).locator('[data-gap-line]')).toBeAttached()
+    await expect(card(page).locator('[data-gap-tick]').filter({ hasText: /^0 s$/ })).toBeVisible()
+    await expect(card(page).locator('[data-gap-end]')).toHaveText(/^([+−][\d.]+|0) s$/)
+    // Only the stretches of the chosen effort are marked.
+    const chosen = table.locator('tbody tr[aria-current="true"]')
+    await expect(chosen.first()).toContainText(await card(page).locator('[data-effort-name]').innerText())
+    expect(await chosen.count()).toBeLessThan(await table.locator('tbody tr').count())
     await expectNoHorizontalOverflow(page)
   })
 
@@ -120,9 +133,9 @@ test.describe('setup comparison', () => {
     await visit(page, ROUTE)
     await page.getByRole('button', { name: 'Compare on this climb' }).click()
     await expect(effort(page)).toHaveValue('c:zwift-kom:1')
-    await expect(result(page)).toContainText('B is', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
     expect({ a: param(page, 'a'), b: param(page, 'b') }).toEqual(pair)
-    await expect(result(page)).not.toContainText('Fastest on this effort')
+    await expect(card(page)).not.toContainText('Fastest on this effort')
   })
 
   test('waits for the rider before opening a shared comparison on a hidden Briefing', async ({ page }) => {
@@ -158,7 +171,8 @@ test.describe('setup comparison', () => {
   test('clears an effort the new lap count no longer has, and says why', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
     await visit(page, `${ROUTE}?laps=2&compare=c%3Azwift-kom%3A2`)
-    await expect(result(page)).toContainText('Lap 2', SLOW)
+    await expect(result(page)).toContainText('B on Zwift KOM', SLOW)
+    await expect(card(page).locator('[data-effort-place]')).toContainText('Lap 2')
 
     await page.getByRole('button', { name: 'Laps', exact: true }).click()
     await page.getByRole('option', { name: '1 lap' }).click()
@@ -171,19 +185,21 @@ test.describe('setup comparison', () => {
     await seedPreferences(page, { showBriefings: 'all' })
     const requests = compareRequests(page)
     await visit(page, `${ROUTE}?bike=alpecin+premier&compare=f%3A300`)
-    await expect(result(page)).toContainText('Canyon Aeroad CFR Alpecin Premier-Tech', SLOW)
+    await expect(setup(page, 'A')).toContainText('Canyon Aeroad CFR Alpecin Premier-Tech', SLOW)
     expect(requests.at(-1)!.searchParams.get('search')).toBe('alpecin premier')
+    await change(page, 'A')
     await expect(frame(page, 'A').locator('option:not([disabled])')).toHaveText(['Canyon Aeroad CFR Alpecin Premier-Tech (stage 5)'])
 
     const kept = `${await frame(page, 'A').inputValue()}:${await card(page).getByRole('combobox', { name: 'Setup A wheels' }).inputValue()}`
     await visit(page, `${ROUTE}?compare=f%3A300&a=${encodeURIComponent(kept)}`)
     await expect(card(page)).toContainText('Setup B is missing. Choose a replacement.', SLOW)
+    await change(page, 'A')
     await expect(frame(page, 'A')).toHaveValue(kept.split(':')[0]!)
     await expect(frame(page, 'B')).toHaveValue('')
     expect(param(page, 'a')).toBe(kept)
 
     await frame(page, 'B').selectOption(kept.split(':')[0]!)
-    await expect(result(page)).toContainText('Over the whole ride: B is', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
     expect(param(page, 'a')).toBe(kept)
 
     await visit(page, `${ROUTE}?compare=f%3A300&b=nonsense`)
@@ -199,7 +215,7 @@ test.describe('setup comparison', () => {
     const counted = card(page).getByText(/distinct setups timed/)
     await expect(counted).toContainText(/of \d,\d{3} distinct/)
     await expect(counted).not.toContainText(/^0 of/, SLOW)
-    await expect(frame(page, 'A')).not.toHaveValue('')
+    await expect(setup(page, 'A')).not.toContainText('Working it out')
 
     await card(page).getByRole('button', { name: 'Cancel search' }).press('Enter')
     await expect(card(page)).toContainText('Search cancelled')
@@ -219,7 +235,7 @@ test.describe('setup comparison', () => {
     await seedPreferences(page, { showBriefings: 'all' })
     const requests = compareRequests(page)
     await visit(page, `${ROUTE}?compare=f%3A300`)
-    await expect(result(page)).toContainText('Over the whole ride:', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
     const power = requests.at(-1)!.searchParams.get('powerW')
 
     await page.route(url => isCompareUrl(url), route => route.fulfill({ status: 500, json: { statusCode: 500 } }))
@@ -233,7 +249,7 @@ test.describe('setup comparison', () => {
 
     await page.unrouteAll({ behavior: 'wait' })
     await card(page).getByRole('button', { name: 'Try again' }).click()
-    await expect(result(page)).toContainText('Over the whole ride:', SLOW)
+    await expect(result(page)).toContainText('B over the whole ride', SLOW)
 
     // Closed again, a change of rider costs no timing and the link forgets the effort.
     await toggle(page).click()
