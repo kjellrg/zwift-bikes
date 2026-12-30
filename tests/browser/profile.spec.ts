@@ -1,3 +1,4 @@
+import { deflateRawSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
 import { dragThumb, expectNoHorizontalOverflow, hydrated, ready, rerank, visitPage } from './support'
 
@@ -25,6 +26,7 @@ const riderSummary = (page: Page) => page.getByRole('group', { name: 'Rider' })
 const weightSlider = (page: Page) => page.getByRole('slider', { name: 'Rider weight in kilograms' })
 const weightLabel = (page: Page) => page.getByText(/^Rider weight: \d+ kg$/)
 const draftSelect = (page: Page) => page.getByRole('button', { name: 'Default draft mode', exact: true })
+const briefingSelect = (page: Page) => page.getByRole('button', { name: 'Show briefings', exact: true })
 
 /** Every control the profile offers a rider who is not in a TTT, by the name it answers to. */
 const CONTROL_NAMES = [
@@ -35,6 +37,7 @@ const CONTROL_NAMES = [
   'Assumed upgrade stage for bikes you don\'t own',
   'Default bike category',
   'Show upcoming races',
+  'Show briefings',
   'Default draft mode'
 ]
 
@@ -133,6 +136,37 @@ test.describe('rider profile', () => {
     expect(await stored(page, GARAGE_KEY)).toBe(garage)
   })
 
+  test('keeps the Show briefings choice across a reload', async ({ page }) => {
+    await visitPage(page, '/profile')
+    await expect(briefingSelect(page)).toHaveText('Races and routes')
+
+    await chooseBriefings(page, 'Races only')
+    await visitPage(page, '/profile')
+    await expect(briefingSelect(page)).toHaveText('Races only')
+  })
+
+  test('carries the Show briefings choice through a settings code', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await visitPage(page, '/profile')
+    await chooseBriefings(page, 'Off')
+    await page.getByRole('button', { name: 'Copy code' }).click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^zb1\./)
+    const code = await page.evaluate(() => navigator.clipboard.readText())
+
+    await chooseBriefings(page, 'Races only')
+    await importCode(page, code)
+    await expect(briefingSelect(page)).toHaveText('Off')
+  })
+
+  test('uses the default for a settings code with no or an unknown briefings choice', async ({ page }) => {
+    await visitPage(page, '/profile')
+    for (const preferences of [{ verifiedOnly: false }, { showBriefings: 'sometimes' }]) {
+      await chooseBriefings(page, 'Off')
+      await importCode(page, settingsCode(preferences))
+      await expect(briefingSelect(page)).toHaveText('Races and routes')
+    }
+  })
+
   test('fits a phone, page and Overlay alike', async ({ page, isMobile }) => {
     test.skip(!isMobile, 'a width question, and the desktop viewport is nowhere near the limit')
     await visitPage(page, '/profile')
@@ -157,6 +191,29 @@ async function seedProfile(page: Page, profile: Record<string, unknown>) {
   await page.addInitScript((seed) => {
     localStorage.setItem(seed.key, seed.value)
   }, { key: PROFILE_KEY, value: JSON.stringify(profile) })
+}
+
+async function chooseBriefings(page: Page, option: string) {
+  await briefingSelect(page).click()
+  await page.getByRole('option', { name: option, exact: true }).click()
+  await expect(briefingSelect(page)).toHaveText(option)
+}
+
+/** A settings code built by hand, for payloads today's site would never copy. */
+function settingsCode(preferences: Record<string, unknown>) {
+  const envelope = { v: 1, garage: null, wheels: null, preferences, profile: null }
+  return `zb1.${deflateRawSync(JSON.stringify(envelope)).toString('base64url')}`
+}
+
+/** Imports a code through the profile page and waits out the reload that applies it. */
+async function importCode(page: Page, code: string) {
+  await page.getByRole('textbox', { name: 'Settings code to import' }).fill(code)
+  await page.getByRole('button', { name: 'Import', exact: true }).click()
+  await Promise.all([
+    page.waitForEvent('load'),
+    page.getByRole('button', { name: 'Replace my settings' }).click()
+  ])
+  await hydrated(page)
 }
 
 async function stored(page: Page, key: string) {

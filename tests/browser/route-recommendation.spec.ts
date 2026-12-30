@@ -288,7 +288,7 @@ test.describe('route recommendation', () => {
     await page.getByRole('switch', { name: 'All columns' }).click()
     await expect(table(page).getByRole('columnheader', { name: 'Drag area Δ' })).toBeVisible()
     const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}'))
-    expect(stored).toEqual({ verifiedOnly: true, myBikesOnly: false, bikeCategory: 'standard', showUpcomingRaces: false, includeHaloBikes: false, allColumns: true })
+    expect(stored).toEqual({ verifiedOnly: true, myBikesOnly: false, bikeCategory: 'standard', showUpcomingRaces: false, includeHaloBikes: false, allColumns: true, showBriefings: 'all' })
     await expectNoHorizontalOverflow(page)
     if (isMobile) {
       expect(await table(page).evaluate(element => element.parentElement!.scrollWidth > element.parentElement!.clientWidth)).toBe(true)

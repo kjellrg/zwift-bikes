@@ -130,6 +130,11 @@ export interface Ride {
    * segment is a sprint effort; everything else is race pace.
    */
   power?: 'race' | 'sprint'
+  /**
+   * Set where the page shows a Briefing, to have its comparison answered with
+   * the Ranking. Routes only; a segment has no Briefing.
+   */
+  briefing?: boolean
 }
 
 /**
@@ -182,6 +187,7 @@ export interface RecommendQuery {
   draftMode?: Exclude<DraftMode, 'solo'>
   tttRiders?: number
   tttClimbWkg?: number
+  briefing?: 'true'
 }
 
 /**
@@ -358,7 +364,8 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     excludeTT: ride?.ttFramesAllowed === false ? 'true' : undefined,
     draftMode: draftMode === 'solo' ? undefined : draftMode,
     tttRiders: draftMode === 'ttt' ? inputs.tttRiders : undefined,
-    tttClimbWkg: draftMode === 'ttt' ? inputs.tttClimbWkg : undefined
+    tttClimbWkg: draftMode === 'ttt' ? inputs.tttClimbWkg : undefined,
+    briefing: ride?.briefing && ride.course.kind === 'route' ? 'true' : undefined
   }
 }
 

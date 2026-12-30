@@ -99,8 +99,8 @@ export interface AppliedRanking {
   readonly course: RouteWithMeta | undefined
 }
 
-/** The query keys that describe the garage, and nothing else - see `recommendChangeKind`. */
-const GARAGE_QUERY_KEYS: readonly (keyof RecommendQuery)[] = ['owned', 'ownedWheels']
+/** The query keys that leave the list where it is: the garage, and whether a Briefing is shown - see `recommendChangeKind`. */
+const RELOAD_QUERY_KEYS: readonly (keyof RecommendQuery)[] = ['owned', 'ownedWheels', 'briefing']
 
 /**
  * The recommend endpoint that ranks a course: one spelling for both kinds,
@@ -188,12 +188,12 @@ export interface RecommendRequest {
 /**
  * What a query change means for the results already on screen.
  *
- * - `reload` - only the garage moved. Its toggles live on the result cards
- *   themselves, so one can be fired from result 30; every expanded page is
- *   refetched and swapped in at its current length, because dropping back to
- *   nine cards would make the page abruptly shorter and leave the browser
- *   clamping the rider to the top, three pages from the bike they were
- *   looking at.
+ * - `reload` - only the garage or Briefing visibility moved. The garage
+ *   toggles live on the result cards themselves, so one can be fired from
+ *   result 30; every expanded page is refetched and swapped in at its current
+ *   length, because dropping back to nine cards would make the page abruptly
+ *   shorter and leave the browser clamping the rider to the top, three pages
+ *   from the bike they were looking at. Showing a Briefing changes no row.
  * - `refresh` - anything else, including the endpoint. Every other control
  *   sits ABOVE the list, where the rider already is, so the list resets to
  *   page one.
@@ -203,11 +203,11 @@ export interface RecommendRequest {
 export function recommendChangeKind(previous: RecommendRequest, next: RecommendRequest): 'none' | 'reload' | 'refresh' {
   if (previous.endpoint !== next.endpoint) return 'refresh'
   const keys = new Set([...Object.keys(previous.query), ...Object.keys(next.query)] as (keyof RecommendQuery)[])
-  let garageMoved = false
+  let reload = false
   for (const key of keys) {
     if (previous.query[key] === next.query[key]) continue
-    if (!GARAGE_QUERY_KEYS.includes(key)) return 'refresh'
-    garageMoved = true
+    if (!RELOAD_QUERY_KEYS.includes(key)) return 'refresh'
+    reload = true
   }
-  return garageMoved ? 'reload' : 'none'
+  return reload ? 'reload' : 'none'
 }

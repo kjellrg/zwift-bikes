@@ -1,6 +1,6 @@
 import type { BikeCategory } from '../../shared/types/catalog'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
-import { assignStoredFields, parsePreferences, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, storedFieldValues, type StoredFieldRefs, type StoredPreferences } from '../utils/storedSettings'
+import { assignStoredFields, parsePreferences, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, storedFieldValues, type BriefingVisibility, type StoredFieldRefs, type StoredPreferences } from '../utils/storedSettings'
 
 const STORAGE_KEY = SETTINGS_STORAGE_KEYS.preferences
 
@@ -100,9 +100,14 @@ export function usePreferences() {
    * field by a site that predates it.
    */
   const allColumns = useState<boolean>('pref-all-columns', () => false)
+  /**
+   * Where briefings show. A display choice only: it reaches no ranking
+   * request, and no link can set it. Holds the default until `load()` has run.
+   */
+  const showBriefings = useState<BriefingVisibility>('pref-show-briefings', () => 'all')
   // The plain stored fields, which `load()` and `persist()` both walk - see
   // `StoredFieldRefs`. `bikeCategory` is handled by hand for its link twin.
-  const fields: StoredFieldRefs<Omit<StoredPreferences, 'bikeCategory'>> = { verifiedOnly, myBikesOnly, showUpcomingRaces, includeHaloBikes, allColumns }
+  const fields: StoredFieldRefs<Omit<StoredPreferences, 'bikeCategory'>> = { verifiedOnly, myBikesOnly, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings }
 
   function persist() {
     if (!import.meta.client) return
@@ -168,5 +173,10 @@ export function usePreferences() {
     persist()
   }
 
-  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, load, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns }
+  function setShowBriefings(value: BriefingVisibility) {
+    showBriefings.value = value
+    persist()
+  }
+
+  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings, load, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns, setShowBriefings }
 }

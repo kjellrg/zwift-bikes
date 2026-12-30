@@ -3,6 +3,7 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
+import type { BriefingVisibility } from '../utils/storedSettings'
 
 // Shared by `ProfileModal.vue` (in-app UX) and `pages/profile.vue` (the
 // deep-linkable copy). Keep this component free of modal-specific markup so
@@ -18,7 +19,7 @@ const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode
 // The two "Default ..." selects show the SAVED value, not the ref: the ref
 // can hold a value a link supplied for the visit, and this page edits the
 // default. Choosing here moves both, which also ends the link's override.
-const { savedBikeCategory, showUpcomingRaces, load: loadPreferences, setBikeCategory, setShowUpcomingRaces } = usePreferences()
+const { savedBikeCategory, showUpcomingRaces, showBriefings, load: loadPreferences, setBikeCategory, setShowUpcomingRaces, setShowBriefings } = usePreferences()
 onMounted(() => {
   load()
   loadPreferences()
@@ -66,6 +67,11 @@ watch(sprintPowerW, (value) => {
 const defaultUnownedLevelOptions = [0, 1, 2, 3, 4, 5].map(level => ({ label: level === 0 ? 'Stage 0 (stock, just unlocked)' : `Stage ${level}`, value: level }))
 const bikeCategoryOptions: { label: string, value: BikeCategory | 'all' }[] = BIKE_CATEGORY_FILTERS
   .map(value => ({ label: value === 'all' ? 'All categories' : BIKE_CATEGORY_LABELS[value], value }))
+const briefingOptions: { label: string, value: BriefingVisibility }[] = [
+  { label: 'Races and routes', value: 'all' },
+  { label: 'Races only', value: 'races' },
+  { label: 'Off', value: 'off' }
+]
 // Where the climb slider sits. Once a team pace is stored that is what it
 // shows; until then it tracks the rider's normal power, so the control starts
 // at a sensible place without the profile actually claiming a value - which is
@@ -112,6 +118,7 @@ const sprintPowerLabelId = useId()
 const unownedStageId = useId()
 const bikeCategoryId = useId()
 const draftModeId = useId()
+const showBriefingsId = useId()
 const tttRidersLabelId = useId()
 const tttClimbLabelId = useId()
 </script>
@@ -276,6 +283,25 @@ const tttClimbLabelId = useId()
         </div>
         <p class="mt-1.5 text-sm text-toned">
           Surfaces the next race on the homepage, lists routes in upcoming races first there, and adds a "featured in upcoming races" note on route pages. The Events calendar itself stays in the menu either way.
+        </p>
+      </div>
+
+      <div class="[&>*]:max-w-md">
+        <label
+          :for="showBriefingsId"
+          class="mb-1.5 block text-sm font-medium text-highlighted"
+        >Show briefings</label>
+        <USelectMenu
+          :id="showBriefingsId"
+          :model-value="showBriefings"
+          value-key="value"
+          :items="briefingOptions"
+          :search-input="false"
+          aria-label="Show briefings"
+          @update:model-value="(value: BriefingVisibility) => setShowBriefings(value)"
+        />
+        <p class="mt-1.5 text-sm text-toned">
+          Which pages show a briefing card and its course profile markers. Rankings are not affected.
         </p>
       </div>
 

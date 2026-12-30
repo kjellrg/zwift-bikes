@@ -296,6 +296,9 @@ export const recommendRouteQuerySchema = z.object({
   // when the rider has explicitly left it out, and a route with no lead-in
   // ignores it. See **Lead-in** in `CONTEXT.md`.
   includeLeadIn: qBool(true),
+  // Also answer the Briefing comparison. Off by default: a rider who hides
+  // briefings, and every other caller, pays nothing for it.
+  briefing: qBool(false),
   excludeTT
 }).superRefine(riderProfileComplete)
 

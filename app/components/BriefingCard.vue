@@ -1,0 +1,205 @@
+<script setup lang="ts">
+import type { BriefingComparison, BriefingSetup } from '../../shared/types/briefing'
+import type { CourseFacts } from '#shared/utils/courseFacts'
+import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
+import type { RecommendRequestState } from '../composables/useRecommendRequest'
+import { DEFAULT_RIDER_INPUTS, type Ride } from '../utils/recommendRequest'
+
+/**
+ * The Briefing (see `CONTEXT.md`) of a route or race page. The course facts
+ * are the live Ride's; the equipment comparison is the Applied Ranking's, and
+ * is shown only while that Ranking is of the same Ride.
+ */
+const props = defineProps<{
+  title: string
+  ride: Ride
+  facts: CourseFacts
+  request: RecommendRequestState
+  /** Whether the page has a scoring list to link to. */
+  scoring?: boolean
+}>()
+
+const { recommendData, appliedRide, appliedInputs, appliedRestrictions, isFirstLoad, isRefreshing, refreshFailed, retry } = props.request
+const { show } = useCourseAnalysisTab()
+
+/** What makes two Rides the same course as ridden; the rider's draft and settings are not part of it. */
+const courseKey = (ride: Ride) => [ride.course.slug, ride.laps, ride.includeLeadIn !== false, ride.raceFormat, ride.assignedBike?.frameId].join('|')
+
+const comparison = computed<BriefingComparison | undefined>(() => appliedRide.value && courseKey(appliedRide.value) === courseKey(props.ride)
+  ? recommendData.value?.briefingComparison
+  : undefined)
+
+const status = computed(() => {
+  // Until a request that asked for the comparison is applied, one is still to come.
+  const waiting = isFirstLoad.value || isRefreshing.value || (!refreshFailed.value && (!appliedRide.value?.briefing || courseKey(appliedRide.value) !== courseKey(props.ride)))
+  if (comparison.value) {
+    if (waiting) return 'Updating the equipment comparison…'
+    return refreshFailed.value ? 'Couldn\'t update the equipment comparison. Showing the previous one.' : undefined
+  }
+  if (waiting) return 'Comparing setups…'
+  return refreshFailed.value ? 'Couldn\'t load the equipment comparison.' : 'The equipment comparison is unavailable for this ride.'
+})
+
+function setupLabel(setup: BriefingSetup) {
+  const fullySupplied = setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
+  const stage = setup.upgradeStage === undefined ? '' : ` (stage ${setup.upgradeStage})`
+  const supplied = setup.frameSource === 'supplied' && !fullySupplied ? ' (frame supplied by the organiser)' : ''
+  const wheels = setup.wheelsetName ? ` + ${setup.wheelsetName}` : ''
+  return `${setup.frameName}${stage}${supplied}${wheels}${fullySupplied ? ' (supplied by the organiser)' : ''}`
+}
+
+const restrictions = computed(() => {
+  const { category } = appliedInputs.value
+  const { verifiedOnly, includeHaloBikes } = appliedRestrictions.value
+  return [
+    category === 'all' ? undefined : `${BIKE_CATEGORY_LABELS[category]} bikes`,
+    verifiedOnly ? 'Verified only' : undefined,
+    includeHaloBikes ? undefined : 'Halo bikes hidden'
+  ].filter((part): part is string => part !== undefined)
+})
+
+const bestLabel = computed(() => restrictions.value.length ? 'Best within filters' : 'Best overall')
+
+const garage = computed(() => comparison.value?.garage)
+
+/** The Garage's own setup, when it is worth a line beside the baseline. */
+const rival = computed(() => garage.value?.status === 'available' && !garage.value.sameAsBest ? garage.value : undefined)
+
+const gapText = computed(() => {
+  const best = comparison.value?.best
+  if (!rival.value || !best) return ''
+  const { setup, gapSec } = rival.value
+  if (formatDuration(setup.finishTimeSec) === formatDuration(best.finishTimeSec)) return 'Within 1 second'
+  return `${gapSec < 0 ? '−' : '+'}${formatGapSeconds(gapSec)}`
+})
+
+const garageNote = computed(() => {
+  const found = garage.value
+  if (!found) return undefined
+  if (found.status === 'available') {
+    if (!found.sameAsBest) return undefined
+    const { frameSource, wheelSource } = found.setup
+    return frameSource === 'supplied' && wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Already in your Garage.'
+  }
+  if (found.status === 'empty') return 'Your Garage is empty. Add equipment to compare.'
+  if (found.status === 'no-eligible') return 'Nothing in your Garage is eligible for this ride.'
+  return `Your Garage is missing ${found.missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.`
+})
+
+const applied = computed(() => {
+  const { weightKg, heightCm, powerW, draftMode } = appliedInputs.value
+  const isDefault = weightKg === DEFAULT_RIDER_INPUTS.weightKg && heightCm === DEFAULT_RIDER_INPUTS.heightCm && powerW === DEFAULT_RIDER_INPUTS.powerW
+  return [`${weightKg} kg`, `${powerW} W`, DRAFT_MODE_LABELS[draftMode], ...restrictions.value, isDefault ? 'Default rider' : 'Your rider'].join(' · ')
+})
+</script>
+
+<template>
+  <section
+    aria-labelledby="briefing-heading"
+    class="mt-8 rounded-lg border border-default p-4 text-sm sm:p-5"
+  >
+    <h2
+      id="briefing-heading"
+      class="text-lg font-semibold font-heading text-highlighted"
+    >
+      {{ title }}
+    </h2>
+
+    <p class="mt-2 text-toned">
+      <span class="font-medium text-highlighted">Finish:</span> {{ facts.finish.headline }}
+    </p>
+    <details class="mt-1">
+      <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
+        Finish details
+      </summary>
+      <div class="mt-2 space-y-2">
+        <ul class="text-toned">
+          <li
+            v-for="window in facts.finish.windows"
+            :key="window.lengthM"
+          >
+            {{ window.text }}
+          </li>
+        </ul>
+        <BriefingFinishProfile :finish="facts.finish" />
+      </div>
+    </details>
+
+    <ol
+      v-if="facts.keySections.length"
+      aria-label="Key sections"
+      class="mt-3 list-inside list-decimal space-y-1 text-toned"
+    >
+      <li
+        v-for="section in facts.keySections"
+        :key="section.number"
+        :value="section.number"
+      >
+        {{ section.text }}
+      </li>
+    </ol>
+    <p
+      v-else
+      class="mt-3 text-muted"
+    >
+      No key sections identified from the available course data.
+    </p>
+
+    <button
+      v-if="scoring"
+      type="button"
+      class="mt-2 cursor-pointer text-toned underline decoration-rule-strong hover:text-highlighted"
+      @click="show('scoring')"
+    >
+      View scoring
+    </button>
+
+    <div class="mt-4 border-t border-default pt-3">
+      <template v-if="comparison">
+        <p
+          v-if="comparison.best"
+          class="text-toned"
+        >
+          <span class="font-medium text-highlighted">{{ bestLabel }}:</span>
+          {{ setupLabel(comparison.best) }} · {{ formatDuration(comparison.best.finishTimeSec) }}
+        </p>
+        <p
+          v-else
+          class="text-toned"
+        >
+          No setup is eligible for this ride{{ restrictions.length ? ' within these filters' : '' }}.
+        </p>
+        <p
+          v-if="rival"
+          class="mt-1 text-toned"
+        >
+          <span class="font-medium text-highlighted">Best in your Garage:</span>
+          {{ setupLabel(rival.setup) }} · {{ gapText }}
+        </p>
+        <p
+          v-if="garageNote"
+          class="mt-1 text-toned"
+        >
+          {{ garageNote }}
+        </p>
+        <p class="mt-1 text-xs text-muted">
+          {{ applied }}
+        </p>
+      </template>
+      <p
+        role="status"
+        class="text-muted"
+      >
+        {{ status }}
+      </p>
+      <button
+        v-if="refreshFailed"
+        type="button"
+        class="cursor-pointer text-toned underline decoration-rule-strong hover:text-highlighted"
+        @click="retry()"
+      >
+        Retry comparison
+      </button>
+    </div>
+  </section>
+</template>

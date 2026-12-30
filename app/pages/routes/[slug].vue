@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { PublishableRace } from '../../../shared/utils/events'
+import { courseFacts } from '#shared/utils/courseFacts'
 import { routeStatement } from '#shared/utils/rideStatement'
+import { briefingMarkers } from '../../utils/briefingMarkers'
 import type { Ride } from '../../utils/recommendRequest'
 
 const route = useRoute()
@@ -15,10 +17,12 @@ const includeLeadIn = ref(true)
 watch(slug, () => {
   includeLeadIn.value = true
 })
+const showBriefing = useBriefingVisibility('route')
 const ride = computed<Ride>(() => ({
   course: { kind: 'route', slug: slug.value },
   laps: laps.value,
-  ...(includeLeadIn.value ? {} : { includeLeadIn: false })
+  ...(includeLeadIn.value ? {} : { includeLeadIn: false }),
+  ...(showBriefing.value ? { briefing: true } : {})
 }))
 
 // The route the rider has selected, which the Ride statement, the Fact row
@@ -30,6 +34,7 @@ const { ready: courseReady, course: routeData, error: routeError } = useCourse((
 // The live Ride resolved: the laps the picker shows. The Course hero draws
 // it and the Ride statement's Fact row counts it, so the two cannot disagree.
 const liveRide = useResolvedRide(() => ride.value, () => routeData.value)
+const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
 
 const siteConfig = useSiteConfig()
 // Everything this page shows about its Ranking - see `useRankingPage` - and
@@ -152,9 +157,22 @@ onMounted(() => {
       v-if="liveRide"
       :ride="liveRide"
       :name="routeData.name"
+      :markers="briefingMarkers(briefingFacts)"
     />
 
     <RankingPageBody :page="rankingPage">
+      <template
+        v-if="briefingFacts"
+        #briefing
+      >
+        <BriefingCard
+          :title="laps > 1 ? `Route briefing · ${laps} laps` : 'Route briefing'"
+          :ride="ride"
+          :facts="briefingFacts"
+          :request="rankingPage.request"
+        />
+      </template>
+
       <template #rider="card">
         <RiderCard
           v-model:laps="laps"
