@@ -267,7 +267,10 @@ test.describe('setup comparison', () => {
     await toggle(page).click()
     await expect.poll(() => param(page, 'compare')).toBeNull()
     const made = requests.length
-    await rerank(page, () => dragThumb(page, page.getByRole('slider', { name: 'Rider weight in kilograms' }), 40))
+    const weight = page.getByRole('slider', { name: 'Rider weight in kilograms' })
+    // Centred first: a phone can leave it under the sticky header, which `dragThumb` counts as in view.
+    await weight.evaluate(element => element.scrollIntoView({ block: 'center' }))
+    await rerank(page, () => dragThumb(page, weight, 40))
     expect(requests.length).toBe(made)
   })
 })
