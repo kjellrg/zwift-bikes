@@ -12,6 +12,7 @@ import type { RideDraft } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import { compareWithGarage } from './briefingComparison'
+import { orderByEstimate } from './estimateOrder'
 import { CLIMB_TRADE_GARAGE_SIMS, pickClimbTrade } from './climbTrade'
 import type { PhysicsMode, RankingRequest } from './rankRide'
 import { addTimingMeta, markPhase } from './timing'
@@ -275,12 +276,9 @@ export async function runRecommendPipeline(
   }
   await markPhase(event, 'geometry')
 
+  const estimateSec = (combo: ComboScore) => estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate)
   let orderedCombos = rankedCombos
-  if (hasRiderProfile) {
-    orderedCombos = rankedCombos
-      .map(combo => ({ ...combo, finishTimeSec: estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate) }))
-      .sort((a, b) => a.finishTimeSec - b.finishTimeSec)
-  }
+  if (hasRiderProfile) orderedCombos = orderByEstimate(rankedCombos, estimateSec)
   await markPhase(event, 'estimate')
 
   // `capWheelsetsPerFrame` must never run before `search` gets to look at
@@ -580,9 +578,7 @@ export async function runRecommendPipeline(
   if ((category || !includeHalo) && hasRiderProfile && offset === 0 && !search && wheelsForFrame === undefined) {
     const hiddenFrames = allFrames.filter(f => (category && f.category !== category) || isHiddenHalo(f))
     if (hiddenFrames.length) {
-      let candidates = rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length)
-        .map(combo => ({ ...combo, finishTimeSec: estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate) }))
-        .sort((a, b) => a.finishTimeSec - b.finishTimeSec)
+      let candidates = orderByEstimate(rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length), estimateSec)
       let overallTopSec = candidates[0]?.finishTimeSec
       // Same estimate-then-simulate discipline as the main path: the estimate
       // gets the pool roughly ordered, but the number displayed next to the
@@ -635,7 +631,7 @@ export async function runRecommendPipeline(
         assignedFrameId: frameId,
         ownedStages,
         ownedWheelKeys,
-        estimate: combo => estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate),
+        estimate: estimateSec,
         simulate: timeSec && (combo => timingOf(combo).finishSec)
       })
     } catch (err) {

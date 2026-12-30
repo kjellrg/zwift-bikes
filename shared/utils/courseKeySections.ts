@@ -10,8 +10,8 @@ export const CLOSE_EFFORTS_M = 1000
 export const GRAVEL_MIN_M = 500
 export const MAX_KEY_SECTIONS = 3
 
-/** The loose surfaces, as `coarsenSurfaceComposition` groups them. */
-const LOOSE_SURFACES = new Set(['gravel', 'dirt', 'snow', 'grass', 'sand'])
+/** The catalog types most of Zwift's gravel, such as the Jungle's, as `dirt`. */
+const GRAVEL_SURFACES = new Set(['gravel', 'dirt'])
 
 export type EffortKind = 'climb' | 'ramp' | 'gravel'
 export type KeySectionKind = EffortKind | 'efforts'
@@ -124,14 +124,14 @@ function climbingEfforts(ride: RecommendRide, edges: ElevationEdge[], totalM: nu
   return efforts.sort((a, b) => a.fromM - b.fromM || a.toM - b.toM)
 }
 
-/** Unbroken runs of loose surface, only where surfaces are known by position. */
+/** Unbroken runs of gravel, only where surfaces are known by position. */
 function gravelEfforts(ride: RecommendRide, totalM: number): SectionEffort[] {
   const leadInM = (ride.route.leadInDistance ?? 0) * 1000
   const lapM = ride.route.distance * 1000
   const runs: { fromM: number, toM: number }[] = []
   const append = (startM: number, lengthM: number, segments: RecommendRide['route']['surface']['segments']) => {
     for (const segment of segments ?? []) {
-      if (!LOOSE_SURFACES.has(segment.type)) continue
+      if (!GRAVEL_SURFACES.has(segment.type)) continue
       const fromM = startM + segment.fromKm * 1000
       const toM = Math.min(startM + Math.min(segment.toKm * 1000, lengthM), totalM)
       if (toM <= fromM) continue
@@ -163,6 +163,24 @@ function closeGroups(efforts: Placed[]): Placed[][] {
     }
   }
   return groups
+}
+
+/**
+ * The feature whose passes a group counts as: its biggest repeated effort,
+ * whatever else is close on that pass, or else the group as a whole.
+ */
+function featureKeys(groups: Placed[][]): string[] {
+  const seen = new Map<string, { passes: number, elevationM: number }>()
+  for (const effort of groups.flat()) {
+    const feature = seen.get(effort.id) ?? { passes: 0, elevationM: 0 }
+    seen.set(effort.id, { passes: feature.passes + 1, elevationM: Math.max(feature.elevationM, effort.elevationM ?? 0) })
+  }
+  return groups.map((group) => {
+    const repeated = group.map(effort => effort.id)
+      .filter(id => seen.get(id)!.passes > 1)
+      .sort((a, b) => seen.get(b)!.elevationM - seen.get(a)!.elevationM)
+    return repeated[0] ?? group.map(effort => effort.id).join('+')
+  })
 }
 
 function toPass(ride: RecommendRide, group: Placed[]): SectionPass {
@@ -231,8 +249,9 @@ export function keySections(ride: RecommendRide, edges: ElevationEdge[], totalM:
   ].sort((a, b) => a[0]!.fromM - b[0]!.fromM)
 
   const byFeature = new Map<string, SectionPass[]>()
-  for (const group of groups) {
-    const key = group.map(effort => effort.id).join('+')
+  const keys = featureKeys(groups)
+  for (const [i, group] of groups.entries()) {
+    const key = keys[i]!
     byFeature.set(key, [...byFeature.get(key) ?? [], toPass(ride, group)])
   }
   const candidates: Candidate[] = [...byFeature.values()].map((passes) => {

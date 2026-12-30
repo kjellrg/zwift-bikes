@@ -62,21 +62,25 @@ const bestLabel = computed(() => restrictions.value.length ? 'Best within filter
 
 const garage = computed(() => comparison.value?.garage)
 
+/** A Garage setup beating the baseline means the two were not timed from the same inputs. */
+const inconsistent = computed(() => garage.value?.status === 'available' && garage.value.gapSec < 0)
+
 /** The Garage's own setup, when it is worth a line beside the baseline. */
-const rival = computed(() => garage.value?.status === 'available' && !garage.value.sameAsBest ? garage.value : undefined)
+const rival = computed(() => garage.value?.status === 'available' && !garage.value.sameAsBest && !inconsistent.value ? garage.value : undefined)
 
 const gapText = computed(() => {
   const best = comparison.value?.best
   if (!rival.value || !best) return ''
   const { setup, gapSec } = rival.value
   if (formatDuration(setup.finishTimeSec) === formatDuration(best.finishTimeSec)) return 'Within 1 second'
-  return `${gapSec < 0 ? '−' : '+'}${formatGapSeconds(gapSec)}`
+  return `+${formatGapSeconds(gapSec)}`
 })
 
 const garageNote = computed(() => {
   const found = garage.value
   if (!found) return undefined
   if (found.status === 'available') {
+    if (inconsistent.value) return 'Garage comparison is inconsistent: a Garage setup timed faster than the best setup, so no gap is shown.'
     if (!found.sameAsBest) return undefined
     const { frameSource, wheelSource } = found.setup
     return frameSource === 'supplied' && wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Already in your Garage.'

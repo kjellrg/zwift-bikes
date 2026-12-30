@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, rerank, seedRiderProfile, visit } from './support'
+import { dragThumb, EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, rerank, seedRiderProfile, visit } from './support'
 
 /** The Briefing card on route and race pages: course facts, the Garage comparison and who gets to see either. */
 
@@ -24,6 +24,23 @@ async function seedStorage(page: Page, entries: Record<string, unknown>) {
     for (const [key, value] of Object.entries(entries)) localStorage.setItem(`zwift-bikes:${key}`, JSON.stringify(value))
   }, entries)
 }
+
+/** Holds every listing request from now on; calling the returned function fails them. */
+async function holdListings(page: Page) {
+  let release!: () => void
+  const held = new Promise<void>(resolve => void (release = resolve))
+  await page.route(url => isListingUrl(url.toString()), async (route) => {
+    await held
+    await route.fulfill({ status: 500, json: { statusCode: 500, message: 'Failed' } })
+  })
+  return release
+}
+
+/** The comparison's lines: both setups and the Applied context they were timed for. */
+const comparisonLines = (page: Page) => card(page).locator('p').filter({ hasText: /^Best |Default rider|Your rider/ }).allInnerTexts()
+
+const UPDATING = 'Updating the equipment comparison…'
+const UPDATE_FAILED = 'Couldn\'t update the equipment comparison. Showing the previous one.'
 
 test.describe('race briefing', () => {
   test('briefs a route: the finish, an expandable profile and numbered key sections', async ({ page }) => {
@@ -113,6 +130,161 @@ test.describe('race briefing', () => {
     await expect(card(page).getByRole('status')).toHaveText('Couldn\'t update the equipment comparison. Showing the previous one.')
     await expect(card(page)).toContainText('Best within filters:')
     await expect(card(page)).toContainText('Standard (Road) bikes')
+  })
+
+  test('withholds the other lap count\'s comparison while it loads and after it fails', async ({ page }) => {
+    await visit(page, ROUTE)
+    await expect(card(page)).toContainText('Best within filters:')
+
+    const release = await holdListings(page)
+    await page.getByRole('button', { name: 'Laps', exact: true }).click()
+    await page.getByRole('option', { name: '2 laps' }).click()
+    await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Route briefing · 2 laps')
+    await expect(card(page).getByRole('status')).toHaveText('Comparing setups…')
+    await expect(card(page)).not.toContainText('Best within filters:')
+
+    release()
+    await expect(card(page).getByRole('status')).toHaveText('Couldn\'t load the equipment comparison.')
+    await expect(card(page)).not.toContainText('Best within filters:')
+    await expect(card(page)).toContainText('Finish:')
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
+    await expect(card(page)).toContainText('Best within filters:')
+  })
+
+  test('keeps the Applied weight and power while a change is pending and after it fails', async ({ page }) => {
+    await visit(page, ROUTE)
+    await expect(card(page)).toContainText('75 kg · 225 W')
+    const before = await comparisonLines(page)
+
+    for (const name of ['Rider weight in kilograms', 'Rider power in watts']) {
+      const release = await holdListings(page)
+      await dragThumb(page, page.getByRole('slider', { name }), 40)
+      await expect(card(page).getByRole('status')).toHaveText(UPDATING)
+      expect(await comparisonLines(page)).toEqual(before)
+      release()
+      await expect(card(page).getByRole('status')).toHaveText(UPDATE_FAILED)
+      expect(await comparisonLines(page)).toEqual(before)
+      await page.unrouteAll({ behavior: 'wait' })
+    }
+
+    const { query } = await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
+    expect(Number(query.get('weightKg'))).toBeGreaterThan(75)
+    expect(Number(query.get('powerW'))).toBeGreaterThan(225)
+    await expect(card(page)).toContainText(`${query.get('weightKg')} kg · ${query.get('powerW')} W`)
+  })
+
+  test('keeps the previous Garage comparison through Garage changes that are pending or failed', async ({ page }) => {
+    // Seeded once: the Garage the journey edits must not be put back.
+    await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true } })
+    await visit(page, ROUTE)
+    await expect(card(page)).toContainText('Best in your Garage:')
+    const before = await comparisonLines(page)
+    const garage = page.getByRole('dialog', { name: 'My Garage' })
+
+    let release = await holdListings(page)
+    await page.getByRole('link', { name: 'Edit garage' }).click()
+    await garage.getByRole('tab', { name: 'Wheels', exact: true }).click()
+    await garage.getByRole('textbox', { name: 'Search wheels' }).fill('Roval Rapide Sprint CLX')
+    await garage.getByRole('switch', { name: 'Mark Roval Rapide Sprint CLX as owned' }).click()
+    await page.keyboard.press('Escape')
+    await expect(card(page).getByRole('status')).toHaveText(UPDATING)
+    expect(await comparisonLines(page)).toEqual(before)
+    release()
+    await expect(card(page).getByRole('status')).toHaveText(UPDATE_FAILED)
+    expect(await comparisonLines(page)).toEqual(before)
+
+    // A further change on top of the failed one.
+    await page.unrouteAll({ behavior: 'wait' })
+    release = await holdListings(page)
+    await page.getByRole('link', { name: 'Edit garage' }).click()
+    await garage.getByRole('tab', { name: 'Bikes', exact: true }).click()
+    await garage.getByRole('region', { name: 'In your garage' }).getByRole('button', { name: /^Upgrade stage for / }).click()
+    await page.getByRole('option', { name: 'Stage 1', exact: true }).click()
+    await garage.getByRole('button', { name: 'Close' }).click()
+    await expect(garage).toHaveCount(0)
+    await expect(card(page).getByRole('status')).toHaveText(UPDATING)
+    expect(await comparisonLines(page)).toEqual(before)
+    release()
+    await expect(card(page).getByRole('status')).toHaveText(UPDATE_FAILED)
+    expect(await comparisonLines(page)).toEqual(before)
+
+    await page.unrouteAll({ behavior: 'wait' })
+    const { query } = await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
+    expect(JSON.parse(query.get('owned') ?? '{}')).toEqual({ 3371227947: 1 })
+    await expect(card(page)).toContainText('Your Garage is missing wheels to compare.')
+  })
+
+  test('ignores a comparison superseded by a later rider change', async ({ page }) => {
+    await visit(page, ROUTE)
+    await expect(card(page)).toContainText('Best within filters:')
+
+    let release!: () => void
+    const held = new Promise<void>(resolve => void (release = resolve))
+    let supersededWeight: string | null = null
+    await page.route(url => isListingUrl(url.toString()), async (route) => {
+      const weightKg = new URL(route.request().url()).searchParams.get('weightKg')
+      // Only the first weight asked for is held; the later one goes straight through.
+      supersededWeight ??= weightKg
+      if (weightKg !== supersededWeight) return route.continue()
+      const response = await route.fetch()
+      const json = await response.json()
+      json.briefingComparison.best.frameName = 'Superseded frame'
+      await held
+      await route.fulfill({ response, json })
+    })
+    const weight = page.getByRole('slider', { name: 'Rider weight in kilograms' })
+    const first = page.waitForRequest(request => isListingUrl(request.url()))
+    await dragThumb(page, weight, 40)
+    await first
+    const { query } = await rerank(page, () => dragThumb(page, weight, 40))
+    expect(query.get('weightKg')).not.toBe(supersededWeight)
+    await expect(card(page)).toContainText(`${query.get('weightKg')} kg`)
+    const latest = await comparisonLines(page)
+
+    const late = page.waitForResponse(response => isListingResponse(response) && new URL(response.url()).searchParams.get('weightKg') === supersededWeight)
+    release()
+    await (await late).finished()
+    // Two frames, for the page to have done whatever it was going to with it.
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
+    expect(await comparisonLines(page)).toEqual(latest)
+    await expect(card(page)).not.toContainText('Superseded frame')
+    await expect(card(page).getByRole('status')).toHaveText('')
+  })
+
+  test('reports a negative gap as inconsistent and keeps the baseline', async ({ page }) => {
+    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('briefing'), async (route) => {
+      const response = await route.fetch()
+      const json = await response.json()
+      const { best } = json.briefingComparison
+      json.briefingComparison.garage = {
+        status: 'available',
+        setup: { ...best, frameName: 'Faster Garage frame', finishTimeSec: best.finishTimeSec - 3 },
+        gapSec: -3,
+        sameAsBest: false
+      }
+      await route.fulfill({ response, json })
+    })
+    await visit(page, ROUTE)
+    await expect(card(page)).toContainText('Garage comparison is inconsistent')
+    await expect(card(page)).toContainText(/Best within filters: .+ · \d+:\d\d/)
+    await expect(card(page)).not.toContainText('Best in your Garage:')
+  })
+
+  test('does not let a shared link change whether briefings show', async ({ page }) => {
+    const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}').showBriefings)
+    await visit(page, `${ROUTE}?showBriefings=off&briefings=off&briefing=false&laps=2`)
+    await expect(card(page)).toContainText('Best within filters:')
+    expect(await stored()).not.toBe('off')
+
+    await seedStorage(page, { preferences: { showBriefings: 'off' } })
+    const requests = listingRequests(page)
+    await visit(page, `${ROUTE}?showBriefings=all&briefings=all&briefing=true&laps=2`)
+    await expect(card(page)).toHaveCount(0)
+    await expect(markers(page)).toHaveCount(0)
+    expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
+    expect(await stored()).toBe('off')
   })
 
   test('asks for no Briefing and shows none when briefings are off', async ({ page }) => {

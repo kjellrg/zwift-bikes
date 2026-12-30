@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { getFrames, getRouteBySlug } from '../../shared/utils/catalog'
 import { buildRecommendQuery, DEFAULT_RIDER_INPUTS } from '../../shared/utils/recommendQuery'
 import type { RiderInputs } from '../../shared/utils/recommendQuery'
@@ -8,6 +8,17 @@ import { getWheelsets } from '../../shared/utils/wheelsets'
 import { recommendRouteQuerySchema } from './apiQuerySchemas'
 import { rankRideForQuery } from './rankRide'
 import { getRequestTiming, startRequestTiming } from './timing'
+
+// `frameId:wheelKey` of a setup the cheap estimate is made to get badly wrong.
+const misestimated = vi.hoisted(() => ({ setup: '' }))
+vi.mock('../../shared/utils/finishTime', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../shared/utils/finishTime')>()
+  return {
+    ...actual,
+    estimateFinishTimeSec: (...args: Parameters<typeof actual.estimateFinishTimeSec>) =>
+      actual.estimateFinishTimeSec(...args) + (`${args[1].id}:${args[2]?.key}` === misestimated.setup ? 10_000 : 0)
+  }
+})
 
 const route = getRouteBySlug('tempus-fugit')!
 const frame = (name: string) => getFrames().find(entry => entry.name === name)!
@@ -111,6 +122,26 @@ describe('the Briefing comparison in the recommend response', () => {
     expect(garage).toMatchObject({ gapSec: 0, sameAsBest: true })
     expect(garage.setup).toEqual(briefingComparison!.best)
     expect(garage.setup).toMatchObject({ frameSource: 'owned', wheelSource: 'owned' })
+  })
+
+  it('keeps its own baseline, with a negative gap, when the Garage beats it', async () => {
+    const winner = (await ask()).briefingComparison!.best!
+    const wheel = getWheelsets().find(w => w.name === winner.wheelsetName)!
+    // Estimated far too slow, the winner falls outside what the baseline simulates.
+    misestimated.setup = `${winner.frameId}:${wheel.key}`
+    try {
+      const alone = (await ask()).briefingComparison!.best!
+      const { briefingComparison } = await ask({ inputs: { owned: { [winner.frameId]: 5 }, ownedWheels: { [wheel.key]: true } } })
+      const garage = available(briefingComparison)
+
+      expect(briefingComparison!.best).toEqual({ ...alone, frameSource: briefingComparison!.best!.frameSource, wheelSource: briefingComparison!.best!.wheelSource })
+      expect(garage.setup).toMatchObject({ frameId: winner.frameId, wheelsetName: wheel.name, finishTimeSec: winner.finishTimeSec })
+      expect(garage.gapSec).toBe(winner.finishTimeSec - alone.finishTimeSec)
+      expect(garage.gapSec).toBeLessThan(0)
+      expect(garage.sameAsBest).toBe(false)
+    } finally {
+      misestimated.setup = ''
+    }
   })
 
   it('never takes Garage fallback for ownership', async () => {

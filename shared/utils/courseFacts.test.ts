@@ -260,6 +260,30 @@ describe('Key sections', () => {
     expect(result.keySections).toHaveLength(count)
   })
 
+  it('counts only gravel and dirt, which end at any other surface', () => {
+    const result = facts({ lapKm: 10, surfaces: [
+      { fromKm: 1, toKm: 2, type: 'sand' },
+      { fromKm: 3, toKm: 4, type: 'grass' },
+      { fromKm: 5, toKm: 6, type: 'snow' },
+      { fromKm: 7, toKm: 7.3, type: 'dirt' },
+      { fromKm: 7.3, toKm: 7.4, type: 'sand' },
+      { fromKm: 7.4, toKm: 7.7, type: 'gravel' }
+    ] })
+
+    expect(result.keySections).toEqual([])
+  })
+
+  it('groups the passes of a repeated climb whatever effort each one neighbours', () => {
+    const result = facts({ lapKm: 20, climbs: [
+      climb('Box Hill', 1, 3, 4), climb('First', 3.3, 3.9, 4),
+      climb('Box Hill', 8, 10, 4),
+      climb('Box Hill', 16, 18, 4), climb('Second', 18.3, 18.9, 4)
+    ] })
+
+    expect(summary(result)).toEqual([[1, 'efforts', 'Box Hill · 2 km at +4% · then after 300 m: Second · 600 m at +4% · 3 passes · ends 1.1 km to go']])
+    expect(result.keySections[0]!.late).toBe(true)
+  })
+
   it('joins loose surface across a lap boundary', () => {
     const result = facts({ lapKm: 10, surfaces: [{ fromKm: 0, toKm: 0.3, type: 'dirt' }, { fromKm: 9.7, toKm: 10, type: 'dirt' }] }, 2)
 

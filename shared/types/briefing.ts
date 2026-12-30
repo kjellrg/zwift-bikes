@@ -22,7 +22,7 @@ export type BriefingGarage
   = | {
     status: 'available'
     setup: BriefingSetup
-    /** Garage time minus `best`'s, s; never negative. */
+    /** Garage time minus baseline in seconds. A negative gap signals inconsistent results. */
     gapSec: number
     /** `setup` and `best` are the same setup: show it once. */
     sameAsBest: boolean

@@ -3,6 +3,7 @@ import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '.
 import { confirmWheelPicks, orderBySimulatedTime, SIMULATED_ORDER_MARGIN } from '../../shared/utils/physics'
 import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { capWheelsetsPerFrame, rankCombos } from '../../shared/utils/scoring'
+import { orderByEstimate } from './estimateOrder'
 
 export interface BriefingComparisonInput {
   route: RouteWithMeta
@@ -23,19 +24,14 @@ interface Timed {
 }
 
 /**
- * The fastest setup of a pool, found the way the Ranking finds its rank 1 with
- * one row per frame - same window, same wheel confirmation - so the two agree,
- * and every integration they share is run once.
+ * The fastest setup of an estimate-ordered pool, found the way the Ranking
+ * finds its rank 1 with one row per frame - same window, same wheel
+ * confirmation - so the two agree, and every integration they share is run
+ * once.
  */
-function fastestSetup(input: BriefingComparisonInput, frames: ClassifiedBikeFrame[], wheelsets: Wheelset[]): Timed | undefined {
-  const { route, estimate, simulate } = input
-  // At least one slot per frame: built-in wheels need no wheelset, so an empty
-  // list of owned ones must not limit the ranking to nothing.
-  const combos = rankCombos(route, frames, wheelsets, frames.length * Math.max(1, wheelsets.length))
-    .map(combo => ({ ...combo, finishTimeSec: estimate(combo) }))
-    .sort((a, b) => a.finishTimeSec - b.finishTimeSec)
+function fastestSetup(combos: ComboScore[], simulate: BriefingComparisonInput['simulate']): Timed | undefined {
   if (!combos.length) return undefined
-  if (!simulate) return { combo: combos[0]!, seconds: combos[0]!.finishTimeSec }
+  if (!simulate) return { combo: combos[0]!, seconds: combos[0]!.finishTimeSec! }
 
   const valueOf = (combo: ComboScore) => combo.finishTimeSec!
   const { ordered, simulatedSec } = orderBySimulatedTime(
@@ -56,7 +52,7 @@ function fastestSetup(input: BriefingComparisonInput, frames: ClassifiedBikeFram
 }
 
 export function compareWithGarage(input: BriefingComparisonInput): BriefingComparison {
-  const { frames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys } = input
+  const { route, frames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys, estimate, simulate } = input
   const isOwned = (frame: ClassifiedBikeFrame) => frame.id.toString() in ownedStages
 
   const toSetup = ({ combo, seconds }: Timed): BriefingSetup => {
@@ -73,15 +69,18 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
   }
 
   const garageFrames = assignedFrameId === undefined ? frames.filter(isOwned) : frames
-  const overall = fastestSetup(input, frames, wheelsets)
-  const owned = fastestSetup(input, garageFrames, wheelsets.filter(w => ownedWheelKeys.has(w.key)))
-  // The Garage is a subset of the pool, so on a tie - or a setup the window
-  // above missed - the Garage's setup is the baseline too.
-  const best = owned && (!overall || owned.seconds <= overall.seconds) ? owned : overall
+  const pool = orderByEstimate(rankCombos(route, frames, wheelsets, frames.length * Math.max(1, wheelsets.length)), estimate)
+  const garageFrameIds = new Set(garageFrames.map(frame => frame.id))
+  const best = fastestSetup(pool, simulate)
+  // A subset of the same estimated pool, so nothing is ranked or estimated twice.
+  const owned = fastestSetup(pool.filter(({ frame, wheelset }) =>
+    garageFrameIds.has(frame.id) && (frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key))), simulate)
 
   let garage: BriefingGarage
   if (owned) {
-    garage = { status: 'available', setup: toSetup(owned), gapSec: owned.seconds - best!.seconds, sameAsBest: owned === best }
+    // The baseline stands on its own: a Garage setup its window missed shows
+    // as a negative gap, which marks the result as inconsistent.
+    garage = { status: 'available', setup: toSetup(owned), gapSec: owned.seconds - best!.seconds, sameAsBest: owned.combo === best!.combo }
   } else {
     const noFrames = assignedFrameId === undefined && Object.keys(ownedStages).length === 0
     const noWheels = ownedWheelKeys.size === 0
