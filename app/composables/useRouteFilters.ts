@@ -9,7 +9,8 @@ export const TERRAIN_FILTER_VALUES = ['flat', 'rolling', 'hilly', 'mountainous']
  * The route filters a Discovery page and the Standings pages share - world,
  * terrain, surface, distance and elevation - as `RouteFilterBar` edits them,
  * and as the page's URL keeps them (`?world=watopia&surface=gravel
- * &terrain=hilly&dist=10-40&elev=0-500`). The homepage adds its search on top.
+ * &terrain=hilly&dist=10-40&elev=0-500`). The homepage adds its search and its
+ * sort on top.
  *
  * Two values per range: the `pending` one the slider drags against, and the
  * committed one the list and the URL read. The committed value moves once, on

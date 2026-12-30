@@ -27,7 +27,8 @@ race 60 s to rank a whole season.
 `playwright.config.ts` starts the dev server with three settings. A server
 already on the port is reused as it is, without any of them:
 
-- `EVENTS_TODAY` pins the day the events pages are rendered on (below).
+- `EVENTS_TODAY` pins the day the events pages, and the homepage's route order,
+  are rendered on (below).
 - `NUXT_SITE_INDEXABLE=true`, or the dev server marks every page
   `noindex, nofollow` over the page's own robots rule.
 - `DEVTOOLS_DISABLED=true` turns Nuxt devtools off (`nuxt.config.ts`): it adds a
@@ -80,10 +81,12 @@ suite. `playwright.config.ts` sets `EVENTS_TODAY` to
 `EVENTS_SERVER_DAY` from `support.ts`, which pins the day the server renders on
 (a dev-server-only setting: a production build compiles it out), and
 `event-discovery.spec.ts`, `race-has-been-run.spec.ts`,
-`race-recommendation.spec.ts` and `accessibility.spec.ts`'s scans of the
-events pages pin the browser's clock with
+`race-recommendation.spec.ts`, `accessibility.spec.ts`'s scans of the
+events pages, and the journeys in `route-discovery.spec.ts` and
+`site-flags.spec.ts` that depend on which races are ahead pin the browser's clock with
 `page.clock.setFixedTime` to that day or a later one before navigating. The
-first two check the served day first (`servedEventsDay`) and stop with a
+first two, and `route-discovery.spec.ts`'s hydration check, check the served
+day first (`servedEventsDay`) and stop with a
 message if a dev server already on the port was started without it. `setFixedTime` rather than
 `clock.install`: only `Date` has to be deterministic here, and freezing the
 timers with it would leave the app's own scheduling waiting for a tick the
@@ -98,6 +101,10 @@ The pinned day does not pin the calendar: the events specs read the real one in
   "Week 2" and "Stage 3" each name a race in more than one round.
 - **Check order, grouping and that run races are gone**, and check an exact
   count only where the count is the point.
+- **The homepage's default order** is checked against the first few routes of
+  the published calendar, written out twice in `route-discovery.spec.ts`: for
+  the server's day (`NEXT_RACE_ROUTES`) and for 22 December 2026. A race added
+  in between them, or a route corrected, means updating the list it falls in.
 - A state the calendar cannot be relied on to hold belongs in a unit test with
   made-up data (`shared/utils/events.test.ts`, `runRaceNotice.test.ts`,
   `app/utils/eventsHub.test.ts`). Some journeys still lean on something that

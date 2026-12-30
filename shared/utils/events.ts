@@ -697,11 +697,11 @@ export function isoDay(now: Date): string {
 }
 
 /**
- * The day the server renders the events pages on, and a race page's markdown
- * twin: `pinned` when one is given, the real UTC day of `now` otherwise. One
- * function so a page (`useToday` in the app) and a twin (the markdown
- * middleware) read the dev pin the same way and cannot disagree about which
- * races have been run.
+ * The day the server renders the events pages and the homepage's route order
+ * on, and a race page's markdown twin: `pinned` when one is given, the real
+ * UTC day of `now` otherwise. One function so a page (`useToday` in the app)
+ * and a twin (the markdown middleware) read the dev pin the same way and
+ * cannot disagree about which races have been run.
  *
  * The pin is `EVENTS_TODAY`, and it is each caller's to read, behind
  * `import.meta.dev`, so it is compiled out of a production build and no

@@ -8,6 +8,10 @@ import { ROUTE_DISTANCE_MAX_KM, ROUTE_ELEVATION_MAX_M } from '../utils/routeCard
  * the homepage and the Standings pages both show them, editing the state a
  * page holds through `useRouteFilters`. The count and Reset close the second
  * row; Reset is the page's, since the homepage's also clears its search.
+ *
+ * The `sort` slot sits just before the count, for a page whose list can be
+ * sorted: the homepage's. The Standings rank by their own measure and leave
+ * it empty.
  */
 const props = defineProps<{
   filters: RouteFilters
@@ -36,7 +40,8 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
 <template>
   <!-- Two rows, one question each: what kind of route (world, terrain,
        surface), then how big (distance, elevation), with the count and
-       Reset closing the second row as they close the segments page's.
+       Reset closing the second row as they close the segments page's
+       (the sort, where there is one, just before them).
        One wrapping row put the elevation slider alone under the world
        select at desktop widths. -->
   <div
@@ -126,24 +131,39 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
           />
         </div>
       </div>
-      <div class="flex items-center gap-3 lg:ml-auto">
-        <!-- The count sits with the controls that produced it; the live
-           region is always there, so a change is announced. -->
-        <p
-          class="text-sm text-muted"
-          aria-live="polite"
+      <!-- A full row on a phone, where the sort takes what the count and
+           Reset leave. Its minimum is what "Upcoming races" needs unclipped,
+           so a narrower screen wraps instead, and the gaps close up below
+           `sm` to fit all three across 390px. -->
+      <div class="flex w-full flex-wrap items-end gap-x-1.5 gap-y-3 sm:w-auto sm:gap-x-3 lg:ml-auto">
+        <div
+          v-if="$slots.sort"
+          class="min-w-41 flex-1 sm:flex-none"
         >
-          {{ countLine }}
-        </p>
-        <UButton
-          color="neutral"
-          variant="ghost"
-          size="sm"
-          icon="i-lucide-rotate-ccw"
-          @click="$emit('reset')"
+          <slot name="sort" />
+        </div>
+        <div
+          class="flex h-8 items-center sm:gap-3"
+          :class="$slots.sort ? 'gap-1' : 'gap-3'"
         >
-          Reset
-        </UButton>
+          <!-- The count sits with the controls that produced it; the live
+             region is always there, so a change is announced. -->
+          <p
+            class="text-sm text-muted"
+            aria-live="polite"
+          >
+            {{ countLine }}
+          </p>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            size="sm"
+            icon="i-lucide-rotate-ccw"
+            @click="$emit('reset')"
+          >
+            Reset
+          </UButton>
+        </div>
       </div>
     </div>
   </div>

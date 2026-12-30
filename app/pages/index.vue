@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { SegmentSummary } from '../../shared/types/catalog'
 import { ROUTE_SURFACE_WORDS, type RouteCardData } from '#shared/utils/routeCards'
-import { filterRouteCards, ROUTE_LIST_PAGE_SIZE } from '../utils/routeCardFilters'
+import { filterRouteCards, ROUTE_LIST_PAGE_SIZE, ROUTE_SORTS, sortRouteCards, upcomingRouteDays, type RouteSort } from '../utils/routeCardFilters'
 import { matchesSearch, NEAR_MATCH_LIMIT, nearMatches } from '../utils/homeSearch'
 
 // Without a page-level title the homepage inherits app.vue's bare
@@ -61,7 +61,35 @@ const filters = computed(() => ({
   search: searchDebounced.value,
   ...routeFilters.active
 }))
-const items = computed<RouteCardData[]>(() => filterRouteCards(allCards.value, filters.value))
+
+// Routes in upcoming races lead the default order. Whether they may depends on
+// the rider's "Show upcoming races" setting and the Events section's site flag,
+// both read only after mount, so the served order is the one with both on.
+const today = useToday()
+const upcomingDays = computed(() => upcomingRouteDays(getPublishableRaces(), today.value))
+const { showUpcomingRaces, load: loadPreferences } = usePreferences()
+const { eventsVisible, load: loadSiteFlags } = useSiteFlags()
+const upcomingAvailable = computed(() => showUpcomingRaces.value && eventsVisible.value)
+const defaultSort = computed<RouteSort>(() => upcomingAvailable.value ? 'upcoming' : 'name')
+// What the rider chose; 'upcoming' stands for the default, which is by name
+// while upcoming races are unavailable.
+const sort = ref<RouteSort>('upcoming')
+const effectiveSort = computed(() => sort.value === 'upcoming' ? defaultSort.value : sort.value)
+
+const SORT_LABELS: Record<RouteSort, string> = {
+  'upcoming': 'Upcoming races',
+  'name': 'Name',
+  'shortest': 'Shortest',
+  'longest': 'Longest',
+  'least-climbing': 'Least climbing',
+  'most-climbing': 'Most climbing'
+}
+const sortOptions = computed(() => ROUTE_SORTS
+  .filter(value => value !== 'upcoming' || upcomingAvailable.value)
+  .map(value => ({ label: SORT_LABELS[value], value })))
+
+const items = computed<RouteCardData[]>(() => sortRouteCards(filterRouteCards(allCards.value, filters.value), effectiveSort.value, upcomingDays.value))
+const upcomingLead = computed(() => effectiveSort.value === 'upcoming' && items.value.some(card => upcomingDays.value.has(card.slug)))
 const visibleItems = computed(() => items.value.slice(0, visibleCount.value))
 // Routes are the only thing counted here, so the line reads "24 routes
 // found" - the segments page counts climbs and sprints separately.
@@ -104,7 +132,7 @@ const { openProfile } = useOverlays()
 onMounted(loadRiderProfile)
 
 const routeFinderHeading = useTemplateRef<HTMLElement>('routeFinderHeading')
-// The URL write the filters' watcher last started, for `openRide` to wait on.
+// The URL write the watcher below last started, for `openRide` to wait on.
 let urlWrite: Promise<unknown> | undefined
 
 /** Settles the typed term at once, as the filters and the URL read it, instead of after the debounce. */
@@ -136,17 +164,22 @@ function resetFilters() {
   search.value = ''
   searchDebounced.value = ''
   routeFilters.reset()
+  sort.value = 'upcoming'
 }
 
-watch(filters, () => {
+watch([filters, effectiveSort], () => {
   visibleCount.value = ROUTE_LIST_PAGE_SIZE
 })
 
-// The filters live in the URL too - `?q=alpe&world=watopia&surface=gravel
-// &dist=10-40&elev=0-500` - read once after mount and written from the
-// committed values, see `useUrlState` and `useRouteFilters`.
+// The filters and the sort live in the URL too - `?q=alpe&world=watopia
+// &surface=gravel&dist=10-40&elev=0-500&sort=longest` - read once after mount
+// and written from the committed values, see `useUrlState` and
+// `useRouteFilters`.
 const { param, enumParam, searchParam, slugParam, replaceQuery } = useUrlState(useRoute(), useRouter())
+const urlSort = computed(() => effectiveSort.value === defaultSort.value ? undefined : effectiveSort.value)
 onMounted(() => {
+  loadPreferences()
+  loadSiteFlags()
   const q = searchParam('q')
   if (q) {
     // Straight to the grid too: the debounce is for typing, and a restored
@@ -156,11 +189,13 @@ onMounted(() => {
     loadSegments()
   }
   routeFilters.restore({ param, enumParam, slugParam })
+  sort.value = enumParam('sort', ROUTE_SORTS) ?? sort.value
 })
-watch(filters, (value) => {
+watch([filters, urlSort], ([value, order]) => {
   urlWrite = replaceQuery({
     q: value.search || undefined,
-    ...routeFilters.query
+    ...routeFilters.query,
+    sort: order
   })
 })
 </script>
@@ -223,6 +258,7 @@ watch(filters, (value) => {
       </h2>
       <p class="mt-1 text-sm text-muted">
         Each card draws the route's elevation profile, so you can pick by terrain before you read a number.
+        <span v-if="upcomingLead">Routes in upcoming races come first.</span>
       </p>
       <!-- The strip's two colours in the Surface filter's own words (#331):
            the gravel colour is every loose surface and the cobbles colour
@@ -246,7 +282,20 @@ watch(filters, (value) => {
         :worlds="data?.worlds ?? []"
         :count-line="countLine"
         @reset="resetFilters"
-      />
+      >
+        <template #sort>
+          <label class="mb-1 block text-xs text-muted">Sort</label>
+          <USelectMenu
+            :model-value="effectiveSort"
+            value-key="value"
+            :items="sortOptions"
+            :search-input="false"
+            aria-label="Sort"
+            class="w-full sm:w-44"
+            @update:model-value="value => sort = value"
+          />
+        </template>
+      </RouteFilterBar>
 
       <DiscoveryStatus
         class="mt-5"

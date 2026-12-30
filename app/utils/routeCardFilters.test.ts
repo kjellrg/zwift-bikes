@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteCardData } from '#shared/utils/routeCards'
-import { filterRouteCards, NO_ROUTE_FILTERS, type RouteCardFilters } from './routeCardFilters'
+import { filterRouteCards, NO_ROUTE_FILTERS, sortRouteCards, upcomingRouteDays, type RouteCardFilters, type RouteSort } from './routeCardFilters'
 
 const card = (slug: string, overrides: Partial<RouteCardData> = {}): RouteCardData => ({
   slug,
@@ -68,5 +68,85 @@ describe('filterRouteCards', () => {
 
   it('applies every filter at once', () => {
     expect(slugs(filterRouteCards(cards, only({ world: 'watopia', terrain: ['mountainous', 'flat'], elevation: [0, 500] })))).toEqual(['tempus-fugit'])
+  })
+})
+
+describe('upcomingRouteDays', () => {
+  /** A race with one Category group per route given; `undefined` is a group whose route has no page here. */
+  const race = (date: string, endDate: string | undefined, ...routes: (string | undefined)[]) => ({
+    race: { date, endDate, categories: routes.map((routeSlug, group) => ({ cats: [], label: `Range ${group + 1}`, laps: 1, routeSlug })) }
+  })
+
+  it('dates a route in several races by the earliest still to be run, whatever order they come in', () => {
+    const races = [
+      race('2026-10-20', undefined, 'innsbruckring'),
+      race('2026-09-29', undefined, 'innsbruckring'),
+      race('2026-10-06', undefined, 'innsbruckring')
+    ]
+    expect(upcomingRouteDays(races, '2026-10-01')).toEqual(new Map([['innsbruckring', '2026-10-06']]))
+  })
+
+  it('counts a race until its last day is over, by the day it started', () => {
+    const races = [
+      race('2026-09-24', '2026-09-30', 'ended-yesterday'),
+      race('2026-09-25', '2026-10-01', 'last-day'),
+      race('2026-09-30', undefined, 'yesterday-only'),
+      race('2026-10-01', undefined, 'today-only')
+    ]
+    expect(upcomingRouteDays(races, '2026-10-01')).toEqual(new Map([['last-day', '2026-09-25'], ['today-only', '2026-10-01']]))
+  })
+
+  it('counts every Category group\'s route, and both a Stage\'s short and long race', () => {
+    const races = [
+      race('2027-01-04', '2027-01-10', 'short-only'),
+      race('2027-01-04', '2027-01-10', 'both-lengths'),
+      race('2027-01-11', '2027-01-17', 'both-lengths'),
+      race('2027-01-12', undefined, 'group-one', undefined, 'group-three')
+    ]
+    expect(upcomingRouteDays(races, '2027-01-01')).toEqual(new Map([
+      ['short-only', '2027-01-04'],
+      ['both-lengths', '2027-01-04'],
+      ['group-one', '2027-01-12'],
+      ['group-three', '2027-01-12']
+    ]))
+  })
+})
+
+describe('sortRouteCards', () => {
+  // Out of order on purpose, with a slug that would sort differently from its name.
+  const cards = [
+    card('3-x-3-laps', { name: '3 x 3 Laps', distance: 10, elevation: 0 }),
+    card('volcano-flat', { name: 'Volcano Flat', distance: 12, elevation: 50 }),
+    card('4092230492', { name: 'Urumaze', distance: 30, elevation: 300 }),
+    card('casse-pattes', { name: 'Casse-Pattes', distance: 30, elevation: 300 }),
+    card('zipline', { name: 'Zipline', distance: 10, elevation: 0 }),
+    card('astoria', { name: 'Astoria', distance: 20, elevation: 50 })
+  ]
+  const races = new Map([
+    ['zipline', '2026-10-06'],
+    ['3-x-3-laps', '2026-09-28'],
+    ['volcano-flat', '2026-10-13'],
+    ['4092230492', '2026-10-06']
+  ])
+  const none = new Map<string, string>()
+
+  it('puts routes in upcoming races first, soonest first and A-Z on the same day, then the rest A-Z', () => {
+    const given = slugs(cards)
+    expect(slugs(sortRouteCards(cards, 'upcoming', races))).toEqual(['3-x-3-laps', '4092230492', 'zipline', 'volcano-flat', 'astoria', 'casse-pattes'])
+    expect(slugs(cards)).toEqual(given)
+  })
+
+  it('is A-Z, names that start with a digit after Z, when no race is ahead', () => {
+    expect(slugs(sortRouteCards(cards, 'upcoming', none))).toEqual(['astoria', 'casse-pattes', '4092230492', 'volcano-flat', 'zipline', '3-x-3-laps'])
+  })
+
+  it.each<[RouteSort, string[]]>([
+    ['name', ['astoria', 'casse-pattes', '4092230492', 'volcano-flat', 'zipline', '3-x-3-laps']],
+    ['shortest', ['zipline', '3-x-3-laps', 'volcano-flat', 'astoria', 'casse-pattes', '4092230492']],
+    ['longest', ['casse-pattes', '4092230492', 'astoria', 'volcano-flat', 'zipline', '3-x-3-laps']],
+    ['least-climbing', ['zipline', '3-x-3-laps', 'astoria', 'volcano-flat', 'casse-pattes', '4092230492']],
+    ['most-climbing', ['casse-pattes', '4092230492', 'astoria', 'volcano-flat', 'zipline', '3-x-3-laps']]
+  ])('sorts by %s whatever races are ahead, ties A-Z in either direction', (sort, expected) => {
+    expect(slugs(sortRouteCards(cards, sort, races))).toEqual(expected)
   })
 })

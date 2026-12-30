@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { visit, visitPage } from './support'
+import { EVENTS_SERVER_DAY, visit, visitPage } from './support'
 
 /**
  * The runtime site flags as a rider meets them (issue #212, `docs/site-flags.md`):
@@ -34,7 +34,7 @@ test.describe('site flags', () => {
     await page.route('**/api/site-flags', route => route.fulfill({ json: FLAGS }))
   })
 
-  test('takes a hidden section out of the nav and answers a direct visit with the notice', async ({ page, isMobile }) => {
+  test('takes a hidden section out of the nav and the homepage\'s order, and answers a direct visit with the notice', async ({ page, isMobile }) => {
     await visit(page, ROUTE)
     // The flags arrive after mount; the banner is the first thing they change.
     await expect(banner(page)).toBeVisible()
@@ -45,6 +45,17 @@ test.describe('site flags', () => {
       await expect(menu.getByRole('link', { name: 'Segments', exact: true })).toBeVisible()
       await expect(menu.getByRole('link', { name: 'Events', exact: true })).toHaveCount(0)
     }
+
+    // Races are ahead on this day, so only the flag keeps them from leading the list.
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visitPage(page, '/')
+    const sort = page.getByRole('button', { name: 'Sort', exact: true })
+    await expect(sort).toHaveText('Name')
+    await expect(page.locator('section:has(#route-finder-heading) a[href^="/routes/"]').first().getByRole('heading')).toHaveText(/^A/)
+    await expect(page.getByText('Routes in upcoming races come first.')).toHaveCount(0)
+    await sort.click()
+    await expect(page.getByRole('option', { name: 'Name', exact: true })).toBeVisible()
+    await expect(page.getByRole('option', { name: 'Upcoming races' })).toHaveCount(0)
 
     await visitPage(page, '/events')
     await expect(page.getByText('The events calendar is taking a break')).toBeVisible()

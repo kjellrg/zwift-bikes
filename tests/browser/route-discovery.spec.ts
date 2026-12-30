@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { expectNoHorizontalOverflow, ready, resolvedColor, seedRiderProfile, tabTo, visitPage } from './support'
+import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, ready, resolvedColor, seedRiderProfile, servedEventsDay, tabTo, visitPage } from './support'
 
 /**
  * Route discovery (issues #210, #257): the homepage as the way into a
@@ -19,8 +19,15 @@ import { expectNoHorizontalOverflow, ready, resolvedColor, seedRiderProfile, tab
 const LONG_NAME_ROUTE = '/routes/2022-cycling-esports-world-championships-route'
 /** The eight routes the homepage example rotates through when no race is coming up - see `homeExample.ts`. */
 const CURATED = ['tempus-fugit', 'road-to-sky', 'the-mega-pretzel', 'big-loop', 'cobbled-climbs', 'champs-elysees', 'three-sisters', 'castle-crit']
-/** A week with races still to come in the shipped calendars. */
-const RACES_AHEAD = new Date('2026-09-25T12:00:00Z')
+/** The server's own day, with races still to come in the shipped calendars. */
+const RACES_AHEAD = new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`)
+/**
+ * The routes of the first races still to be run on that day, read off the
+ * published calendars: ZRacing's September stage 3 (on now) and stage 4, ZRL
+ * week 2, October stage 1, then ZRL week 3, where A/B and C/D ride different
+ * routes on one day.
+ */
+const NEXT_RACE_ROUTES = ['electric-break', 'loop-de-loop', 'innsbruckring', 'sand-and-sequoias', 'makuri-40', 'urumaze'].map(slug => `/routes/${slug}`)
 /** Past every race in the shipped calendars. */
 const NO_RACES_AHEAD = new Date('2027-05-01T12:00:00Z')
 const TERRAIN = /\b(Flat|Rolling|Hilly|Mountainous)\b/
@@ -41,6 +48,9 @@ const finder = (page: Page) => page.locator('section:has(#route-finder-heading)'
 const statusLine = (page: Page) => filters(page).locator('p[aria-live="polite"]')
 /** Every route card in the finder - the example card links to a route too, from outside the finder. */
 const cards = (page: Page) => page.locator('section:has(#route-finder-heading) a[href^="/routes/"]')
+const cardHrefs = (page: Page) => cards(page).evaluateAll(links => links.map(link => link.getAttribute('href')))
+/** The line under the heading that explains the default order. */
+const racesFirst = (page: Page) => finder(page).getByText('Routes in upcoming races come first.')
 const showMore = (page: Page) => page.getByRole('button', { name: /^Show more/ })
 const example = (page: Page) => page.locator('#home-example')
 const finishTime = (page: Page) => page.locator('#ride-finish-time')
@@ -57,6 +67,15 @@ async function pickFilter(page: Page, name: string, option: string) {
   await filter(page, name).click()
   await page.getByRole('option', { name: option, exact: true }).click()
   await expect(filter(page, name)).toHaveText(option)
+}
+
+/** The options a filter offers, in order. */
+async function filterOptions(page: Page, name: string): Promise<string[]> {
+  await filter(page, name).click()
+  await expect(page.getByRole('option').first()).toBeVisible()
+  const options = await page.getByRole('option').allInnerTexts()
+  await page.keyboard.press('Escape')
+  return options.map(option => option.trim())
 }
 
 /** Every route-listing request the page makes from here on - there should be none. */
@@ -170,7 +189,106 @@ test.describe('route discovery', () => {
     else await expect(showMore(page)).toHaveCount(0)
   })
 
-  test('reaches the search, the filters and the first card from the skip link', async ({ page }) => {
+  test('opens on the routes of upcoming races, soonest first by the rider\'s own clock', async ({ page }) => {
+    await page.clock.setFixedTime(RACES_AHEAD)
+    await visitPage(page, '/')
+    await expect(filter(page, 'Sort')).toHaveText('Upcoming races')
+    await expect(racesFirst(page)).toBeVisible()
+    await expect.poll(async () => (await cardHrefs(page)).slice(0, NEXT_RACE_ROUTES.length)).toEqual(NEXT_RACE_ROUTES)
+
+    // A page built before those races were run moves on to what is left:
+    // ZRacing's December stages 3 and 4 around ZRL's last week of round 2,
+    // then Tour de Zwift's short and long stage 1 on the same days.
+    await page.clock.setFixedTime(new Date('2026-12-22T12:00:00Z'))
+    await visitPage(page, '/')
+    await expect.poll(async () => (await cardHrefs(page)).slice(0, 5)).toEqual([
+      '/routes/crepe-escape',
+      '/routes/sprinters-playground',
+      '/routes/molten-momentum',
+      '/routes/tempus-fugit',
+      '/routes/tropic-rush'
+    ])
+  })
+
+  test('opens A-Z, not on the Lightning Laps, with no race ahead or upcoming races turned off', async ({ page }) => {
+    const expectNamesFromA = async () => {
+      // The served page has races first, so wait for the line to go before reading the list.
+      await expect(racesFirst(page)).toHaveCount(0)
+      const names = await cards(page).getByRole('heading').allInnerTexts()
+      expect(names).toHaveLength(24)
+      expect(names[0]).toMatch(/^A/)
+      // The Lightning Laps and the 2022 Worlds course are the names that start with a digit.
+      expect(names.filter(name => /^\d/.test(name))).toEqual([])
+    }
+    await page.clock.setFixedTime(NO_RACES_AHEAD)
+    await visitPage(page, '/')
+    await expectNamesFromA()
+
+    await page.clock.setFixedTime(RACES_AHEAD)
+    await page.addInitScript(() => localStorage.setItem('zwift-bikes:preferences', JSON.stringify({ showUpcomingRaces: false })))
+    await visitPage(page, '/')
+    await expect(filter(page, 'Sort')).toHaveText('Name')
+    await expectNamesFromA()
+    expect(await filterOptions(page, 'Sort')).toEqual(['Name', 'Shortest', 'Longest', 'Least climbing', 'Most climbing'])
+  })
+
+  test('sorts the list from its top, keeps the sort through a route and back, and Reset clears it', async ({ page }) => {
+    await page.clock.setFixedTime(RACES_AHEAD)
+    await visitPage(page, '/')
+    await expect(page).not.toHaveURL(/[?&]sort=/)
+    await showMore(page).click()
+    await expect(cards(page)).toHaveCount(48)
+
+    await pickFilter(page, 'Sort', 'Most climbing')
+    await expect(page).toHaveURL(/[?&]sort=most-climbing\b/)
+    await expect(cards(page)).toHaveCount(24)
+    await expect(racesFirst(page)).toHaveCount(0)
+    const climbing = (await cards(page).allInnerTexts()).map(text => Number(/(\d+)\s*m(?![\w/])/.exec(text)?.[1]))
+    expect(climbing).toEqual([...climbing].sort((a, b) => b - a))
+    const sorted = await cardHrefs(page)
+
+    await cards(page).first().click()
+    await page.waitForURL(`**${sorted[0]}`)
+    await ready(page)
+    await page.goBack()
+    await expect(page).toHaveURL(/[?&]sort=most-climbing\b/)
+    await expect(filter(page, 'Sort')).toHaveText('Most climbing')
+    await expect.poll(() => cardHrefs(page)).toEqual(sorted)
+
+    await resetButton(page).click()
+    await expect(page).not.toHaveURL(/[?&]sort=/)
+    await expect(filter(page, 'Sort')).toHaveText('Upcoming races')
+    await expect.poll(async () => (await cardHrefs(page))[0]).toBe(NEXT_RACE_ROUTES[0])
+
+    // A link with a sort this page does not have opens on the default.
+    await visitPage(page, '/?sort=steepest')
+    await expect(filter(page, 'Sort')).toHaveText('Upcoming races')
+    await expect.poll(async () => (await cardHrefs(page))[0]).toBe(NEXT_RACE_ROUTES[0])
+  })
+
+  test('hydrates the served order as it stands, whatever day the browser is on', async ({ page, request }) => {
+    const mismatches: string[] = []
+    page.on('console', (message) => {
+      if (/hydration/i.test(message.text())) mismatches.push(message.text())
+    })
+    const html = await (await request.get('/')).text()
+    expect(servedEventsDay(html), `the dev server must be started with EVENTS_TODAY=${EVENTS_SERVER_DAY} - stop the one on the port and let Playwright start it`).toBe(EVENTS_SERVER_DAY)
+    await page.clock.setFixedTime(RACES_AHEAD)
+    await visitPage(page, '/')
+    const served = await page.evaluate(html =>
+      [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('section:has(#route-finder-heading) a[href^="/routes/"]')].map(link => link.getAttribute('href')), html)
+    expect(served).toHaveLength(24)
+    expect(await cardHrefs(page)).toEqual(served)
+
+    // On a later day the list re-sorts, but only once the page has mounted:
+    // reading the browser's clock any earlier shows up as a mismatch here.
+    await page.clock.setFixedTime(NO_RACES_AHEAD)
+    await visitPage(page, '/')
+    await expect(racesFirst(page)).toHaveCount(0)
+    expect(mismatches).toEqual([])
+  })
+
+  test('reaches the search, the filters, the sort and the first card from the skip link', async ({ page }) => {
     await visitPage(page, '/')
     await page.keyboard.press('Tab')
     await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
@@ -181,6 +299,7 @@ test.describe('route discovery', () => {
     await tabTo(page, filter(page, 'World'))
     await tabTo(page, terrainChip(page, 'Flat'))
     await tabTo(page, filter(page, 'Surface'))
+    await tabTo(page, filter(page, 'Sort'))
     await tabTo(page, resetButton(page))
     const first = cards(page).first()
     const href = await first.getAttribute('href')
@@ -192,6 +311,8 @@ test.describe('route discovery', () => {
   test('wraps a long event-only route name inside its own card', async ({ page }) => {
     await visitPage(page, '/')
     await pickFilter(page, 'World', 'New York')
+    // Its name starts with a digit, so it sorts after Z, past the first page.
+    await showMore(page).click()
     const long = page.locator(`section:has(#route-finder-heading) a[href="${LONG_NAME_ROUTE}"]`)
     await expect(long).toBeVisible()
     await expect(long.getByText('Event only')).toBeVisible()
@@ -257,7 +378,8 @@ test.describe('route discovery', () => {
     // real hrefs - not an empty grid a crawler would have to hydrate.
     expect(served.routeLinks.length).toBe(24)
     expect(served.silhouettes).toBe(24)
-    expect(served.routeLinks).toContain(LONG_NAME_ROUTE)
+    // They are the routes a rider opens on, in that order: the next races' first.
+    expect(served.routeLinks.slice(0, NEXT_RACE_ROUTES.length)).toEqual(NEXT_RACE_ROUTES)
     // The example is prerendered for a curated route and the default rider,
     // with a real finish time a crawler can index.
     expect(served.example).toMatch(/\d{1,2}:\d{2}/)

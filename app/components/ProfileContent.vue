@@ -275,7 +275,7 @@ const tttClimbLabelId = useId()
           <span class="text-sm font-medium text-highlighted">Show upcoming races</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
-          Surfaces the next race on the homepage and a "featured in upcoming races" note on route pages. The Events calendar itself stays in the menu either way.
+          Surfaces the next race on the homepage, lists routes in upcoming races first there, and adds a "featured in upcoming races" note on route pages. The Events calendar itself stays in the menu either way.
         </p>
       </div>
 

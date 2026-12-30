@@ -63,12 +63,14 @@ export function usePreferences() {
    */
   const loaded = useState<boolean>('pref-loaded', () => false)
   /**
-   * Whether the race-calendar teasers appear outside the events section: the
-   * homepage's "Next race" card and the route pages' "Featured in upcoming
-   * races" row. Defaults to on - the events pages themselves are always
-   * reachable from the nav regardless. Same SSR rule as `bikeCategory`
-   * above: the default is what a crawler and a fresh visitor both see, and
-   * the teasers only ever appear post-mount anyway.
+   * Whether the race calendar shows outside the events section: the
+   * homepage's "Next race" card, the homepage's default order (routes in
+   * upcoming races first) and the route pages' "Featured in upcoming races"
+   * row. Defaults to on - the events pages themselves are always reachable
+   * from the nav regardless. Same SSR rule as `bikeCategory` above: the
+   * default is what a crawler and a fresh visitor both see, so the served
+   * homepage is in the upcoming-first order, while the two teasers only ever
+   * appear post-mount.
    */
   const showUpcomingRaces = useState<boolean>('pref-show-upcoming-races', () => true)
   /**

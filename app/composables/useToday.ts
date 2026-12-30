@@ -1,6 +1,7 @@
 /**
- * Today, as the ISO date (UTC) the events pages decide what has been run by
- * (`hasBeenRun`). Two clocks, one after the other:
+ * Today, as the ISO date (UTC) the events pages, and the homepage's route
+ * order, decide what has been run by (`hasBeenRun`). Two clocks, one after the
+ * other:
  *
  * - While the page renders on the server it is the server's day - for a
  *   prerendered page, the build's - so the served HTML already leaves out
