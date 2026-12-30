@@ -52,7 +52,8 @@ function finishProfile(edges: ElevationEdge[], totalM: number, spanM: number): F
   const stretches: { atM: number, elevationM: number }[][] = []
   let endM: number | undefined
   for (const edge of edges) {
-    if (edge.toM <= startM + EPSILON || edge.toM - edge.fromM > FINISH_WINDOWS_M[0] + EPSILON) continue
+    // A long edge is still measured road, simplified to a straight line, so it is drawn.
+    if (edge.toM <= startM + EPSILON) continue
     const fromM = Math.max(edge.fromM, startM)
     if (endM === undefined || fromM - endM > EPSILON) stretches.push([{ atM: fromM, elevationM: elevationAt(edge, fromM) }])
     stretches[stretches.length - 1]!.push({ atM: edge.toM, elevationM: edge.toElevationM })

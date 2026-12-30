@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BriefingComparison, BriefingSetup } from '../../shared/types/briefing'
 import type { CourseFacts } from '#shared/utils/courseFacts'
+import { distanceText, gradeText } from '#shared/utils/courseWording'
 import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
 import { DEFAULT_RIDER_INPUTS, type Ride } from '../utils/recommendRequest'
@@ -21,6 +22,14 @@ const props = defineProps<{
 
 const { recommendData, appliedRide, appliedInputs, appliedRestrictions, isFirstLoad, isRefreshing, refreshFailed, retry } = props.request
 const { show } = useCourseAnalysisTab()
+
+const gradientHeadingId = useId()
+
+const UNAVAILABLE_LABELS = {
+  'ride-too-short': 'Ride is shorter than this',
+  'not-measured': 'Not measured',
+  'coarse-samples': 'Samples too far apart'
+}
 
 /** What makes two Rides the same course as ridden; the rider's draft and settings are not part of it. */
 const courseKey = (ride: Ride) => [ride.course.slug, ride.laps, ride.includeLeadIn !== false, ride.raceFormat, ride.assignedBike?.frameId].join('|')
@@ -116,15 +125,38 @@ const applied = computed(() => {
       <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
         Finish details
       </summary>
-      <div class="mt-2 space-y-2">
-        <ul class="text-toned">
-          <li
-            v-for="window in facts.finish.windows"
-            :key="window.lengthM"
+      <div class="mt-3 space-y-4">
+        <div>
+          <h3
+            :id="gradientHeadingId"
+            class="font-semibold font-heading text-highlighted"
           >
-            {{ window.text }}
-          </li>
-        </ul>
+            Average gradient
+          </h3>
+          <ul
+            :aria-labelledby="gradientHeadingId"
+            class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
+          >
+            <li
+              v-for="window in facts.finish.windows"
+              :key="window.lengthM"
+              class="rounded-md border border-default bg-elevated px-3 py-2"
+            >
+              <span class="block text-xs text-muted">Last {{ distanceText(window.lengthM) }}</span>
+              <span
+                v-if="window.gradePercent !== undefined"
+                class="block text-xl font-bold font-timing text-highlighted"
+              >{{ gradeText(window.gradePercent) }}</span>
+              <template v-else>
+                <span
+                  class="block text-xl text-muted"
+                  aria-hidden="true"
+                >—</span>
+                <span class="block text-xs text-muted">{{ UNAVAILABLE_LABELS[window.unavailable!] }}</span>
+              </template>
+            </li>
+          </ul>
+        </div>
         <BriefingFinishProfile :finish="facts.finish" />
       </div>
     </details>

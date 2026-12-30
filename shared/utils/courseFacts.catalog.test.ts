@@ -118,4 +118,10 @@ describe('course facts on catalog courses', () => {
     expect(result.finish.windows.filter(w => w.gradePercent !== undefined).map(w => w.text.split(': ')[1])).toEqual(windows)
     expect(result.keySections.map(s => s.text)).toEqual(sections)
   })
+
+  it('draws Makuri 40\'s measured finish unbroken across samples over 1 km apart', () => {
+    const { profile } = courseFacts(rideForRoute(getRouteBySlug('makuri-40')!, 1)).finish
+
+    expect(profile.map(stretch => [stretch[0]!.toGoM, stretch.at(-1)!.toGoM])).toEqual([[5000, 0]])
+  })
 })

@@ -12,6 +12,15 @@ const markers = (page: Page) => page.locator('#course-hero [data-briefing-marker
 const rankedRows = (page: Page) => page.getByRole('table', { name: 'Ranked setups' }).locator('tbody')
 const groupTile = (page: Page, name: string) => page.getByRole('group', { name: 'Your race group' }).getByRole('button', { name })
 
+/** The finish profile's distance labels that overlap one another. */
+async function labelCollisions(page: Page) {
+  const labels = await card(page).locator('[data-marker-label]').all()
+  const boxes = await Promise.all(labels.map(async label => ({ text: await label.innerText(), ...(await label.boundingBox())! })))
+  return boxes.flatMap((a, i) => boxes.slice(i + 1)
+    .filter(b => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
+    .map(b => `${a.text} / ${b.text}`))
+}
+
 /** Every listing request the page makes from here on. */
 function listingRequests(page: Page) {
   const urls: URL[] = []
@@ -47,15 +56,71 @@ test.describe('race briefing', () => {
     await visit(page, ROUTE)
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText(/^Route briefing/)
     await expect(card(page)).toContainText(/Finish:/)
-    const last = card(page).getByText(/^Last 100 m:/)
+    const last = card(page).getByRole('listitem').filter({ hasText: 'Last 100 m' })
     await expect(last).toBeHidden()
     await card(page).getByText('Finish details').focus()
     await page.keyboard.press('Enter')
     await expect(last).toBeVisible()
+    await card(page).getByText(/Elevation samples/).focus()
+    await page.keyboard.press('Enter')
     await expect(card(page).getByRole('table', { name: /distance to go/i }).first()).toBeVisible()
     await expect(card(page).getByRole('list', { name: 'Key sections' }).getByRole('listitem').first()).toBeVisible()
     await expect(markers(page).first()).toHaveText(/^[1-3]$/)
     await expect(card(page).getByRole('button', { name: 'View scoring' })).toHaveCount(0)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('draws the finish as a labelled, unbroken elevation profile with its samples tucked away', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await card(page).getByText('Finish details').click()
+
+    const grades = card(page).getByRole('list', { name: 'Average gradient' }).getByRole('listitem')
+    await expect(grades).toHaveCount(4)
+    await expect(grades.first()).toContainText(/Last 1 km\s*[+-]?[\d.]+%|Last 1 km\s*—/)
+
+    const figure = card(page).getByRole('figure', { name: /Elevation profile/ })
+    const line = figure.getByRole('img', { name: /last 5 km/i }).locator('[data-profile-line]')
+    await expect(line).toHaveCount(1)
+    await expect(line.locator('path[data-grade="flat"]').first()).toBeAttached()
+    await expect(line.locator('path[data-grade="uphill"]').first()).toBeAttached()
+    for (const text of ['Height relative to the finish', '0 m', '-20 m', 'Distance to go', 'Downhill', 'Flat', 'Uphill', 'Steep']) {
+      await expect(figure.getByText(text, { exact: true }).first()).toBeVisible()
+    }
+
+    await expect(figure.locator('[data-marker-dot]')).toHaveCount(6)
+    const labels = figure.locator('[data-marker-label]')
+    await expect(labels).toHaveText(['5 km', '2.5 km', '1 km', '500 m', '300 m', 'Finish'])
+    expect(await labelCollisions(page)).toEqual([])
+    await expect(figure).not.toContainText('No elevation data')
+
+    const table = figure.getByRole('table', { name: /distance to go/i })
+    await expect(table).toBeHidden()
+    await figure.getByText(/Elevation samples/).click()
+    await expect(table.getByRole('columnheader', { name: 'Distance to go' })).toBeVisible()
+    await expect(table.getByRole('columnheader', { name: 'Height vs finish' })).toBeVisible()
+    await expect(table.getByRole('columnheader', { name: 'Gradient to next' })).toBeVisible()
+    await expect(table.getByRole('cell', { name: '2,777 m', exact: true })).toBeVisible()
+    await expect(table.getByRole('cell', { name: '1,131 m', exact: true })).toBeVisible()
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('keeps the finish marker labels apart on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 800 })
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    for (const path of ['/routes/sea-to-tree', RACE]) {
+      await visit(page, path)
+      await card(page).getByText('Finish details').click()
+      await expect(card(page).locator('[data-marker-label]').first()).toBeVisible()
+      expect(await labelCollisions(page), path).toEqual([])
+      await expectNoHorizontalOverflow(page)
+    }
+  })
+
+  test('says where a partial finish trace has no data', async ({ page }) => {
+    await visit(page, '/routes/twilight-crit')
+    await card(page).getByText('Finish details').click()
+    await expect(card(page).getByRole('figure', { name: /Elevation profile/ })).toContainText('No elevation data from 5 km to 3.9 km to go.')
     await expectNoHorizontalOverflow(page)
   })
 
