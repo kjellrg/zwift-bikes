@@ -298,6 +298,7 @@ const tttClimbLabelId = useId()
           :items="briefingOptions"
           :search-input="false"
           aria-label="Show briefings"
+          class="w-48"
           @update:model-value="(value: BriefingVisibility) => setShowBriefings(value)"
         />
         <p class="mt-1.5 text-sm text-toned">

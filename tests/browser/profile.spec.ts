@@ -145,6 +145,16 @@ test.describe('rider profile', () => {
     await expect(briefingSelect(page)).toHaveText('Races and routes')
   })
 
+  test('shows every Show briefings option in full beside the shortest choice', async ({ page }) => {
+    await visitPage(page, '/profile')
+    await chooseBriefings(page, 'Off')
+    await briefingSelect(page).click()
+    for (const name of ['Races and routes', 'Races only', 'Off']) {
+      const label = page.getByRole('option', { name }).getByText(name, { exact: true })
+      expect(await label.evaluate(element => element.scrollWidth - element.clientWidth), name).toBeLessThanOrEqual(0)
+    }
+  })
+
   test('carries the Show briefings choice through a settings code', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write'])
     await visitPage(page, '/profile')
