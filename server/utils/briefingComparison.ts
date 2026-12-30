@@ -29,7 +29,7 @@ interface Timed {
  * confirmation - so the two agree, and every integration they share is run
  * once.
  */
-function fastestSetup(combos: ComboScore[], simulate: BriefingComparisonInput['simulate']): Timed | undefined {
+export function fastestSetup(combos: ComboScore[], simulate: BriefingComparisonInput['simulate']): Timed | undefined {
   if (!combos.length) return undefined
   if (!simulate) return { combo: combos[0]!, seconds: combos[0]!.finishTimeSec! }
 

@@ -152,7 +152,7 @@ export class RouteSimulationStallError extends Error {
 const ADAPTIVE_DT_KNEE_DISTANCE_M = 60_000
 const MAX_DT_SEC = 0.3
 
-function defaultDtSec(totalDistanceM: number): number {
+export function defaultDtSec(totalDistanceM: number): number {
   return Math.min(MAX_DT_SEC, Math.max(DEFAULT_DT_SEC, DEFAULT_DT_SEC * totalDistanceM / ADAPTIVE_DT_KNEE_DISTANCE_M))
 }
 

@@ -3,8 +3,10 @@ import type { BriefingComparison, BriefingSetup } from '../../shared/types/brief
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { distanceText, gradeText } from '#shared/utils/courseWording'
 import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
+import { DEFAULT_FINISH_TARGET } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
-import { DEFAULT_RIDER_INPUTS, type Ride } from '../utils/recommendRequest'
+import { setupComparisonKey } from '../composables/useSetupComparison'
+import { DEFAULT_RIDER_INPUTS, rideCourseKey, type Ride } from '../utils/recommendRequest'
 
 /**
  * The Briefing (see `CONTEXT.md`) of a route or race page. The course facts
@@ -31,16 +33,16 @@ const UNAVAILABLE_LABELS = {
   'coarse-samples': 'Samples too far apart'
 }
 
-/** What makes two Rides the same course as ridden; the rider's draft and settings are not part of it. */
-const courseKey = (ride: Ride) => [ride.course.slug, ride.laps, ride.includeLeadIn !== false, ride.raceFormat, ride.assignedBike?.frameId].join('|')
+const compare = inject(setupComparisonKey)!
+const passRange = (pass: { fromM: number, toM: number }) => `${(pass.fromM / 1000).toFixed(1)}–${(pass.toM / 1000).toFixed(1)} km`
 
-const comparison = computed<BriefingComparison | undefined>(() => appliedRide.value && courseKey(appliedRide.value) === courseKey(props.ride)
+const comparison = computed<BriefingComparison | undefined>(() => appliedRide.value && rideCourseKey(appliedRide.value) === rideCourseKey(props.ride)
   ? recommendData.value?.briefingComparison
   : undefined)
 
 const status = computed(() => {
   // Until a request that asked for the comparison is applied, one is still to come.
-  const waiting = isFirstLoad.value || isRefreshing.value || (!refreshFailed.value && (!appliedRide.value?.briefing || courseKey(appliedRide.value) !== courseKey(props.ride)))
+  const waiting = isFirstLoad.value || isRefreshing.value || (!refreshFailed.value && (!appliedRide.value?.briefing || rideCourseKey(appliedRide.value) !== rideCourseKey(props.ride)))
   if (comparison.value) {
     if (waiting) return 'Updating the equipment comparison…'
     return refreshFailed.value ? 'Couldn\'t update the equipment comparison. Showing the previous one.' : undefined
@@ -120,6 +122,14 @@ const applied = computed(() => {
 
     <p class="mt-2 text-toned">
       <span class="font-medium text-highlighted">Finish:</span> {{ facts.finish.headline }}
+      <button
+        type="button"
+        class="ml-1 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
+        aria-label="Compare setups on the final 300 m"
+        @click="compare.jump({ id: DEFAULT_FINISH_TARGET })"
+      >
+        Compare
+      </button>
     </p>
     <details class="mt-1">
       <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
@@ -172,6 +182,16 @@ const applied = computed(() => {
         :value="section.number"
       >
         {{ section.text }}
+        <button
+          v-for="pass in section.passes"
+          :key="pass.fromM"
+          type="button"
+          class="ml-1 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
+          :aria-label="`Compare setups on Key section ${section.number}, ${passRange(pass)}`"
+          @click="compare.jump({ fromM: pass.fromM, toM: pass.toM })"
+        >
+          {{ section.passes.length > 1 ? `Compare ${passRange(pass)}` : 'Compare' }}
+        </button>
       </li>
     </ol>
     <p
@@ -237,5 +257,11 @@ const applied = computed(() => {
         Retry comparison
       </button>
     </div>
+
+    <BriefingCompare
+      :ride="ride"
+      :facts="facts"
+      :request="request"
+    />
   </section>
 </template>

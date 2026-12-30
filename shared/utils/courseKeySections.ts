@@ -242,11 +242,20 @@ function select(candidates: Candidate[]): Candidate[] {
   return picked
 }
 
-export function keySections(ride: RecommendRide, edges: ElevationEdge[], totalM: number): KeySection[] {
-  const groups = [
+function sectionGroups(ride: RecommendRide, edges: ElevationEdge[], totalM: number): Placed[][] {
+  return [
     ...closeGroups(identify(ride, climbingEfforts(ride, edges, totalM))),
     ...identify(ride, gravelEfforts(ride, totalM)).map(effort => [effort])
   ].sort((a, b) => a[0]!.fromM - b[0]!.fromM)
+}
+
+/** Every single pass of every section, not only the ones the Briefing shortlists. */
+export function sectionPasses(ride: RecommendRide, edges: ElevationEdge[], totalM: number): SectionPass[] {
+  return sectionGroups(ride, edges, totalM).map(group => toPass(ride, group))
+}
+
+export function keySections(ride: RecommendRide, edges: ElevationEdge[], totalM: number): KeySection[] {
+  const groups = sectionGroups(ride, edges, totalM)
 
   const byFeature = new Map<string, SectionPass[]>()
   const keys = featureKeys(groups)

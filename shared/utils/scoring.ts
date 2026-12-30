@@ -144,7 +144,7 @@ const MAX_WHEELSETS_PER_FRAME = 3
 // aren't restricted here - they're novelty categories Zwift doesn't apply
 // this rule to in the same way, and most already bypass wheel choice
 // entirely via `hasFixedWheels`.
-function isWheelsetCompatible(frame: ClassifiedBikeFrame, wheelset: Wheelset): boolean {
+export function isWheelsetCompatible(frame: Pick<ClassifiedBikeFrame, 'category'>, wheelset: Pick<Wheelset, 'crrClass'>): boolean {
   if (frame.category === 'gravel') return wheelset.crrClass !== 'road'
   if (frame.category === 'standard' || frame.category === 'tt') return wheelset.crrClass === 'road'
   return true

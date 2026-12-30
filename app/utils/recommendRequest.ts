@@ -122,6 +122,11 @@ export function serializeRecommendQuery(query: RecommendQuery): string {
   return JSON.stringify(query)
 }
 
+/** What makes two Rides the same course as ridden; the rider's draft and settings are not part of it. */
+export function rideCourseKey(ride: Ride): string {
+  return [ride.course.slug, ride.laps, ride.includeLeadIn !== false, ride.raceFormat, ride.assignedBike?.frameId].join('|')
+}
+
 /** One fetched response, with the request it was fetched for recorded alongside it. */
 export interface RecommendEnvelope<T> {
   /** The endpoint the result came from - `undefined` when there was nothing to rank. */

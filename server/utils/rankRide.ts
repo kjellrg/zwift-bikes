@@ -231,7 +231,7 @@ export function rankingRequestFromQuery(query: RecommendBaseQuery & { briefing?:
  * question: object keys sorted, `undefined` fields dropped (JSON drops them
  * anyway), and a Set - whose order means nothing - as a sorted array.
  */
-function canonical(value: unknown): unknown {
+export function canonical(value: unknown): unknown {
   if (value instanceof Set) return [...value].map(canonical).sort()
   if (Array.isArray(value)) return value.map(canonical)
   if (value !== null && typeof value === 'object') {

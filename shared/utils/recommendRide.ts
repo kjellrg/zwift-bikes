@@ -6,6 +6,7 @@ import { resolveDraft, type Draft } from './physics/draft'
 import { geometryForRouteLaps, geometryForSegment, geometryForWarmup, type RouteLapsGeometry } from './physics/routeGeometry'
 import { computeRouteSurfaceSpeedProfile, type RouteSurfaceSpeedProfile, type SpeedProfileEntry, type SpeedProfileRider, type SpeedProfileSetup } from './physics/routeSurfaceSpeedProfile'
 import { simulateRoute } from './physics/simulator'
+import { simulateSplits } from './physics/splits'
 import { clampLaps, computeRouteTotals, routeWithoutLeadIn } from './routeLaps'
 import { climbBoundariesM, climbTimesSec } from './climbTimes'
 import { expandClimbsForLaps, expandSprintsForLaps } from './routeOccurrences'
@@ -173,7 +174,8 @@ export function rideForRoute(wholeRoute: RouteWithMeta, requestedLaps?: number, 
         timeCombo: ({ frame, wheelset, draft }) => {
           const result = simulate({ rider, frame, wheelset, geometry, boundariesM, powerSegmentsW: draft.plan?.powerSegmentsW, powerScaleAtSpeed: draft.powerScaleAtSpeed })
           return { finishSec: result.elapsedSec, climbSec: climbTimesSec(climbs, result) }
-        }
+        },
+        timeSplits: (setup, splitsM, stopAtM) => simulateSplits(simulate, geometry, rider, setup, splitsM, stopAtM)
       }
     }
   }
