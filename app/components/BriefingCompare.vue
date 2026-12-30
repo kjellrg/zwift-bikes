@@ -265,22 +265,61 @@ const gapSentence = (gapSec: number) => gapSec === 0 ? 'B is equal to A' : `B is
 
 const sameWinner = computed(() => result.value?.mode === 'suggested' && result.value.a.id === result.value.b.id)
 
-const km = (metres: number) => (metres / 1000).toFixed(2)
-function stretchName(fromM: number, toM: number) {
-  const within = (range: { fromM: number, toM: number }) => fromM >= range.fromM - 0.5 && toM <= range.toM + 0.5
-  const names = [
-    target.value && within(target.value) ? target.value.name : undefined,
-    ...props.facts.keySections.filter(section => section.passes.some(within)).map(section => `Key section ${section.number}`)
-  ]
-  return names.filter(Boolean).join(', ')
+const km = (metres: number) => (metres / 1000).toFixed(1)
+const signedGap = (gapSec: number) => {
+  const size = Math.abs(gapSec).toFixed(1)
+  return `${size === '0.0' ? '' : gapSec > 0 ? '+' : '−'}${size} s`
+}
+
+interface Stretch {
+  fromM: number
+  toM: number
+  gapSec: number
+  chosen: boolean
+  /** The effort or Key section it is part of; unset on the road between them. */
+  feature?: string
+  lap?: string
+}
+
+const EFFORT_NAMES = { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }
+const within = (stretch: { fromM: number, toM: number }, range: { fromM: number, toM: number }) => stretch.fromM >= range.fromM - 0.5 && stretch.toM <= range.toM + 0.5
+
+function nameStretch(row: { fromM: number, toM: number }): Pick<Stretch, 'chosen' | 'feature' | 'lap'> {
+  const effort = target.value
+  if (effort && within(row, effort)) {
+    // A label is the name, the lap or Lead-in if it says one, and the range.
+    const place = effort.label.slice(effort.name.length + 3).split(' · ')
+    return { chosen: true, feature: effort.name, lap: place.length > 1 ? place[0] : undefined }
+  }
+  const pass = props.facts.keySections.flatMap(section => section.passes).find(pass => within(row, pass))
+  return {
+    chosen: false,
+    feature: pass?.efforts.map(part => part.name ?? EFFORT_NAMES[part.kind]).join(' + '),
+    lap: pass?.lap ? `Lap ${pass.lap}` : undefined
+  }
 }
 
 const rows = computed(() => {
+  const stretches: Stretch[] = []
+  for (const row of result.value?.rows ?? []) {
+    const stretch = { ...row, ...nameStretch(row) }
+    const last = stretches.at(-1)
+    // The chosen effort is one row, however many Key sections cut it.
+    if (stretch.chosen && last?.chosen) {
+      last.toM = stretch.toM
+      last.gapSec += stretch.gapSec
+    } else {
+      stretches.push(stretch)
+    }
+  }
   let total = 0
-  return (result.value?.rows ?? []).map((row) => {
-    total += row.gapSec
-    const chosen = Boolean(target.value) && row.fromM >= target.value!.fromM - 0.5 && row.toM <= target.value!.toM + 0.5
-    return { ...row, total, chosen, name: stretchName(row.fromM, row.toM) }
+  return stretches.map((stretch, i) => {
+    total += stretch.gapSec
+    const next = stretches[i + 1]?.feature
+    // An effort with no name of its own reads as "the climb".
+    const to = next && Object.values(EFFORT_NAMES).includes(next) ? `the ${next.toLowerCase()}` : next
+    const road = to ? `${i ? 'Approach' : 'Start'} to ${to}` : 'Run to the finish'
+    return { ...stretch, total, name: stretch.feature ? [stretch.feature, stretch.lap].filter(Boolean).join(' · ') : road }
   })
 })
 
@@ -290,6 +329,7 @@ const WIDTH = 1000
 const HEIGHT = 200
 const PROFILE_TOP = 16
 const PROFILE_BOTTOM = 80
+const PROFILE_FLOOR = 8
 const GAP_TOP = 96
 const GAP_BOTTOM = 192
 const GAP_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600]
@@ -332,7 +372,8 @@ const chart = computed(() => {
     ? { text: `${effort.name} →`, style: { right: `${100 - percent(effort.fromM)}%`, maxWidth: `${percent(effort.fromM)}%` } }
     : { text: `← ${effort.name}`, style: { left: `${percent(effort.toM)}%`, maxWidth: `${100 - percent(effort.toM)}%` } }
 
-  const outline = profile?.points.map(point => `${(point.x * WIDTH).toFixed(1)},${(PROFILE_BOTTOM - point.y * (PROFILE_BOTTOM - PROFILE_TOP)).toFixed(1)}`).join(' L')
+  // The floor keeps flat road at the lowest point of the course visible.
+  const outline = profile?.points.map(point => `${(point.x * WIDTH).toFixed(1)},${(PROFILE_BOTTOM - PROFILE_FLOOR - point.y * (PROFILE_BOTTOM - PROFILE_FLOOR - PROFILE_TOP)).toFixed(1)}`).join(' L')
   return {
     area: outline ? `M0,${PROFILE_BOTTOM} L${outline} L${WIDTH},${PROFILE_BOTTOM} Z` : undefined,
     line: `M${found.points.map(point => `${x(point.atM)},${y(point.gapSec).toFixed(1)}`).join(' L')}`,
@@ -363,12 +404,34 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
     <h3>
       <button
         type="button"
-        class="cursor-pointer font-semibold font-heading text-highlighted underline decoration-rule-strong"
+        class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 px-4 py-3 text-left hover:border-primary"
         :aria-expanded="open"
         :aria-controls="panelId"
+        :aria-labelledby="`${panelId}-title`"
+        :aria-describedby="`${panelId}-about`"
         @click="open = !open"
       >
-        Compare setups
+        <span class="min-w-0 flex-1">
+          <span
+            :id="`${panelId}-title`"
+            class="block text-lg font-semibold font-heading text-highlighted"
+          >Compare setups</span>
+          <span
+            :id="`${panelId}-about`"
+            class="block text-toned"
+          >Two setups on one effort, and what the difference costs over the whole ride.</span>
+        </span>
+        <span
+          class="flex shrink-0 items-center gap-1 font-semibold text-primary"
+          aria-hidden="true"
+        >
+          {{ open ? 'Hide' : 'Show' }}
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="size-5"
+            :class="open ? 'rotate-180' : ''"
+          />
+        </span>
       </button>
     </h3>
 
@@ -378,7 +441,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
       class="mt-3 space-y-3"
     >
       <p class="text-muted">
-        Two setups on one effort, and what the difference costs over the whole ride. This page's link keeps the effort and any setups you choose; suggested setups are worked out again for whoever opens it.
+        This page's link keeps the effort and any setups you choose; suggested setups are worked out again for whoever opens it.
       </p>
       <div>
         <!-- The native select lies unseen over the bar, so the picker, its
@@ -777,19 +840,25 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                       scope="col"
                       class="py-1 pl-2 text-left font-medium"
                     >
-                      Stretch (km)
+                      Section
+                    </th>
+                    <th
+                      scope="col"
+                      class="py-1 pl-2 text-right font-medium max-sm:hidden"
+                    >
+                      Distance
                     </th>
                     <th
                       scope="col"
                       class="py-1 pl-2 text-right font-medium"
                     >
-                      B here
+                      B vs A
                     </th>
                     <th
                       scope="col"
                       class="py-1 px-2 text-right font-medium"
                     >
-                      B so far
+                      Cumulative gap
                     </th>
                   </tr>
                 </thead>
@@ -803,53 +872,26 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                   >
                     <th
                       scope="row"
-                      class="py-1 pl-2 text-left"
+                      class="py-1.5 pl-2 text-left"
                       :class="row.chosen ? 'font-semibold' : 'font-normal'"
                     >
-                      {{ km(row.fromM) }}–{{ km(row.toM) }}<span
-                        v-if="row.name"
-                        class="block"
+                      {{ row.name }}
+                      <span
+                        class="block sm:hidden"
                         :class="row.chosen ? '' : 'text-muted'"
-                      >{{ row.name }}</span>
+                      >{{ km(row.fromM) }}–{{ km(row.toM) }} km</span>
                     </th>
-                    <td class="py-1 pl-2 text-right">
+                    <td class="py-1.5 pl-2 text-right whitespace-nowrap max-sm:hidden">
+                      {{ km(row.fromM) }}–{{ km(row.toM) }} km
+                    </td>
+                    <td class="py-1.5 pl-2 text-right">
                       {{ formatSetupGap(row.gapSec) }}
                     </td>
-                    <td class="py-1 px-2 text-right">
-                      {{ formatSetupGap(row.total) }}
+                    <td class="py-1.5 px-2 text-right whitespace-nowrap">
+                      {{ signedGap(row.total) }}
                     </td>
                   </tr>
                 </tbody>
-                <tfoot class="font-medium text-highlighted">
-                  <tr>
-                    <th
-                      scope="row"
-                      class="py-1 pl-2 text-left"
-                    >
-                      Chosen effort total
-                    </th>
-                    <td
-                      colspan="2"
-                      class="py-1 px-2 text-right"
-                    >
-                      {{ formatSetupGap(result.targetGapSec) }}
-                    </td>
-                  </tr>
-                  <tr>
-                    <th
-                      scope="row"
-                      class="py-1 pl-2 text-left"
-                    >
-                      Whole ride
-                    </th>
-                    <td
-                      colspan="2"
-                      class="py-1 px-2 text-right"
-                    >
-                      {{ formatSetupGap(result.finishGapSec) }}
-                    </td>
-                  </tr>
-                </tfoot>
               </table>
             </div>
           </details>
