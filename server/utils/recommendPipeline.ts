@@ -1,4 +1,5 @@
 import type { H3Event } from 'h3'
+import type { BriefingComparison } from '../../shared/types/briefing'
 import type { BikeCategory, ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming, RecommendRide, SimulateComboOptions } from '../../shared/types/recommendRide'
 import { getFrames } from '../../shared/utils/catalog'
@@ -8,7 +9,10 @@ import { classifyBikeFrame, collapseColourways, PURCHASABLE_HALO_FRAMES } from '
 import { estimateFinishTimeSec, estimateSurfaceTimePenaltySec } from '../../shared/utils/finishTime'
 import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEachKind, FASTEST_OVERALL_ORDER_MARGIN, orderBySimulatedTime, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, SIMULATED_ORDER_MARGIN, tttFrontPullPowerW, tttLastWheelPowerW, WHEEL_OPTIONS_ORDER_MARGIN, wheelKind } from '../../shared/utils/physics'
 import type { RideDraft } from '../../shared/utils/physics'
+import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
+import { compareWithGarage } from './briefingComparison'
+import { orderByEstimate } from './estimateOrder'
 import { CLIMB_TRADE_GARAGE_SIMS, pickClimbTrade } from './climbTrade'
 import type { PhysicsMode, RankingRequest } from './rankRide'
 import { addTimingMeta, markPhase } from './timing'
@@ -75,6 +79,8 @@ export interface RecommendPipelineResult {
   wheelChoice?: WheelChoice
   /** Race drafting on a Ride with named climbs only - see `pickClimbTrade`. */
   climbTrade?: ClimbTrade
+  /** First page of a request that asked for it, with a rider. */
+  briefingComparison?: BriefingComparison
   pagination: { offset: number, limit: number, returned: number, hasMore: boolean }
   /**
    * `undefined` without a rider profile. Each endpoint spreads this and adds
@@ -166,23 +172,20 @@ export async function runRecommendPipeline(
   // Colourway collapse - belongs to both the ranked results and the
   // `fastestOverall` comparison at the end, so the two can only ever differ
   // by those two display filters.
-  let allFrames = getFrames().filter((frame) => {
-    if (frameId !== undefined && frame.id !== frameId) return false
-    if (filterFramesByOwnership && !(frame.id.toString() in ownedStages)) return false
-    return true
-  }).map((frame) => {
+  // Eligibility regardless of ownership: what the Briefing comparison draws
+  // its baseline and its Garage setup from.
+  let eligibleFrames = getFrames().filter(frame => frameId === undefined || frame.id === frameId).map((frame) => {
     const stage = ownedStages[frame.id.toString()] ?? unownedUpgradeStage
     return stage === 0 ? frame : classifyBikeFrame(frame, stage)
   })
-  let wheelsets = getWheelsets().filter((wheelset) => {
-    if (filterWheelsetsByOwnership && !ownedWheelKeys.has(wheelset.key)) return false
-    return true
-  })
+  let eligibleWheelsets = getWheelsets()
   if (verifiedOnly) {
-    allFrames = allFrames.filter(f => f.confidence === 'measured')
-    wheelsets = wheelsets.filter(w => w.confidence === 'measured')
+    eligibleFrames = eligibleFrames.filter(f => f.confidence === 'measured')
+    eligibleWheelsets = eligibleWheelsets.filter(w => w.confidence === 'measured')
   }
-  if (ride.excludeTT) allFrames = allFrames.filter(f => f.category !== 'tt')
+  if (ride.excludeTT) eligibleFrames = eligibleFrames.filter(f => f.category !== 'tt')
+  let allFrames = filterFramesByOwnership ? eligibleFrames.filter(f => f.id.toString() in ownedStages) : eligibleFrames
+  const wheelsets = filterWheelsetsByOwnership ? eligibleWheelsets.filter(w => ownedWheelKeys.has(w.key)) : eligibleWheelsets
   // Never list the same bike twice: a bike's Colourways become one frame,
   // led by the name the rider owns, here - after the Garage and the stages,
   // before anything selects from the pool - so the wheel cap, the simulated
@@ -273,12 +276,9 @@ export async function runRecommendPipeline(
   }
   await markPhase(event, 'geometry')
 
+  const estimateSec = (combo: ComboScore) => estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate)
   let orderedCombos = rankedCombos
-  if (hasRiderProfile) {
-    orderedCombos = rankedCombos
-      .map(combo => ({ ...combo, finishTimeSec: estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate) }))
-      .sort((a, b) => a.finishTimeSec - b.finishTimeSec)
-  }
+  if (hasRiderProfile) orderedCombos = orderByEstimate(rankedCombos, estimateSec)
   await markPhase(event, 'estimate')
 
   // `capWheelsetsPerFrame` must never run before `search` gets to look at
@@ -578,9 +578,7 @@ export async function runRecommendPipeline(
   if ((category || !includeHalo) && hasRiderProfile && offset === 0 && !search && wheelsForFrame === undefined) {
     const hiddenFrames = allFrames.filter(f => (category && f.category !== category) || isHiddenHalo(f))
     if (hiddenFrames.length) {
-      let candidates = rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length)
-        .map(combo => ({ ...combo, finishTimeSec: estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate) }))
-        .sort((a, b) => a.finishTimeSec - b.finishTimeSec)
+      let candidates = orderByEstimate(rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length), estimateSec)
       let overallTopSec = candidates[0]?.finishTimeSec
       // Same estimate-then-simulate discipline as the main path: the estimate
       // gets the pool roughly ordered, but the number displayed next to the
@@ -619,6 +617,30 @@ export async function runRecommendPipeline(
     }
   }
 
+  // The Briefing comparison (see `CONTEXT.md`), only when asked for. It reads
+  // none of the Ranking's search, page or "My garage only".
+  let briefingComparison: BriefingComparison | undefined
+  if (options.briefing && hasRiderProfile && offset === 0 && wheelsForFrame === undefined) {
+    try {
+      briefingComparison = compareWithGarage({
+        route,
+        frames: collapseColourways(eligibleFrames, ownedStages).filter(f =>
+          (!category || f.category === category)
+          && (includeHalo || !PURCHASABLE_HALO_FRAMES.has(f.name) || ownedFrameNames.has(f.name))),
+        wheelsets: eligibleWheelsets,
+        assignedFrameId: frameId,
+        ownedStages,
+        ownedWheelKeys,
+        estimate: estimateSec,
+        simulate: timeSec && (combo => timingOf(combo).finishSec)
+      })
+    } catch (err) {
+      // A Garage setup the rider cannot get up the climb must not cost them
+      // the Ranking they would have had without asking.
+      if (!(err instanceof RouteSimulationStallError)) throw err
+    }
+  }
+
   await markPhase(event, 'extras')
   // What the phases above cost is only half the story - these are the inputs
   // that predict it. Ride distance is what `simulate` scales with; `sims` is
@@ -641,6 +663,7 @@ export async function runRecommendPipeline(
     fastestOverall,
     wheelChoice,
     climbTrade,
+    briefingComparison,
     physics: hasRiderProfile
       ? { mode: physicsMode, ttt, race, rider: { weightKg, heightCm, powerW: Math.round(powerW) } }
       : undefined,

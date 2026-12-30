@@ -163,6 +163,9 @@ const evidence = computed(() => rankingEvidence({
       <slot name="rider" />
     </div>
 
+    <!-- Below the answer band, so the course overview never pushes the time off a phone's first screen. -->
+    <slot name="briefing" />
+
     <!-- The answer the page's title asks for, in plain words, directly
          under the answer band - the words a crawler quotes are the words a
          rider reads first. Its Ride rules lead, where the Ride has any.

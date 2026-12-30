@@ -1,4 +1,5 @@
 import type { InternalApi } from 'nitropack/types'
+import type { BriefingComparison } from '../../shared/types/briefing'
 import type { ComboScore } from '../../shared/types/catalog'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import type { LeftOutSetup } from '../../shared/utils/recommendationAnswer'
@@ -52,6 +53,8 @@ export interface RecommendResponse {
     race?: { savingPct: number, raceSavedSec?: number }
   }
   pagination?: { hasMore: boolean }
+  /** Answered on the first page of a Ride that shows a Briefing - see `Ride.briefing`. */
+  briefingComparison?: BriefingComparison
 }
 type EndpointReturning<T extends RecommendResponse> = T
 export type RouteEndpointResponse = EndpointReturning<InternalApi['/api/recommend/:slug']['get']>

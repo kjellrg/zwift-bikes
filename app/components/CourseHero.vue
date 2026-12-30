@@ -31,6 +31,8 @@ const props = defineProps<{
   name: string
   /** Scoring segments to star, on a race page. */
   scoringSlugs?: string[]
+  /** The Briefing's numbered Key sections, one entry per pass. */
+  markers?: { number: number, atM: number }[]
 }>()
 
 const shape = computed(() => props.ride.profile())
@@ -99,6 +101,21 @@ const stars = computed(() => shape.value
       .filter(band => scoring.value.has(band.slug))
       .map(band => ({ key: `${band.slug}-${band.from}`, at: (band.from + band.to) / 2 }))
   : [])
+
+/** Closer than this, as a fraction of the profile, two markers would overlap on a phone. */
+const MARKER_GAP = 0.05
+
+// Two sections sharing a spot are left to the text; passes of one section share a marker.
+const placedMarkers = computed(() => {
+  const totalM = shape.value?.totalDistanceM
+  if (!totalM) return []
+  const all = (props.markers ?? [])
+    .map(marker => ({ number: marker.number, at: marker.atM / totalM }))
+    .filter(marker => marker.at >= 0 && marker.at <= 1)
+  const near = (a: { at: number }, b: { at: number }) => Math.abs(a.at - b.at) < MARKER_GAP
+  const clear = all.filter(marker => !all.some(other => other.number !== marker.number && near(marker, other)))
+  return clear.filter((marker, index) => !clear.slice(0, index).some(other => near(marker, other)))
+})
 
 const totalKm = computed(() => (shape.value?.totalDistanceM ?? 0) / 1000)
 const summary = computed(() => {
@@ -271,6 +288,14 @@ function leave(event: PointerEvent) {
         :style="{ left: `${(star.at * 100).toFixed(2)}%` }"
         aria-hidden="true"
       >★</span>
+      <span
+        v-for="marker in placedMarkers"
+        :key="`marker-${marker.number}-${marker.at}`"
+        data-briefing-marker
+        class="pointer-events-none absolute bottom-1 flex size-4 -translate-x-1/2 items-center justify-center rounded-full border border-accented bg-elevated text-[10px] text-highlighted"
+        :style="{ left: `${(marker.at * 100).toFixed(2)}%` }"
+        aria-hidden="true"
+      >{{ marker.number }}</span>
 
       <template v-if="readout">
         <span

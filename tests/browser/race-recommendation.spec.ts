@@ -194,8 +194,12 @@ test.describe('race recommendation', () => {
     // A stored race-draft profile the race cannot honour: the ranking is made
     // solo, and the lever that would change it is shown fixed, with the reason.
     // No request goes out at all - solo is what the page was prerendered with,
-    // so the substitution lands on the payload the page already has.
-    await page.addInitScript(() => localStorage.setItem('zwift-bikes:rider-profile', JSON.stringify({ draftMode: 'race' })))
+    // so the substitution lands on the payload the page already has. Briefings
+    // are off, as showing one asks for its comparison after load.
+    await page.addInitScript(() => {
+      localStorage.setItem('zwift-bikes:rider-profile', JSON.stringify({ draftMode: 'race' }))
+      localStorage.setItem('zwift-bikes:preferences', JSON.stringify({ showBriefings: 'off' }))
+    })
     let ranked = 0
     page.on('response', response => void (isListingResponse(response) && (ranked += 1)))
     await visit(page, RACE_OF_TRUTH)

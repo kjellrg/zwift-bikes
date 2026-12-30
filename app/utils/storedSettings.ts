@@ -31,7 +31,12 @@ export type StoredGarage = Record<number, number>
 /** `Wheelset.key` -> owned. */
 export type StoredGarageWheels = Record<string, true>
 
+/** Where the briefing card and its markers show: race and route pages, race pages only, or nowhere. */
+export const BRIEFING_VISIBILITIES = ['all', 'races', 'off'] as const
+export type BriefingVisibility = typeof BRIEFING_VISIBILITIES[number]
+
 export interface StoredPreferences {
+  showBriefings?: BriefingVisibility
   verifiedOnly?: boolean
   myBikesOnly?: boolean
   bikeCategory?: BikeCategory | 'all'
@@ -138,6 +143,7 @@ export function parsePreferences(value: unknown): StoredPreferences {
   if (typeof value.showUpcomingRaces === 'boolean') stored.showUpcomingRaces = value.showUpcomingRaces
   if (typeof value.includeHaloBikes === 'boolean') stored.includeHaloBikes = value.includeHaloBikes
   if (typeof value.allColumns === 'boolean') stored.allColumns = value.allColumns
+  if ((BRIEFING_VISIBILITIES as readonly unknown[]).includes(value.showBriefings)) stored.showBriefings = value.showBriefings as BriefingVisibility
   return stored
 }
 

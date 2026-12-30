@@ -16,6 +16,7 @@ import type { RankingPage } from '../composables/useRankingPage'
  *   and the levers the Ride fixes, with the reason (`ttBarred`,
  *   `draftLocked`) or the Assigned bike that fixes the frames
  *   (`assignedBike`), and the Race format it is told (`raceFormat`), so the page adds only what is its own;
+ * - `#briefing` - the page's Briefing card, under the answer band;
  * - `#report-link` - the page's report link, given the report line;
  * - `#scoring` - the course analysis's Scoring tab, whose presence adds it;
  * - `#related` - what the page links on to, between the comparison and the
@@ -76,6 +77,13 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
         :race-format="rules?.format"
         :assigned-bike="appliedRide?.assignedBike"
       />
+    </template>
+
+    <template
+      v-if="$slots.briefing"
+      #briefing
+    >
+      <slot name="briefing" />
     </template>
 
     <template

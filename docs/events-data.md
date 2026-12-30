@@ -90,6 +90,20 @@ Set race-level `assignedBike` to `{ "frameId": 3754284507, "name": "Cannondale R
 
 Zwift doesn't publish the upgrade stage an assigned bike is ridden at. The page times it at the rider's garage stage for that frame, or their default stage when they don't own it, and says so on the page.
 
+## Race briefing
+
+The briefing follows the selected group's mapped route and organiser laps.
+Keep organiser advice in the notes and every scoring segment in the scoring
+list: the numbered sections are course highlights, not a scoring schedule.
+An unmapped group has no briefing. A positioned climb can still appear when
+the elevation samples near the line are too sparse for a finish grade.
+
+Both equipment choices follow the group's rules. Unlike the ranking's
+Garage fallback, the comparison requires ownership of every selectable
+part, even when the rider has saved no wheels. Assigned frames and built-in
+wheels need no Garage entry. In Profile, **Show briefings** controls the
+card and its markers together: races and routes (default), races only or off.
+
 ## Powerups
 
 `powerups` is a race-level field with three meaningful states, and the distinction is rendered, so keep it honest:

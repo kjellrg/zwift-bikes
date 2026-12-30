@@ -40,9 +40,17 @@ numbers are backed by verified test data or an estimate.*
 - **Ride what you own.** Keep a Garage of your bikes, wheels and frame
   upgrade levels, and filter recommendations down to it — or to "verified
   only" results backed by real test data rather than estimates.
+- **Get a briefing for a route or race.** A card describes the finish, up to
+  three key sections (numbered on the course profile) and compares the best
+  setup within your filters with the best you own. Finish grades and sections
+  are only stated where the course data supports them, so some are missing or
+  marked unavailable. "Best in your Garage" requires you to own every part you
+  can choose, but not assigned frames or built-in wheels. Choose races and
+  routes, races only, or off under Show briefings on the Profile page.
 - **Browse race events** on the events calendar — a hand-picked selection of
   race series (not every event on Zwift), with bike recommendations for each
-  event's route.
+  event's route. A race page's briefing follows your race group's course and
+  laps.
 - **Get the fastest bike for every race in a season.** One press on a season
   page lists your fastest setup and estimated time for each race still to run,
   says how few frames cover them, and copies the lot as text.

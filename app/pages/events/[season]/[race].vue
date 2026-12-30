@@ -2,7 +2,9 @@
 import type { EventSeasonWithRoutes } from '../../../../shared/types/events'
 import type { Ride } from '../../../utils/recommendRequest'
 import type { DraftChoice } from '../../../utils/sharedView'
+import { courseFacts } from '#shared/utils/courseFacts'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
+import { briefingMarkers } from '../../../utils/briefingMarkers'
 
 /**
  * One race. Everything a route page can't know - the date, the lap count for
@@ -50,9 +52,10 @@ const draftChoice = ref<DraftChoice>()
  * A group with no catalog route is no Ride at all, so nothing is requested
  * and nothing is ranked - the page still shows that group's published figures.
  */
+const showBriefing = useBriefingVisibility('race')
 const ride = computed<Ride | undefined>(() => {
   const raced = raceRide(season.slug, race, categoryGroupIndex.value)
-  return raced && { ...raced, draftMode: draftChoice.value?.mode }
+  return raced && { ...raced, draftMode: draftChoice.value?.mode, ...(showBriefing.value ? { briefing: true } : {}) }
 })
 // The SELECTED group's course, which follows the selector the moment it
 // moves and is absent for a group with no catalog route; the course the
@@ -63,6 +66,7 @@ const { ready: courseReady, course: routeInfo } = useCourse(() => ride.value?.co
 // The selected group's Ride resolved against its course: the Course hero
 // draws it and the Ride statement's Fact row and scoring rows read it.
 const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
+const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
 
 /**
  * Whether this Race has been run is decided on the day the page is rendered
@@ -115,6 +119,12 @@ const rankingPage = useRankingPage({
 const { tttPlan, bikeSearch, bikeSearchDebounced } = rankingPage
 // A race always has a statement: it is the race's own, with or without a course.
 const statement = computed(() => rankingPage.statement.value!)
+
+const briefingTitle = computed(() => [
+  'Race briefing',
+  ...(hasGroups ? [`Group ${statement.value.groupLabel}`] : []),
+  statement.value.fixedLaps.label
+].join(' · '))
 // The results announcement, which a group with no catalog route renders
 // above its own notice, where the body would have it.
 const { resultsAnnouncement } = rankingPage.request
@@ -285,6 +295,7 @@ if (shareCard) {
       :ride="liveRide"
       :name="statement.routeName"
       :scoring-slugs="statement.scoring.starredSlugs"
+      :markers="briefingMarkers(briefingFacts)"
     />
 
     <template v-if="!ride">
@@ -331,6 +342,19 @@ if (shareCard) {
 
     <template v-else>
       <RankingPageBody :page="rankingPage">
+        <template
+          v-if="briefingFacts && ride"
+          #briefing
+        >
+          <BriefingCard
+            :title="briefingTitle"
+            :ride="ride"
+            :facts="briefingFacts"
+            :request="rankingPage.request"
+            :scoring="statement.scoring.shown"
+          />
+        </template>
+
         <template #rider="card">
           <RiderCard
             v-model:draft-choice="draftChoice"
