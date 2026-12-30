@@ -52,6 +52,11 @@ const UPDATING = 'Updating the equipment comparison…'
 const UPDATE_FAILED = 'Couldn\'t update the equipment comparison. Showing the previous one.'
 
 test.describe('race briefing', () => {
+  // Route briefings are not shown until the rider asks for them; a test that seeds its own preferences wins.
+  test.beforeEach(async ({ page }) => {
+    await seedStorage(page, { preferences: { showBriefings: 'all' } })
+  })
+
   test('briefs a route: the finish, an expandable profile and numbered key sections', async ({ page }) => {
     await visit(page, ROUTE)
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText(/^Route briefing/)

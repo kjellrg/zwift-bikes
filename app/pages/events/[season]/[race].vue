@@ -52,7 +52,7 @@ const draftChoice = ref<DraftChoice>()
  * A group with no catalog route is no Ride at all, so nothing is requested
  * and nothing is ranked - the page still shows that group's published figures.
  */
-const showBriefing = useBriefingVisibility('race')
+const { showBriefing, linkPending, reveal } = useSetupComparison('race', () => `${seasonSlug.value}/${raceSlug.value}`)
 const ride = computed<Ride | undefined>(() => {
   const raced = raceRide(season.slug, race, categoryGroupIndex.value)
   return raced && { ...raced, draftMode: draftChoice.value?.mode, ...(showBriefing.value ? { briefing: true } : {}) }
@@ -343,15 +343,20 @@ if (shareCard) {
     <template v-else>
       <RankingPageBody :page="rankingPage">
         <template
-          v-if="briefingFacts && ride"
+          v-if="briefingFacts || linkPending"
           #briefing
         >
           <BriefingCard
+            v-if="briefingFacts && ride"
             :title="briefingTitle"
             :ride="ride"
             :facts="briefingFacts"
             :request="rankingPage.request"
             :scoring="statement.scoring.shown"
+          />
+          <SharedComparisonPrompt
+            v-else
+            @show="reveal"
           />
         </template>
 

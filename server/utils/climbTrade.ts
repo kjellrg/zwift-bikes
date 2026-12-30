@@ -20,6 +20,9 @@ export interface ClimbTradeCandidate {
   frameName: string
   wheelsetName?: string
   sameFrame: boolean
+  frameId: number
+  /** Absent for built-in wheels. */
+  wheelKey?: string
   timing: ComboTiming
 }
 
@@ -47,7 +50,7 @@ export const CLIMB_TRADE_GARAGE_SIMS = 10
  */
 export function pickClimbTrade(
   climbs: readonly Pick<RouteClimbOccurrence, 'name' | 'slug' | 'rideFromKm' | 'lapNumber'>[],
-  rank1: ComboTiming,
+  rank1: ComboTiming & { frameId: number, wheelKey?: string },
   candidates: readonly ClimbTradeCandidate[]
 ): ClimbTrade | undefined {
   const passesBySlug = new Map<string, number[]>()
@@ -67,6 +70,10 @@ export function pickClimbTrade(
         wheelsetName: candidate.wheelsetName,
         sameFrame: candidate.sameFrame,
         climbName: climbs[last]!.name,
+        climbSlug: climbs[last]!.slug,
+        fromKm: climbs[last]!.rideFromKm,
+        setup: { frameId: candidate.frameId, wheelKey: candidate.wheelKey },
+        rank1: { frameId: rank1.frameId, wheelKey: rank1.wheelKey },
         passes: passes.length,
         lapNumber: climbs[last]!.lapNumber,
         gainSec,

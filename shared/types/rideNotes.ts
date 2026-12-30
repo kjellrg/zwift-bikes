@@ -19,6 +19,12 @@ export interface ClimbTrade {
   /** Rank 1's own frame on the other kind of wheel, rather than another bike. */
   sameFrame: boolean
   climbName: string
+  climbSlug: string
+  /** Where the measured pass starts, km from the Start. */
+  fromKm: number
+  /** The setup and rank 1, for the Setup comparison of this very pass. */
+  setup: { frameId: number, wheelKey?: string }
+  rank1: { frameId: number, wheelKey?: string }
   /** How many times the Ride passes the climb; the trade is measured on the last. */
   passes: number
   /** The lap the last pass is on, when more than one lap is ridden. */

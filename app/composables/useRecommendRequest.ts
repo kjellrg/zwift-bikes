@@ -342,6 +342,8 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     const provenance = acceptedRanking.value?.provenance ?? initialRequest
     return liftFiltersForAssignedBike(provenance.rider, provenance.ride)
   })
+  /** The request the Applied Ranking answered - what any further timing of it is asked with. */
+  const appliedQuery = computed(() => (acceptedRanking.value?.provenance ?? initialRequest).query)
   const appliedRequestKey = computed(() => acceptedRanking.value?.forQuery ?? serializeRecommendQuery(initialRequest.query))
   const combos = computed(() => recommendData.value?.combos ?? [])
   /**
@@ -562,6 +564,9 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     appliedRide,
     appliedInputs,
     appliedRestrictions,
+    appliedQuery,
+    /** Whether the controls have moved on from the Applied Ranking. */
+    isOutdated,
     hasRanking,
     isFirstLoad,
     isRefreshing,

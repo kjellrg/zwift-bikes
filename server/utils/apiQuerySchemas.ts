@@ -279,7 +279,7 @@ const riderProfileComplete = (query: { weightKg?: number, heightCm?: number, pow
  */
 const excludeTT = qBool(false)
 
-export const recommendRouteQuerySchema = z.object({
+const recommendRouteShape = {
   ...recommendBaseShape,
   // Bounded here; the handler still runs `clampLaps` for the route-dependent
   // parts (a point-to-point route is forced to 1 lap whatever was asked,
@@ -300,7 +300,31 @@ export const recommendRouteQuerySchema = z.object({
   // briefings, and every other caller, pays nothing for it.
   briefing: qBool(false),
   excludeTT
-}).superRefine(riderProfileComplete)
+}
+
+export const recommendRouteQuerySchema = z.object(recommendRouteShape).superRefine(riderProfileComplete)
+
+/** A setup as `frameId:wheelKey`, the wheel key empty for built-in wheels. */
+const qSetup = z.preprocess(emptyToUndef, z.string().max(100).optional())
+
+/**
+ * The Setup comparison: the route Ride's own query, the Target effort's id and,
+ * for a manual comparison, both setups. A rider is required.
+ */
+export const compareRouteQuerySchema = z.object({
+  ...recommendRouteShape,
+  target: z.string().min(1).max(100),
+  a: qSetup,
+  b: qSetup,
+  fastest: qSetup
+}).superRefine((query, ctx) => {
+  riderProfileComplete(query, ctx)
+  if (query.weightKg === undefined && query.heightCm === undefined && query.powerW === undefined) {
+    ctx.addIssue({ code: 'custom', message: 'A comparison needs `weightKg`, `heightCm` and `powerW`' })
+  }
+})
+
+export type CompareRouteQuery = z.output<typeof compareRouteQuerySchema>
 
 // No segment-specific parameters: the old `route` param (which host route's
 // surface data to slice) was removed once measurement showed hosts never

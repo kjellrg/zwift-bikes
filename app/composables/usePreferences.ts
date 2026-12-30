@@ -104,7 +104,7 @@ export function usePreferences() {
    * Where briefings show. A display choice only: it reaches no ranking
    * request, and no link can set it. Holds the default until `load()` has run.
    */
-  const showBriefings = useState<BriefingVisibility>('pref-show-briefings', () => 'all')
+  const showBriefings = useState<BriefingVisibility>('pref-show-briefings', () => 'races')
   // The plain stored fields, which `load()` and `persist()` both walk - see
   // `StoredFieldRefs`. `bikeCategory` is handled by hand for its link twin.
   const fields: StoredFieldRefs<Omit<StoredPreferences, 'bikeCategory'>> = { verifiedOnly, myBikesOnly, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings }

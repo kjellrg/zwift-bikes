@@ -17,7 +17,7 @@ const includeLeadIn = ref(true)
 watch(slug, () => {
   includeLeadIn.value = true
 })
-const showBriefing = useBriefingVisibility('route')
+const { showBriefing, linkPending, reveal } = useSetupComparison('route', () => slug.value)
 const ride = computed<Ride>(() => ({
   course: { kind: 'route', slug: slug.value },
   laps: laps.value,
@@ -162,14 +162,19 @@ onMounted(() => {
 
     <RankingPageBody :page="rankingPage">
       <template
-        v-if="briefingFacts"
+        v-if="briefingFacts || linkPending"
         #briefing
       >
         <BriefingCard
+          v-if="briefingFacts"
           :title="laps > 1 ? `Route briefing · ${laps} laps` : 'Route briefing'"
           :ride="ride"
           :facts="briefingFacts"
           :request="rankingPage.request"
+        />
+        <SharedComparisonPrompt
+          v-else
+          @show="reveal"
         />
       </template>
 

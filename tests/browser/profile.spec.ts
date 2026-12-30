@@ -138,11 +138,11 @@ test.describe('rider profile', () => {
 
   test('keeps the Show briefings choice across a reload', async ({ page }) => {
     await visitPage(page, '/profile')
-    await expect(briefingSelect(page)).toHaveText('Races and routes')
-
-    await chooseBriefings(page, 'Races only')
-    await visitPage(page, '/profile')
     await expect(briefingSelect(page)).toHaveText('Races only')
+
+    await chooseBriefings(page, 'Races and routes')
+    await visitPage(page, '/profile')
+    await expect(briefingSelect(page)).toHaveText('Races and routes')
   })
 
   test('carries the Show briefings choice through a settings code', async ({ page, context }) => {
@@ -163,7 +163,7 @@ test.describe('rider profile', () => {
     for (const preferences of [{ verifiedOnly: false }, { showBriefings: 'sometimes' }]) {
       await chooseBriefings(page, 'Off')
       await importCode(page, settingsCode(preferences))
-      await expect(briefingSelect(page)).toHaveText('Races and routes')
+      await expect(briefingSelect(page)).toHaveText('Races only')
     }
   })
 

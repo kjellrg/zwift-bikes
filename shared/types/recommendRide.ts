@@ -40,6 +40,17 @@ export interface RidePhysics {
      * rider, i.e. when this request simulates at all.
      */
   timeCombo?: (options: SimulateComboOptions) => ComboTiming
+  /**
+   * The same timing as `timeCombo`, with the elapsed time at each of
+   * `boundariesM` (ascending). `stopAtM` ends the run there, leaving the step
+   * size - and so every earlier time - unchanged. Route Rides only.
+   */
+  timeSplits?: (options: SimulateComboOptions, boundariesM: number[], stopAtM?: number) => SplitTiming
+}
+
+export interface SplitTiming {
+  finishSec: number
+  elapsedSec: number[]
 }
 
 /**

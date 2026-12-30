@@ -16,6 +16,12 @@ export interface SimulateRouteOptions {
   /** Distances (m, ascending) to record cumulative elapsed time at as the simulation crosses them - see `boundaryCrossings` on the result. */
   boundariesM?: number[]
   /**
+   * Ends the integration at the first step reaching this distance. Unlike a
+   * shortened `geometry`, every step up to it, the steady-state exit included,
+   * is the full run's.
+   */
+  stopAtM?: number
+  /**
    * Optional power overrides by position (m, ascending, non-overlapping):
    * inside `[fromM, toM)` the rider produces `powerW` instead of
    * `rider.powerW`; outside every segment the base power applies. Fed from a
@@ -152,7 +158,7 @@ export class RouteSimulationStallError extends Error {
 const ADAPTIVE_DT_KNEE_DISTANCE_M = 60_000
 const MAX_DT_SEC = 0.3
 
-function defaultDtSec(totalDistanceM: number): number {
+export function defaultDtSec(totalDistanceM: number): number {
   return Math.min(MAX_DT_SEC, Math.max(DEFAULT_DT_SEC, DEFAULT_DT_SEC * totalDistanceM / ADAPTIVE_DT_KNEE_DISTANCE_M))
 }
 
@@ -222,7 +228,8 @@ export function simulateRoute(options: SimulateRouteOptions): PhysicsSimulationR
   // not converging, so fail loudly rather than returning a partial result.
   const maxSteps = Math.ceil(options.geometry.totalDistanceM / (0.1 * dt)) + 1000
   let steps = 0
-  while (state.distanceM < options.geometry.totalDistanceM) {
+  const stopAtM = Math.min(options.stopAtM ?? Infinity, options.geometry.totalDistanceM)
+  while (state.distanceM < stopAtM) {
     if (steps++ >= maxSteps) {
       throw new Error(`Route simulation did not finish within ${maxSteps} steps (dtSec=${dt}, route ${options.geometry.totalDistanceM}m) - reached ${state.distanceM.toFixed(1)}m in ${state.elapsedSec.toFixed(1)}s`)
     }

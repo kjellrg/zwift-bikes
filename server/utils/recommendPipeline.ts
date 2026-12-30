@@ -2,16 +2,15 @@ import type { H3Event } from 'h3'
 import type { BriefingComparison } from '../../shared/types/briefing'
 import type { BikeCategory, ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming, RecommendRide, SimulateComboOptions } from '../../shared/types/recommendRide'
-import { getFrames } from '../../shared/utils/catalog'
-import { getWheelsets } from '../../shared/utils/wheelsets'
 import { capWheelsetsPerFrame, countWheelOptionsByFrame, rankCombos, searchCombos } from '../../shared/utils/scoring'
-import { classifyBikeFrame, collapseColourways, PURCHASABLE_HALO_FRAMES } from '../../shared/utils/classifyBikeFrame'
+import { collapseColourways, PURCHASABLE_HALO_FRAMES } from '../../shared/utils/classifyBikeFrame'
 import { estimateFinishTimeSec, estimateSurfaceTimePenaltySec } from '../../shared/utils/finishTime'
 import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEachKind, FASTEST_OVERALL_ORDER_MARGIN, orderBySimulatedTime, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, SIMULATED_ORDER_MARGIN, tttFrontPullPowerW, tttLastWheelPowerW, WHEEL_OPTIONS_ORDER_MARGIN, wheelKind } from '../../shared/utils/physics'
 import type { RideDraft } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import { compareWithGarage } from './briefingComparison'
+import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
 import { CLIMB_TRADE_GARAGE_SIMS, pickClimbTrade } from './climbTrade'
 import type { PhysicsMode, RankingRequest } from './rankRide'
@@ -123,30 +122,17 @@ export async function runRecommendPipeline(
 
   const { options } = request
   const {
-    frameId, search: listSearch, category, verifiedOnly, includeHalo,
-    maxWheelsetsPerFrame, wheelsForFrame, unownedUpgradeStage, physics: physicsMode
+    frameId, search: listSearch, category, includeHalo,
+    maxWheelsetsPerFrame, wheelsForFrame, physics: physicsMode
   } = options
   const { offset, limit } = options.page
-  const { ownedOnly, frames: ownedStages, wheels: ownedWheelKeys } = options.garage
+  const { frames: ownedStages, wheels: ownedWheelKeys } = options.garage
   // The Draft the rider chose (see `CONTEXT.md`), before it meets the ride.
   const setting = options.draft
   // A drill-down ignores the list's `search`: the rider is asking what else
   // fits THIS bike, and a term that matched the frame's own name would
   // otherwise cut the wheel list down to the wheels that happen to share it.
   const search = wheelsForFrame === undefined ? listSearch : undefined
-  // Note `excludeTT` must run in the stage-1 `allFrames` filter below, before
-  // anything selects from the pool - that same pool also feeds the
-  // `fastestOverall` disclosure, which would otherwise advertise a TT bike
-  // that's illegal in the race. `includeHalo` is the opposite: a DISPLAY
-  // preference, not a legality filter - it must not shrink `allFrames`,
-  // because a hidden Halo winner still has to surface in `fastestOverall`.
-  //
-  // "Only show my garage items" only makes sense once the rider has actually
-  // added something of that kind - with no bikes (or no wheels) in the
-  // garage yet, fall back to showing all of them instead of filtering down
-  // to zero results.
-  const filterFramesByOwnership = ownedOnly && Object.keys(ownedStages).length > 0
-  const filterWheelsetsByOwnership = ownedOnly && ownedWheelKeys.size > 0
   // The rider arrives complete or not at all (the query schema refuses a
   // partial profile). The zero fallbacks are never read: every consumer below
   // is gated on `hasRiderProfile`, exactly as the old code's NaN values were.
@@ -155,48 +141,9 @@ export async function runRecommendPipeline(
   const heightCm = request.rider?.heightCm ?? 0
   const powerW = request.rider?.powerW ?? 0
 
-  // The rider's garage, by frame name - a Halo frame they added earns a row.
-  const ownedFrameNames = new Set(getFrames().filter(f => f.id.toString() in ownedStages).map(f => f.name))
-
-  // True when `frame` is a purchasable Halo bike the ranked pool should not
-  // show. Bypassed while searching - a directed search must always be able to
-  // find any real, valid combo, and `searchCombos` only sees combos ranked
-  // from `frames`, so the bypass has to happen here, pre-rank. Also bypassed
-  // by ownership: a rider who put a Halo bike in their garage wants it
-  // ranked.
-  const isHiddenHalo = (frame: { name: string }) => !includeHalo && !search
-    && PURCHASABLE_HALO_FRAMES.has(frame.name) && !ownedFrameNames.has(frame.name)
-
-  // Built WITHOUT the category and Halo filters, which are applied separately
-  // below. Every other filter - the Assigned bike, ownership, verified, the
-  // Colourway collapse - belongs to both the ranked results and the
-  // `fastestOverall` comparison at the end, so the two can only ever differ
-  // by those two display filters.
-  // Eligibility regardless of ownership: what the Briefing comparison draws
-  // its baseline and its Garage setup from.
-  let eligibleFrames = getFrames().filter(frame => frameId === undefined || frame.id === frameId).map((frame) => {
-    const stage = ownedStages[frame.id.toString()] ?? unownedUpgradeStage
-    return stage === 0 ? frame : classifyBikeFrame(frame, stage)
-  })
-  let eligibleWheelsets = getWheelsets()
-  if (verifiedOnly) {
-    eligibleFrames = eligibleFrames.filter(f => f.confidence === 'measured')
-    eligibleWheelsets = eligibleWheelsets.filter(w => w.confidence === 'measured')
-  }
-  if (ride.excludeTT) eligibleFrames = eligibleFrames.filter(f => f.category !== 'tt')
-  let allFrames = filterFramesByOwnership ? eligibleFrames.filter(f => f.id.toString() in ownedStages) : eligibleFrames
-  const wheelsets = filterWheelsetsByOwnership ? eligibleWheelsets.filter(w => ownedWheelKeys.has(w.key)) : eligibleWheelsets
-  // Never list the same bike twice: a bike's Colourways become one frame,
-  // led by the name the rider owns, here - after the Garage and the stages,
-  // before anything selects from the pool - so the wheel cap, the simulated
-  // window, pagination and the Climb trade only ever see one frame per bike.
-  // Lifted while searching, for the same reason `isHiddenHalo` above is:
-  // tidiness is not a reason to answer "nothing matches" to someone who typed
-  // a real bike's name. And for Wheel alternatives, whose pool is the one
-  // frame a row opened - a searched row may be any of the names.
-  if (!search && wheelsForFrame === undefined) allFrames = collapseColourways(allFrames, ownedStages)
-  const rankable = allFrames.filter(f => !isHiddenHalo(f))
-  const frames = category ? rankable.filter(f => f.category === category) : rankable
+  const {
+    eligibleFrames, eligibleWheelsets, allFrames, wheelsets, ownedFrameNames, isHiddenHalo, frames
+  } = eligiblePool(options, ride, search)
   // The wheel-options drill-down: same request, same filters, same rider -
   // only the frame pool narrows, to the one frame whose card was opened.
   // Answering it here rather than from a second endpoint is what keeps the
@@ -540,12 +487,15 @@ export async function runRecommendPipeline(
       candidates.push(...pageCombos)
     }
     if (otherKindOnRank1) candidates.push(otherKindOnRank1)
-    climbTrade = pickClimbTrade(ride.climbs, timingOf(rank1!), candidates
+    const rank1Setup = { frameId: rank1!.frame.id, wheelKey: rank1!.frame.hasFixedWheels ? undefined : rank1!.wheelset?.key }
+    climbTrade = pickClimbTrade(ride.climbs, { ...timingOf(rank1!), ...rank1Setup }, candidates
       .filter(combo => combo !== rank1)
       .map(combo => ({
         frameName: combo.frame.name,
         wheelsetName: combo.wheelset?.name,
         sameFrame: combo.frame.id === rank1!.frame.id,
+        frameId: combo.frame.id,
+        wheelKey: combo.frame.hasFixedWheels ? undefined : combo.wheelset?.key,
         timing: timingOf(combo)
       })))
   }

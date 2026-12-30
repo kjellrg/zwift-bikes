@@ -45,8 +45,20 @@ numbers are backed by verified test data or an estimate.*
   setup within your filters with the best you own. Finish grades and sections
   are only stated where the course data supports them, so some are missing or
   marked unavailable. "Best in your Garage" requires you to own every part you
-  can choose, but not assigned frames or built-in wheels. Choose races and
-  routes, races only, or off under Show briefings on the Profile page.
+  can choose, but not assigned frames or built-in wheels. Choose races only
+  (the default), races and routes, or off under Show briefings on the Profile
+  page.
+- **Compare two setups on one effort.** Open **Compare setups** in a briefing
+  and pick a climb, sprint, key section or the final 1 km, 500 m or 300 m. It
+  starts with the fastest setup over the whole ride against the fastest on
+  that effort, and you can change either. Finding that setup times every
+  eligible one in your browser: on a very long ride this can take a minute or
+  more, with progress shown and a way to cancel. It shows what the choice gains on
+  the effort and over the whole ride, stretch by stretch. The page link keeps
+  the effort and any setups you chose, never your settings or times; the
+  recipient's own profile and rules apply. These are modelled times for one
+  rider from the start, not a prediction of staying in the bunch, scoring
+  points or winning.
 - **Browse race events** on the events calendar — a hand-picked selection of
   race series (not every event on Zwift), with bike recommendations for each
   event's route. A race page's briefing follows your race group's course and

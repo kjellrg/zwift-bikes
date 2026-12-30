@@ -6,6 +6,10 @@ const aethos = {
   wheelsetName: 'Princeton Wake 6560 White',
   sameFrame: false,
   climbName: 'Innsbruck KOM',
+  climbSlug: 'innsbruck-kom',
+  fromKm: 29.8,
+  setup: { frameId: 2, wheelKey: 'princeton' },
+  rank1: { frameId: 1, wheelKey: 'tron-wheels' },
   passes: 1,
   gainSec: 21.56,
   costSec: 7.49
