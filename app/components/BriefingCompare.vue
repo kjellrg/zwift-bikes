@@ -3,7 +3,8 @@ import type { CompareFrameOption, CompareResponse, CompareResult, CompareSetup, 
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { distanceText } from '#shared/utils/courseWording'
 import { isWheelsetCompatible, matchesSearch } from '#shared/utils/scoring'
-import { formatSetupGap } from '#shared/utils/setupGap'
+import { effortWindow, formatSetupGap, gapTakeaway } from '#shared/utils/setupGap'
+import { SILHOUETTE_MIN_SPAN_M } from '#shared/utils/silhouette'
 import { targetEfforts, type TargetEffort, type TargetKind } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
 import { setupComparisonKey, type CompareShortcut } from '../composables/useSetupComparison'
@@ -282,6 +283,8 @@ interface Stretch {
 }
 
 const EFFORT_NAMES = { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }
+/** A name as it reads mid-sentence: an effort with none of its own is "the climb", a Finish "the final 300 m". */
+const inSentence = (name: string) => Object.values(EFFORT_NAMES).includes(name) || name.startsWith('Final ') ? `the ${name.toLowerCase()}` : name
 const within = (stretch: { fromM: number, toM: number }, range: { fromM: number, toM: number }) => stretch.fromM >= range.fromM - 0.5 && stretch.toM <= range.toM + 0.5
 
 function nameStretch(row: { fromM: number, toM: number }): Pick<Stretch, 'chosen' | 'feature' | 'lap'> {
@@ -316,9 +319,7 @@ const rows = computed(() => {
   return stretches.map((stretch, i) => {
     total += stretch.gapSec
     const next = stretches[i + 1]?.feature
-    // An effort with no name of its own reads as "the climb".
-    const to = next && Object.values(EFFORT_NAMES).includes(next) ? `the ${next.toLowerCase()}` : next
-    const road = to ? `${i ? 'Approach' : 'Start'} to ${to}` : 'Run to the finish'
+    const road = next ? `${i ? 'Approach' : 'Start'} to ${inSentence(next)}` : 'Run to the finish'
     return { ...stretch, total, name: stretch.feature ? [stretch.feature, stretch.lap].filter(Boolean).join(' · ') : road }
   })
 })
@@ -340,55 +341,96 @@ const signedSeconds = (seconds: number) => {
   return `${size === 0 ? '' : seconds > 0 ? '+' : '−'}${size} s`
 }
 
+const range = ref<'ride' | 'effort'>('ride')
+const RANGES = [{ value: 'ride', label: 'Whole ride' }, { value: 'effort', label: 'This effort' }] as const
+const detailsOpen = ref(true)
+
+const takeaway = computed(() => result.value && target.value
+  ? gapTakeaway(result.value.targetGapSec, result.value.finishGapSec, inSentence(target.value.name))
+  : '')
+
+/** Elevation at `atM`, between the two profile points around it. */
+function elevationAt(points: readonly { distanceM: number, elevationM: number }[], atM: number) {
+  const after = points.findIndex(point => point.distanceM >= atM)
+  if (after <= 0) return points.at(after)!.elevationM
+  const a = points[after - 1]!
+  const b = points[after]!
+  return a.elevationM + (b.elevationM - a.elevationM) * ((atM - a.distanceM) / (b.distanceM - a.distanceM || 1))
+}
+
 const chart = computed(() => {
   const found = result.value
   const profile = settled.value?.profile()
   const effort = target.value
   if (!found || !effort) return undefined
   const totalM = found.points.at(-1)!.atM
-  const totalKm = totalM / 1000
-  const x = (atM: number) => (atM / totalM * WIDTH).toFixed(1)
-  const percent = (atM: number) => atM / totalM * 100
+  const zoomed = range.value === 'effort'
+  const view = zoomed ? effortWindow(effort, totalM) : { fromM: 0, toM: totalM }
+  const spanM = view.toM - view.fromM
+  const percent = (atM: number) => (atM - view.fromM) / spanM * 100
+  const x = (atM: number) => (percent(atM) * WIDTH / 100).toFixed(1)
+  const shown = (atM: number) => atM >= view.fromM - 0.5 && atM <= view.toM + 0.5
+  const points = found.points.filter(point => shown(point.atM))
 
-  const gaps = found.points.map(point => point.gapSec)
-  const low = Math.min(0, ...gaps)
-  const high = Math.max(0, ...gaps)
+  const gaps = points.map(point => point.gapSec)
+  // The whole Ride is read against level terms; a zoom, against its own gaps.
+  const low = Math.min(...gaps, ...(zoomed ? [] : [0]))
+  const high = Math.max(...gaps, ...(zoomed ? [] : [0]))
   const step = GAP_STEPS.find(size => (high - low) / size <= 2.5) ?? GAP_STEPS.at(-1)!
   const bottom = Math.floor(low / step + 1e-6)
   const top = Math.max(bottom + 1, Math.ceil(high / step - 1e-6))
   const y = (gapSec: number) => GAP_BOTTOM - (gapSec / step - bottom) / (top - bottom) * (GAP_BOTTOM - GAP_TOP)
 
-  const kmStep = KM_STEPS.find(size => totalKm / size <= 6) ?? KM_STEPS.at(-1)!
-  // A tick too close to the end would run into the total.
-  const xTicks = Array.from({ length: Math.floor(totalKm / kmStep) + 1 }, (_, i) => Number((i * kmStep).toFixed(1)))
-    .filter(km => (totalKm - km) / totalKm > 0.12)
+  const [fromKm, toKm, spanKm] = [view.fromM / 1000, view.toM / 1000, spanM / 1000]
+  const kmStep = KM_STEPS.find(size => spanKm / size <= 6) ?? KM_STEPS.at(-1)!
+  const firstTick = Math.ceil(fromKm / kmStep)
+  const ticks = Array.from({ length: Math.floor(toKm / kmStep) - firstTick + 1 }, (_, i) => Number(((firstTick + i) * kmStep).toFixed(1)))
+    .map(at => ({ at, percent: percent(at * 1000) }))
+    // Clear of the edges when zoomed; of the total at the end of a whole Ride.
+    .filter(tick => zoomed ? tick.percent > 6 && tick.percent < 94 : tick.percent < 88)
 
-  const gapAt = (atM: number) => found.points.reduce((best, point) => Math.abs(point.atM - atM) < Math.abs(best.atM - atM) ? point : best).gapSec
-  const dots = [effort.fromM, effort.toM, totalM].map(atM => ({ left: `${percent(atM)}%`, top: `${y(gapAt(atM))}px` }))
+  const gapAt = (atM: number) => points.reduce((best, point) => Math.abs(point.atM - atM) < Math.abs(best.atM - atM) ? point : best).gapSec
+  const dots = [effort.fromM, effort.toM, view.toM].map(atM => ({ left: `${percent(atM)}%`, top: `${y(gapAt(atM))}px` }))
 
-  // The effort's name sits beside its shading, on whichever side has room.
-  const before = percent(effort.fromM) > 35
-  const effortLabel = before
-    ? { text: `${effort.name} →`, style: { right: `${100 - percent(effort.fromM)}%`, maxWidth: `${percent(effort.fromM)}%` } }
-    : { text: `← ${effort.name}`, style: { left: `${percent(effort.toM)}%`, maxWidth: `${100 - percent(effort.toM)}%` } }
+  // The effort's name sits beside its shading, on whichever side has room; zoomed, the shading is wide enough to hold it.
+  const effortLabel = zoomed
+    ? { text: effort.name, style: { left: `${percent(effort.fromM)}%`, maxWidth: `${percent(effort.toM) - percent(effort.fromM)}%` } }
+    : percent(effort.fromM) > 35
+      ? { text: `${effort.name} →`, style: { right: `${100 - percent(effort.fromM)}%`, maxWidth: `${percent(effort.fromM)}%` } }
+      : { text: `← ${effort.name}`, style: { left: `${percent(effort.toM)}%`, maxWidth: `${100 - percent(effort.toM)}%` } }
 
-  // The floor keeps flat road at the lowest point of the course visible.
-  const outline = profile?.points.map(point => `${(point.x * WIDTH).toFixed(1)},${(PROFILE_BOTTOM - PROFILE_FLOOR - point.y * (PROFILE_BOTTOM - PROFILE_FLOOR - PROFILE_TOP)).toFixed(1)}`).join(' L')
+  let area: string | undefined
+  if (profile?.points.length) {
+    const road = [
+      { distanceM: view.fromM, elevationM: elevationAt(profile.points, view.fromM) },
+      ...profile.points.filter(point => point.distanceM > view.fromM && point.distanceM < view.toM),
+      { distanceM: view.toM, elevationM: elevationAt(profile.points, view.toM) }
+    ]
+    const heights = road.map(point => point.elevationM)
+    const floorM = Math.min(...heights)
+    const riseM = Math.max(Math.max(...heights) - floorM, SILHOUETTE_MIN_SPAN_M)
+    // The floor keeps flat road at the lowest point on show visible.
+    const outline = road.map(point => `${x(point.distanceM)},${(PROFILE_BOTTOM - PROFILE_FLOOR - (point.elevationM - floorM) / riseM * (PROFILE_BOTTOM - PROFILE_FLOOR - PROFILE_TOP)).toFixed(1)}`).join(' L')
+    area = `M0,${PROFILE_BOTTOM} L${outline} L${WIDTH},${PROFILE_BOTTOM} Z`
+  }
+
   return {
-    area: outline ? `M0,${PROFILE_BOTTOM} L${outline} L${WIDTH},${PROFILE_BOTTOM} Z` : undefined,
-    line: `M${found.points.map(point => `${x(point.atM)},${y(point.gapSec).toFixed(1)}`).join(' L')}`,
+    area,
+    line: `M${points.map(point => `${x(point.atM)},${y(point.gapSec).toFixed(1)}`).join(' L')}`,
     targetX: x(effort.fromM),
-    targetWidth: x(effort.toM - effort.fromM),
+    targetWidth: ((effort.toM - effort.fromM) / spanM * WIDTH).toFixed(1),
     yTicks: Array.from({ length: top - bottom + 1 }, (_, i) => (bottom + i) * step).map(gapSec => ({ label: signedSeconds(gapSec), y: y(gapSec) })),
     xTicks: [
       // A phone has room for every other tick, and none close to the total.
-      ...xTicks.map((km, i) => ({ label: `${km} km`, left: `${km / totalKm * 100}%`, class: [km ? '-translate-x-1/2' : '', i % 2 || (totalKm - km) / totalKm < 0.2 ? 'max-sm:hidden' : ''] })),
-      { label: `${Number(totalKm.toFixed(1))} km`, left: '100%', class: ['-translate-x-1/2'] }
+      ...ticks.map((tick, i) => ({ label: `${tick.at} km`, left: `${tick.percent}%`, class: [tick.percent ? '-translate-x-1/2' : '', i % 2 || (!zoomed && tick.percent > 80) ? 'max-sm:hidden' : ''] })),
+      ...(zoomed ? [] : [{ label: `${Number(toKm.toFixed(1))} km`, left: '100%', class: ['-translate-x-1/2'] }])
     ],
     dots,
-    end: { label: signedSeconds(found.finishGapSec), top: dots[2]!.top },
+    end: { label: signedSeconds(gapAt(view.toM)), top: dots[2]!.top },
     effortLabel,
-    label: `Cumulative gap, B minus A, over ${totalKm.toFixed(1)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
+    label: zoomed
+      ? `Cumulative gap, B minus A, around ${effort.name}, from ${km(view.fromM)} to ${km(view.toM)} km. The section table has the numbers.`
+      : `Cumulative gap, B minus A, over ${spanKm.toFixed(1)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
   }
 })
 
@@ -714,13 +756,40 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
             </div>
           </dl>
 
-          <details>
+          <p
+            class="px-4 text-highlighted"
+            data-takeaway
+          >
+            {{ takeaway }}
+          </p>
+
+          <details
+            :open="detailsOpen"
+            @toggle="detailsOpen = ($event.target as HTMLDetailsElement).open"
+          >
             <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
               Section table and gap chart
             </summary>
+            <div
+              role="group"
+              aria-label="Chart range"
+              class="mt-3 inline-flex rounded-md border border-default p-0.5 text-xs"
+            >
+              <button
+                v-for="option in RANGES"
+                :key="option.value"
+                type="button"
+                class="cursor-pointer rounded px-2.5 py-1 font-semibold"
+                :class="range === option.value ? 'bg-inverted text-inverted' : 'text-toned hover:text-highlighted'"
+                :aria-pressed="range === option.value"
+                @click="range = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </div>
             <figure
               v-if="chart"
-              class="mt-3"
+              class="mt-2"
             >
               <figcaption class="text-xs text-muted">
                 Modelled time compared with A. Above 0 s B is behind, below it B is ahead. The shaded part is the chosen effort.

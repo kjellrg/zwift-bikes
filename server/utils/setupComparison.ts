@@ -9,7 +9,7 @@ import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { rideForRoute } from '../../shared/utils/recommendRide'
 import { isWheelsetCompatible, matchesSearch, rankCombos, searchCombos } from '../../shared/utils/scoring'
-import { splitBoundaries, splitGaps } from '../../shared/utils/setupGap'
+import { effortWindow, splitBoundaries, splitGaps } from '../../shared/utils/setupGap'
 import { targetEfforts } from '../../shared/utils/targetEfforts'
 import type { CompareRouteQuery } from './apiQuerySchemas'
 import { fastestSetup } from './briefingComparison'
@@ -18,6 +18,7 @@ import { orderByEstimate } from './estimateOrder'
 import { rankingRequestFromQuery } from './rankRide'
 
 const CHART_POINTS = 150
+const ZOOM_POINTS = 60
 
 interface Pair {
   frame: ClassifiedBikeFrame
@@ -138,7 +139,10 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
   const highlighted = keySections(ride, measuredEdges(ride.route, ride.laps), totalM).flatMap(section => section.passes)
   const boundaries = splitBoundaries(totalM, [target, ...highlighted])
   const sampled = Array.from({ length: CHART_POINTS }, (_, i) => totalM * i / CHART_POINTS)
-  const positions = splitBoundaries(totalM, [...boundaries, ...sampled].map(atM => ({ fromM: atM, toM: atM })))
+  // The chart zoomed on the effort needs finer points than the whole Ride's.
+  const shown = effortWindow(target, totalM)
+  const zoomed = Array.from({ length: ZOOM_POINTS + 1 }, (_, i) => shown.fromM + (shown.toM - shown.fromM) * i / ZOOM_POINTS)
+  const positions = splitBoundaries(totalM, [...boundaries, ...sampled, ...zoomed].map(atM => ({ fromM: atM, toM: atM })))
   // `positions` merges points within a centimetre, so a boundary is looked up as its nearest.
   const indexOf = (atM: number) => positions.reduce((best, p, i) => (Math.abs(p - atM) < Math.abs(positions[best]! - atM) ? i : best), 0)
 

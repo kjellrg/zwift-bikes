@@ -101,7 +101,7 @@ test.describe('setup comparison', () => {
     await frame(page, 'B').selectOption(pick)
     await expect.poll(() => param(page, 'compare')).toBe(target)
 
-    await card(page).getByText('Section table and gap chart').click()
+    // The chart and table need no opening.
     const table = card(page).getByRole('table', { name: /How the gap changes/ })
     await expect(table).toBeVisible(SLOW)
     // The last row's running total is the whole ride's figure, and the chosen effort is one row with the effort's own.
@@ -118,6 +118,15 @@ test.describe('setup comparison', () => {
     await expect(card(page).getByRole('img', { name: /Cumulative gap/ }).locator('[data-gap-line]')).toBeAttached()
     await expect(card(page).locator('[data-gap-tick]').filter({ hasText: /^0 s$/ })).toBeVisible()
     await expect(card(page).locator('[data-gap-end]')).toHaveText(/^([+−][\d.]+|0) s$/)
+    await expect(result(page).locator('[data-takeaway]')).toHaveText(/^B .+ on the rest of the ride\.$/)
+
+    const chart = card(page).getByRole('img', { name: /Cumulative gap/ })
+    const whole = await chart.locator('[data-gap-line]').getAttribute('d')
+    const zoom = card(page).getByRole('button', { name: 'This effort', exact: true })
+    await zoom.click()
+    await expect(zoom).toHaveAttribute('aria-pressed', 'true')
+    await expect(chart).toHaveAccessibleName(/around .+, from [\d.]+ to [\d.]+ km/)
+    await expect(chart.locator('[data-gap-line]')).not.toHaveAttribute('d', whole!)
     await expectNoHorizontalOverflow(page)
   })
 
