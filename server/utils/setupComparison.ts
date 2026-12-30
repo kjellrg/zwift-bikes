@@ -4,9 +4,11 @@ import { measuredEdges } from '../../shared/utils/courseElevation'
 import { keySections } from '../../shared/utils/courseKeySections'
 import { estimateFinishTimeSec } from '../../shared/utils/finishTime'
 import { resolveDraft, simulateRoute, wheelKind } from '../../shared/utils/physics'
+import { orderBySimulatedTime, SIMULATED_ORDER_MARGIN } from '../../shared/utils/physics/simulatedOrdering'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
+import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { rideForRoute } from '../../shared/utils/recommendRide'
-import { isWheelsetCompatible, rankCombos } from '../../shared/utils/scoring'
+import { isWheelsetCompatible, matchesSearch, rankCombos, searchCombos } from '../../shared/utils/scoring'
 import { splitBoundaries, splitGaps } from '../../shared/utils/setupGap'
 import { targetEfforts } from '../../shared/utils/targetEfforts'
 import type { CompareRouteQuery } from './apiQuerySchemas'
@@ -32,8 +34,12 @@ const setupId = ({ frame, wheelset }: Pair) => `${frame.id}:${frame.hasFixedWhee
 export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, simulate: typeof simulateRoute = simulateRoute): CompareResponse {
   const ride = rideForRoute(route, query.laps, query.excludeTT, query.includeLeadIn)
   const { options, rider } = rankingRequestFromQuery(query)
-  const { frames, ownedFrames, wheelsets, isHiddenHalo, filterFramesByOwnership, filterWheelsetsByOwnership } = eligiblePool(options, ride)
+  const { search } = options
+  const { frames, ownedFrames, wheelsets, isHiddenHalo, filterFramesByOwnership, filterWheelsetsByOwnership } = eligiblePool(options, ride, search)
   const { weightKg, heightCm, powerW } = rider!
+  const hasPairing = (frame: ClassifiedBikeFrame) => frame.hasFixedWheels
+    ? matchesSearch(search, frame.name)
+    : wheelsets.some(w => isWheelsetCompatible(frame, w) && matchesSearch(search, frame.name, w.name))
 
   const source = (frame: ClassifiedBikeFrame): EquipmentSource =>
     frame.id === options.frameId ? 'supplied' : frame.id.toString() in options.garage.frames ? 'owned' : 'unowned'
@@ -46,13 +52,16 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
     const wheelKey = id.slice(colon + 1)
     const frame = pinnable.find(f => f.id === frameId)
     if (colon < 0 || !frame) return undefined
-    if (frame.hasFixedWheels) return wheelKey ? undefined : { frame }
+    if (frame.hasFixedWheels) return wheelKey || !matchesSearch(search, frame.name) ? undefined : { frame }
     const wheelset = wheelsets.find(w => w.key === wheelKey)
-    return wheelset && isWheelsetCompatible(frame, wheelset) ? { frame, wheelset } : undefined
+    return wheelset && isWheelsetCompatible(frame, wheelset) && matchesSearch(search, frame.name, wheelset.name) ? { frame, wheelset } : undefined
   }
-  const pinned = query.a !== undefined && query.b !== undefined ? { a: resolve(query.a), b: resolve(query.b) } : undefined
+  // A link naming one setup is still a manual comparison, short of the other.
+  const pinned = query.a !== undefined || query.b !== undefined
+    ? { a: query.a === undefined ? undefined : resolve(query.a), b: query.b === undefined ? undefined : resolve(query.b) }
+    : undefined
 
-  const listed = [...new Set([...frames, ...(pinned ? [pinned.a, pinned.b].flatMap(p => p?.frame ?? []) : [])])]
+  const listed = [...new Set([...frames.filter(hasPairing), ...(pinned ? [pinned.a, pinned.b].flatMap(p => p?.frame ?? []) : [])])]
   const offered: CompareOptions = {
     frames: listed.map((frame): CompareFrameOption => ({
       frameId: frame.id,
@@ -62,13 +71,14 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
       fixedWheels: Boolean(frame.hasFixedWheels),
       source: source(frame)
     })).sort((a, b) => a.frameName.localeCompare(b.frameName)),
-    wheels: wheelsets.map(wheelset => ({
+    wheels: wheelsets.filter(w => listed.some(frame => matchesSearch(search, frame.name, w.name))).map(wheelset => ({
       key: wheelset.key,
       name: wheelset.name,
       crrClass: wheelset.crrClass,
       kind: wheelKind(wheelset),
       owned: options.garage.wheels.has(wheelset.key)
     })).sort((a, b) => a.name.localeCompare(b.name)),
+    search,
     garageFallback: {
       frames: options.garage.ownedOnly && !filterFramesByOwnership,
       wheels: options.garage.ownedOnly && !filterWheelsetsByOwnership
@@ -79,6 +89,7 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
   if (!target || target.unavailable) return { status: 'problem', problem: 'target-unavailable', options: offered }
 
   const pool = rankCombos(ride.route, frames, wheelsets, frames.length * Math.max(1, wheelsets.length))
+    .filter(({ frame, wheelset }) => matchesSearch(search, frame.name, wheelset?.name))
   if (pool.length < 2) return { status: 'problem', problem: 'too-few', options: offered }
 
   const invalid = pinned ? (['a', 'b'] as CompareSide[]).filter(side => !pinned[side]) : []
@@ -96,7 +107,12 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
     b = pinned.b!
   } else {
     const estimate = (combo: ComboScore) => estimateFinishTimeSec(ride.route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, ride.laps, draft.estimate)
-    a = fastestSetup(orderByEstimate(pool, estimate), combo => time(combo, []).finishSec)!.combo
+    const estimated = orderByEstimate(pool, estimate)
+    const finishSec = (combo: ComboScore) => time(combo, []).finishSec
+    // A searched Ranking keeps every match, so its rank 1 is found without the one-wheel-per-frame cap.
+    a = search
+      ? orderBySimulatedTime(searchCombos(estimated, search), RECOMMEND_MAX_LIMIT + SIMULATED_ORDER_MARGIN, finishSec).ordered[0]!
+      : fastestSetup(estimated, finishSec)!.combo
     const fastest = query.fastest === undefined ? undefined : resolve(query.fastest)
     if (!fastest || !frames.includes(fastest.frame)) {
       return {
@@ -106,9 +122,10 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
           geometry: ride.planGeometry(),
           rider: rider!,
           draft: options.draft,
+          search,
           fromM: target.fromM,
           toM: target.toM,
-          frames,
+          frames: frames.filter(hasPairing),
           wheelsets,
           incumbent: setupId(a)
         }

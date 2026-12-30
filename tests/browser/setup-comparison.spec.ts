@@ -167,6 +167,29 @@ test.describe('setup comparison', () => {
     await expect(result(page)).toHaveCount(0)
   })
 
+  test('compares within the Ranking\'s search, and keeps one linked setup while asking for the other', async ({ page }) => {
+    await seedPreferences(page, { showBriefings: 'all' })
+    const requests = compareRequests(page)
+    await visit(page, `${ROUTE}?bike=alpecin+premier&compare=f%3A300`)
+    await expect(result(page)).toContainText('Canyon Aeroad CFR Alpecin Premier-Tech', SLOW)
+    expect(requests.at(-1)!.searchParams.get('search')).toBe('alpecin premier')
+    await expect(frame(page, 'A').locator('option:not([disabled])')).toHaveText(['Canyon Aeroad CFR Alpecin Premier-Tech (stage 5)'])
+
+    const kept = `${await frame(page, 'A').inputValue()}:${await card(page).getByRole('combobox', { name: 'Setup A wheels' }).inputValue()}`
+    await visit(page, `${ROUTE}?compare=f%3A300&a=${encodeURIComponent(kept)}`)
+    await expect(card(page)).toContainText('Setup B is missing. Choose a replacement.', SLOW)
+    await expect(frame(page, 'A')).toHaveValue(kept.split(':')[0]!)
+    await expect(frame(page, 'B')).toHaveValue('')
+    expect(param(page, 'a')).toBe(kept)
+
+    await frame(page, 'B').selectOption(kept.split(':')[0]!)
+    await expect(result(page)).toContainText('Over the whole ride: B is', SLOW)
+    expect(param(page, 'a')).toBe(kept)
+
+    await visit(page, `${ROUTE}?compare=f%3A300&b=nonsense`)
+    await expect(card(page)).toContainText('Setup A is missing. Choose a replacement.', SLOW)
+  })
+
   test('shows the search on a long ride, and lets the rider cancel it', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
     const requests = compareRequests(page)

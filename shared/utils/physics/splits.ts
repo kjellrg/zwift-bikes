@@ -18,10 +18,9 @@ export function simulateSplits(
 ): { finishSec: number, elapsedSec: number[] } {
   const result = simulate({
     rider, frame, wheelset,
-    geometry: stopAtM === undefined ? geometry : { ...geometry, totalDistanceM: stopAtM },
+    geometry,
+    stopAtM,
     dtSec: defaultDtSec(geometry.totalDistanceM),
-    // Short of the Finish, extrapolating a settled speed would part from the full run.
-    steadyStateToleranceMps2: stopAtM === undefined ? undefined : 0,
     boundariesM: splitsM,
     powerSegmentsW: draft.plan?.powerSegmentsW,
     powerScaleAtSpeed: draft.powerScaleAtSpeed

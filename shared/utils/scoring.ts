@@ -197,6 +197,11 @@ export function rankCombos(route: RouteWithMeta, frames: ClassifiedBikeFrame[], 
  * comment) - so callers should skip this step entirely while a `search`
  * filter is active, to keep every real match reachable.
  */
+/** Whether a pairing answers a Directed search, already trimmed and lowercased; no term matches all. */
+export function matchesSearch(search: string | undefined, frameName: string, wheelsetName?: string): boolean {
+  return !search || frameName.toLowerCase().includes(search) || Boolean(wheelsetName?.toLowerCase().includes(search))
+}
+
 /**
  * Applies a `search` term (already trimmed and lowercased by the caller) to an
  * already-fully-ranked `combos` list: every row matching on either half of the
@@ -217,8 +222,8 @@ export function rankCombos(route: RouteWithMeta, frames: ClassifiedBikeFrame[], 
  * all) comes out exactly as it went in.
  */
 export function searchCombos(combos: ComboScore[], search: string): ComboScore[] {
-  const matchesFrameName = (combo: ComboScore) => combo.frame.name.toLowerCase().includes(search)
-  const hits = combos.filter(combo => matchesFrameName(combo) || combo.wheelset?.name.toLowerCase().includes(search))
+  const matchesFrameName = (combo: ComboScore) => matchesSearch(search, combo.frame.name)
+  const hits = combos.filter(combo => matchesSearch(search, combo.frame.name, combo.wheelset?.name))
   return [...hits.filter(matchesFrameName), ...hits.filter(combo => !matchesFrameName(combo))]
 }
 

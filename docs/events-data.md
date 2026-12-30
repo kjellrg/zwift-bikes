@@ -105,7 +105,7 @@ wheels need no Garage entry. In Profile, **Show briefings** controls the
 card, its markers and **Compare setups** together: races only (default), races
 and routes, or off.
 
-**Compare setups** follows the ranking's rules, filters and Garage (including
+**Compare setups** follows the ranking's rules, filters, search and Garage (including
 its fallback to all equipment when the Garage has none), not the ownership
 test above. Its times are modelled, not a prediction of a race result.
 

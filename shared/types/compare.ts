@@ -34,6 +34,8 @@ export interface CompareWheelOption {
 export interface CompareOptions {
   frames: CompareFrameOption[]
   wheels: CompareWheelOption[]
+  /** The Ranking's Directed search, which only matching pairings answer. */
+  search?: string
   /** "My garage only" was asked for, but the Garage holds none of these, so all are offered. */
   garageFallback: { frames: boolean, wheels: boolean }
 }
@@ -84,6 +86,7 @@ export interface TargetSearch {
   toM: number
   frames: ClassifiedBikeFrame[]
   wheelsets: Wheelset[]
+  search?: string
   /** The whole-Ride winner, `frameId:wheelKey`. */
   incumbent: string
 }

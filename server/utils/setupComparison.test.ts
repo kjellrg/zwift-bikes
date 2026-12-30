@@ -150,6 +150,89 @@ describe('compareSetups', () => {
     }
   })
 
+  it('times a short Finish target in a worker as the displayed result does', () => {
+    const douce = getRouteBySlug('douce-france')!
+    const venge = getFrames().find(f => f.name === 'Specialized Venge S-Works 2019')!
+    const filante = getFrames().find(f => f.name === 'Wilier Filante SLR ID2 Team')!
+    const alpinist = getWheelsets().find(w => w.name === 'Roval Alpinist CLX')!
+    const [a, b] = [id(venge.id, alpinist.key), id(filante.id, alpinist.key)]
+    const params = { ...rider, target: finish, ownedOnly: 'true', owned: JSON.stringify({ [venge.id]: 0, [filante.id]: 0 }), ownedWheels: JSON.stringify([alpinist.key]) }
+    const compare = (extra: Record<string, string> = {}) => compareSetups(douce, compareRouteQuerySchema.parse({ ...params, ...extra }))
+
+    const suggested = compare()
+    if (suggested.status !== 'search') throw new Error(suggested.status)
+    const timer = targetTimer(suggested.search)
+    const candidates = targetCandidates(suggested.search)
+    const shown = ok(compare({ a, b }))
+
+    for (const setup of [shown.a, shown.b]) {
+      expect(timer(candidates.find(c => c.id === setup.id)!)).toBeCloseTo(setup.targetSec, 9)
+    }
+  })
+
+  it.each(['a', 'b'] as const)('keeps the one setup a link names as %s and asks for the other', (side) => {
+    const only = id(garageFrames[0]!.id, garageWheels[0]!.key)
+    const response = ask({ ...garage, target: finish, [side]: only })
+
+    expect(response).toMatchObject({ status: 'problem', problem: 'invalid-setup', sides: [side === 'a' ? 'b' : 'a'] })
+  })
+
+  it.each(['nonsense', '1:', ':'])('asks for replacements for the unreadable setup %s', (bad) => {
+    expect(ask({ ...garage, target: finish, a: bad })).toMatchObject({ status: 'problem', problem: 'invalid-setup', sides: ['a', 'b'] })
+  })
+
+  it('offers no frame that none of the Garage wheels fit, keeping built-in wheels', () => {
+    const gravelFrame = getFrames().find(f => f.category === 'gravel' && !f.hasFixedWheels)!
+    const fixed = getFrames().find(f => f.hasFixedWheels && f.category !== 'tt')!
+    const result = ok(ask({
+      target: finish, ownedOnly: 'true',
+      owned: JSON.stringify({ [gravelFrame.id]: 0, [fixed.id]: 0, [garageFrames[0]!.id]: 0 }),
+      ownedWheels: JSON.stringify([garageWheels[0]!.key])
+    }))
+
+    expect(result.options.frames.map(f => f.frameId).sort()).toEqual([fixed.id, garageFrames[0]!.id].sort())
+  })
+
+  describe('under a Directed search', () => {
+    const rank1 = async (params: Record<string, string>) => {
+      const outcome = await rankRideForQuery(
+        { kind: 'route', route },
+        recommendRouteQuerySchema.parse({ ...rider, ...params, maxWheelsetsPerFrame: 1 }),
+        { killSwitches: DEFAULT_SITE_FLAGS.killSwitches }
+      )
+      if (outcome.status !== 'answer') throw new Error(outcome.status)
+      const { frame, wheelset } = outcome.ranking.combos[0]!
+      return id(frame.id, wheelset!.key)
+    }
+
+    it('reaches the Colourway the Ranking does, in both modes', async () => {
+      const hidden = getFrames().find(f => f.name === 'Canyon Aeroad CFR Alpecin Premier-Tech')!
+      const params = { search: 'alpecin premier' }
+      const response = compareSetups(route, compareRouteQuerySchema.parse({ ...rider, ...params, target: finish }))
+      if (response.status !== 'search') throw new Error(response.status)
+      expect(response.options.frames.map(f => f.frameId)).toEqual([hidden.id])
+      expect(response.search.incumbent).toBe(await rank1(params))
+
+      const manual = ok(ask({ ...params, target: finish, a: response.search.incumbent, b: response.search.incumbent }))
+      expect(manual.a.frameId).toBe(hidden.id)
+    })
+
+    it('narrows a wheel search to the matching pairings, with A the Ranking\'s rank 1', async () => {
+      const wheel = garageWheels[1]!
+      const params = { ...garage, search: wheel.name }
+      const result = ok(ask({ ...params, target: climb.id }))
+
+      expect(result.a.id).toBe(await rank1(params))
+      expect(result.b.wheelsetName).toBe(wheel.name)
+      expect(result.options.search).toBe(wheel.name.toLowerCase())
+      expect(result.options.wheels.map(w => w.name)).toEqual([wheel.name])
+
+      const outside = id(garageFrames[0]!.id, garageWheels[0]!.key)
+      expect(ask({ ...params, target: finish, a: result.a.id, b: outside }))
+        .toMatchObject({ status: 'problem', problem: 'invalid-setup', sides: ['b'] })
+    })
+  })
+
   it('searches every distinct pairing of a pool far larger than a sample', () => {
     const frames = measured.slice(0, 20)
     const wheels = roadWheels.slice(0, 15)

@@ -4,7 +4,7 @@ import { resolveDraft } from './physics/draft'
 import { comboPhysicsKey } from './physics/simulatedOrdering'
 import { RouteSimulationStallError, simulateRoute } from './physics/simulator'
 import { simulateSplits } from './physics/splits'
-import { isWheelsetCompatible } from './scoring'
+import { isWheelsetCompatible, matchesSearch } from './scoring'
 
 /**
  * The search for the setup fastest on a Target effort: every eligible pairing,
@@ -23,10 +23,11 @@ export interface TargetCandidate {
  * One candidate per distinct physics - colourways and re-skins time the same -
  * with the whole-Ride winner first, so it is kept unless strictly beaten.
  */
-export function targetCandidates({ frames, wheelsets, incumbent }: TargetSearch): TargetCandidate[] {
+export function targetCandidates({ frames, wheelsets, search, incumbent }: TargetSearch): TargetCandidate[] {
   const all = frames.flatMap((frame): TargetCandidate[] => frame.hasFixedWheels
     ? [{ id: `${frame.id}:`, frame }]
     : wheelsets.filter(w => isWheelsetCompatible(frame, w)).map(wheelset => ({ id: `${frame.id}:${wheelset.key}`, frame, wheelset })))
+    .filter(({ frame, wheelset }) => matchesSearch(search, frame.name, wheelset?.name))
   all.sort((a, b) => Number(b.id === incumbent) - Number(a.id === incumbent))
   const distinct = new Map<string, TargetCandidate>()
   for (const candidate of all) {

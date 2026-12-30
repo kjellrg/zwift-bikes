@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CompareFrameOption, CompareResponse, CompareResult, CompareSetup, CompareSide, CompareWheelOption } from '#shared/types/compare'
 import type { CourseFacts } from '#shared/utils/courseFacts'
-import { isWheelsetCompatible } from '#shared/utils/scoring'
+import { isWheelsetCompatible, matchesSearch } from '#shared/utils/scoring'
 import { formatSetupGap } from '#shared/utils/setupGap'
 import { targetEfforts, type TargetEffort, type TargetKind } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
@@ -98,7 +98,7 @@ watch(jumps, async () => {
 
 const requestQuery = computed(() => {
   if (!target.value) return undefined
-  const { search: _search, briefing: _briefing, offset: _offset, limit: _limit, ...query } = appliedQuery.value as Record<string, unknown>
+  const { briefing: _briefing, offset: _offset, limit: _limit, ...query } = appliedQuery.value as Record<string, unknown>
   return { ...query, target: target.value.id, ...pins.value }
 })
 const requestKey = computed(() => requestQuery.value && JSON.stringify([props.ride.course.slug, requestQuery.value]))
@@ -184,7 +184,9 @@ const problem = computed(() => {
   if (found.problem === 'target-unavailable') return 'This effort cannot be timed on this ride. Choose another.'
   const sides = found.sides?.map(side => side.toUpperCase()).join(' and ')
   if (found.problem === 'not-timeable') return `Setup ${sides} cannot finish this ride, so it cannot be timed.`
-  return `Setup ${sides} is not available on this ride under your filters, Garage and the race rules. Choose a replacement.`
+  const missing = found.sides?.filter(side => !pins.value?.[side]).map(side => side.toUpperCase())
+  if (missing?.length) return `Setup ${missing.join(' and ')} is missing. Choose a replacement.`
+  return `Setup ${sides} is not available on this ride under your search, filters, Garage and the race rules. Choose a replacement.`
 })
 
 const SIDES: CompareSide[] = ['a', 'b']
@@ -193,7 +195,7 @@ const SIDES: CompareSide[] = ['a', 'b']
 function picked(side: CompareSide): { frameId?: number, wheelKey?: string } {
   const invalid = response.value?.status === 'problem' && response.value.sides?.includes(side) && response.value.problem === 'invalid-setup'
   if (invalid) return {}
-  const id = pins.value?.[side] ?? suggestedId(side)
+  const id = pins.value ? pins.value[side] : suggestedId(side)
   if (!id) return {}
   const colon = id.indexOf(':')
   return { frameId: Number(id.slice(0, colon)), wheelKey: id.slice(colon + 1) }
@@ -201,7 +203,7 @@ function picked(side: CompareSide): { frameId?: number, wheelKey?: string } {
 
 const frameOf = (frameId: number | undefined): CompareFrameOption | undefined => options.value?.frames.find(frame => frame.frameId === frameId)
 const wheelsFor = (frame: CompareFrameOption | undefined): CompareWheelOption[] =>
-  frame && !frame.fixedWheels ? options.value!.wheels.filter(wheel => isWheelsetCompatible(frame, wheel)) : []
+  frame && !frame.fixedWheels ? options.value!.wheels.filter(wheel => isWheelsetCompatible(frame, wheel) && matchesSearch(options.value!.search, frame.frameName, wheel.name)) : []
 
 function pin(side: CompareSide, frameId: number, wheelKey?: string) {
   const frame = frameOf(frameId)
@@ -210,8 +212,9 @@ function pin(side: CompareSide, frameId: number, wheelKey?: string) {
   const wheel = wheels.find(entry => entry.key === wheelKey) ?? wheels[0]
   const id = `${frameId}:${frame.fixedWheels ? '' : wheel?.key ?? ''}`
   const other = side === 'a' ? 'b' : 'a'
-  // Where the other side has no setup yet, it starts from the same one.
-  const otherId = pins.value?.[other] ?? suggestedId(other) ?? id
+  // Where the other side has no setup yet, it starts from the same one. A side
+  // a link left out stays empty until the rider chooses it.
+  const otherId = pins.value ? pins.value[other] : suggestedId(other) ?? id
   pins.value = side === 'a' ? { a: id, b: otherId } : { a: otherId, b: id }
 }
 

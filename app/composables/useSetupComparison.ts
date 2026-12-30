@@ -6,8 +6,8 @@ export type CompareShortcut
     | { fromM: number, toM: number }
     | { climbSlug: string, fromKm: number }
 
-/** The manual pair, each side a `frameId:wheelKey`. */
-export interface ComparePins { a: string, b: string }
+/** The manual pair, each side a `frameId:wheelKey`; a link may name only one. */
+export interface ComparePins { a?: string, b?: string }
 
 /** Longer than any id a page of ours writes. */
 const PARAM_MAX_LENGTH = 100
@@ -66,7 +66,7 @@ export function useSetupComparison(page: 'route' | 'race', slug: () => string) {
       const a = bounded('a')
       const b = bounded('b')
       state.targetId.value = target
-      state.pins.value = target && a && b ? { a, b } : undefined
+      state.pins.value = target && (a || b) ? { a, b } : undefined
       state.shortcut.value = undefined
       state.linked.value = target !== undefined
       state.open.value = target !== undefined

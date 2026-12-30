@@ -322,9 +322,6 @@ export const compareRouteQuerySchema = z.object({
   if (query.weightKg === undefined && query.heightCm === undefined && query.powerW === undefined) {
     ctx.addIssue({ code: 'custom', message: 'A comparison needs `weightKg`, `heightCm` and `powerW`' })
   }
-  if ((query.a === undefined) !== (query.b === undefined)) {
-    ctx.addIssue({ code: 'custom', message: 'Pass both `a` and `b`, or neither' })
-  }
 })
 
 export type CompareRouteQuery = z.output<typeof compareRouteQuerySchema>
