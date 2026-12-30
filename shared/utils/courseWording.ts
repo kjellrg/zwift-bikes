@@ -1,4 +1,7 @@
-/** Display rounding for course facts. Facts are classified before they are rounded. */
+/** Display wording and rounding for course facts. Facts are classified before they are rounded. */
+
+/** What an effort with no name of its own is called. */
+export const EFFORT_LABEL = { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }
 
 export function distanceText(metres: number): string {
   if (Math.round(metres / 10) * 10 < 1000) return `${Math.round(metres / 10) * 10} m`

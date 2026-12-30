@@ -1,7 +1,7 @@
 import type { RecommendRide } from '../types/recommendRide'
 import { edgesBetween, measuredEdges, EPSILON, type ElevationEdge } from './courseElevation'
 import { sectionPasses, type SectionEffort, type SectionPass } from './courseKeySections'
-import { distanceText } from './courseWording'
+import { distanceText, EFFORT_LABEL } from './courseWording'
 
 /**
  * The Target efforts of a route or race Ride (see `CONTEXT.md`): single
@@ -11,12 +11,21 @@ import { distanceText } from './courseWording'
 
 export type TargetKind = 'climb' | 'sprint' | 'section' | 'finish'
 
-export interface TargetEffort {
+export interface EffortName {
+  /** `Itza KOM`, `Final 300 m`. */
+  name: string
+  /** The name as it reads mid-sentence: `Itza KOM`, `the final 300 m`, `the climb steep ramp`. */
+  inSentence: string
+}
+
+export interface TargetEffort extends EffortName {
   /** Lap-relative, so it survives a change that keeps the same pass. */
   id: string
   kind: TargetKind
-  /** `Itza KOM`, `Final 300 m`. */
-  name: string
+  /** `Lead-in` or `Lap 2`; empty where neither needs saying. */
+  lapText: string
+  /** Distance range from the start. */
+  rangeText: string
   /** Name, Lead-in or lap, and distance range from the start. */
   label: string
   fromM: number
@@ -55,18 +64,27 @@ function occurrenceText(ride: RecommendRide, lap: string): string {
   return ride.laps > 1 ? `Lap ${lap}` : ''
 }
 
+/** The name of efforts ridden together; one that opens with no name of its own reads with "the". */
+export function sectionName(efforts: readonly SectionEffort[]): EffortName {
+  const name = efforts.map(effort => effort.name ?? EFFORT_LABEL[effort.kind]).join(' + ')
+  const spoken = efforts.map(effort => effort.name ?? EFFORT_LABEL[effort.kind].toLowerCase()).join(' + ')
+  return { name, inSentence: efforts[0]!.name ? spoken : `the ${spoken}` }
+}
+
 export function targetEfforts(ride: RecommendRide): TargetEffort[] {
   const totalM = ride.totals.distanceKm * 1000
   const edges = measuredEdges(ride.route, ride.laps)
   const ids = new Set<string>()
   const efforts: TargetEffort[] = []
 
-  const add = (kind: TargetKind, key: string, name: string, lap: string, fromM: number, toM: number, unavailable?: string) => {
+  const add = (kind: TargetKind, key: string, { name, inSentence }: EffortName, lap: string, fromM: number, toM: number, unavailable?: string) => {
     let id = key
     for (let n = 2; ids.has(id); n++) id = `${key}:${n}`
     ids.add(id)
-    const label = [name, occurrenceText(ride, lap), `${km(fromM)}–${km(toM)} km`].filter(Boolean).join(' · ')
-    efforts.push({ id, kind, name, label, fromM, toM: Math.min(toM, totalM), ...(unavailable ? { unavailable } : {}) })
+    const lapText = occurrenceText(ride, lap)
+    const rangeText = `${km(fromM)}–${km(toM)} km`
+    const label = [name, lapText, rangeText].filter(Boolean).join(' · ')
+    efforts.push({ id, kind, name, inSentence, lapText, rangeText, label, fromM, toM: Math.min(toM, totalM), ...(unavailable ? { unavailable } : {}) })
   }
 
   const occurrences = [
@@ -81,23 +99,23 @@ export function targetEfforts(ride: RecommendRide): TargetEffort[] {
     // A named climb is modelled from its published facts even where the lap
     // is not measured; a sprint has no shape of its own to model.
     const modelled = kind === 'climb' ? ride.coverage.approximation !== 'aggregate' : covered(edges, fromM, toM)
-    add(kind, `${kind[0]}:${occurrence.slug}:${lap}`, occurrence.name, lap, fromM, toM,
+    add(kind, `${kind[0]}:${occurrence.slug}:${lap}`, { name: occurrence.name, inSentence: occurrence.name }, lap, fromM, toM,
       cut ? `The Ride ends before this ${noun} does` : modelled ? undefined : NOT_MEASURED)
   }
 
   const named = [...efforts]
   const repeats = (fromM: number, toM: number) => named.some(effort => Math.abs(effort.fromM - fromM) < SAME_STRETCH_M && Math.abs(effort.toM - toM) < SAME_STRETCH_M)
-  const addSection = (name: string, fromM: number, toM: number) => {
+  const addSection = (named: EffortName, fromM: number, toM: number) => {
     if (repeats(fromM, toM)) return
     const { lap, offsetM } = place(ride, fromM)
-    add('section', `k:${lap}:${Math.round(offsetM)}-${Math.round(offsetM + toM - fromM)}`, name, lap, fromM, toM)
+    add('section', `k:${lap}:${Math.round(offsetM)}-${Math.round(offsetM + toM - fromM)}`, named, lap, fromM, toM)
   }
-  const nameOf = (effort: SectionEffort) => effort.name ?? { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }[effort.kind]
   const addPass = (pass: SectionPass) => {
-    if (pass.efforts.length > 1) addSection(pass.efforts.map(nameOf).join(' + '), pass.fromM, pass.toM)
+    if (pass.efforts.length > 1) addSection(sectionName(pass.efforts), pass.fromM, pass.toM)
     for (const effort of pass.efforts) {
-      addSection(nameOf(effort), effort.fromM, effort.toM)
-      if (effort.steep) addSection(`${nameOf(effort)} steep ramp`, effort.steep.fromM, effort.steep.toM)
+      const own = sectionName([effort])
+      addSection(own, effort.fromM, effort.toM)
+      if (effort.steep) addSection({ name: `${own.name} steep ramp`, inSentence: `${own.inSentence} steep ramp` }, effort.steep.fromM, effort.steep.toM)
     }
   }
   sectionPasses(ride, edges, totalM).forEach(addPass)
@@ -106,7 +124,8 @@ export function targetEfforts(ride: RecommendRide): TargetEffort[] {
     if (lengthM > totalM) continue
     const fromM = totalM - lengthM
     const { lap } = place(ride, fromM)
-    add('finish', `f:${lengthM}`, `Final ${distanceText(lengthM)}`, lap, fromM, totalM,
+    const length = distanceText(lengthM)
+    add('finish', `f:${lengthM}`, { name: `Final ${length}`, inSentence: `the final ${length}` }, lap, fromM, totalM,
       covered(edges, fromM, totalM) ? undefined : NOT_MEASURED)
   }
   return efforts

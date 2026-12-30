@@ -1,7 +1,7 @@
 import type { RecommendRide } from '../types/recommendRide'
 import { RAMP_MIN_PERCENT, RAMP_WINDOWS_M, SUSTAINED_MIN_M, SUSTAINED_MIN_PERCENT, steepRamps, sustainedClimbs, type Stretch } from './courseClimbing'
 import { EPSILON, type ElevationEdge } from './courseElevation'
-import { distanceText, gradeText } from './courseWording'
+import { distanceText, EFFORT_LABEL, gradeText } from './courseWording'
 
 /** The Key sections of a Ride (see `CONTEXT.md`). */
 
@@ -199,8 +199,6 @@ function toPass(ride: RecommendRide, group: Placed[]): SectionPass {
     gapsM
   }
 }
-
-const EFFORT_LABEL = { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }
 
 function effortText(effort: SectionEffort): string {
   const length = distanceText(effort.toM - effort.fromM)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { effortWindow, formatSetupGap, gapTakeaway, splitBoundaries, splitGaps } from './setupGap'
+import { effortWindow, formatSetupGap, gapTakeaway, signedSeconds, splitBoundaries, splitGaps } from './setupGap'
 
 describe('formatSetupGap', () => {
   it.each([
@@ -27,11 +27,23 @@ describe('gapTakeaway', () => {
     [-2.7, 50.8, 'B gains 2.7 s on the KOM but loses 53.5 s on the rest of the ride.'],
     [3, -8, 'B loses 3.0 s on the KOM but gains 11.0 s on the rest of the ride.'],
     [-1, -4, 'B gains 1.0 s on the KOM and gains 3.0 s on the rest of the ride.'],
-    [0.01, 5, 'B is level on the KOM but loses 5.0 s on the rest of the ride.'],
+    // As the figures above it: only exactly 0 is level, and anything smaller than the tenth says so.
+    [0, 5, 'B is level on the KOM but loses 5.0 s on the rest of the ride.'],
+    [0.01, 5, 'B loses under 0.1 s on the KOM and loses 5.0 s on the rest of the ride.'],
+    [-0.08, -0.08, 'B gains under 0.1 s on the KOM but is level on the rest of the ride.'],
+    [0.02, 0.06, 'B loses under 0.1 s on the KOM and loses under 0.1 s on the rest of the ride.'],
+    [2.74, 0.04, 'B loses 2.7 s on the KOM but gains 2.7 s on the rest of the ride.'],
     // The rest is what is left of the two rounded figures, so the three always add up.
     [-2.74, -2.66, 'B gains 2.7 s on the KOM but is level on the rest of the ride.']
   ])('words %s s on the effort and %s s overall', (target, finish, text) => {
     expect(gapTakeaway(target, finish, 'the KOM')).toBe(text)
+  })
+})
+
+describe('signedSeconds', () => {
+  it('signs a gap to the tenth, trimming only where asked', () => {
+    expect([2, -2.25, 0.04, -0.04].map(gap => signedSeconds(gap))).toEqual(['+2.0 s', '−2.3 s', '0.0 s', '0.0 s'])
+    expect([2, -2.25, 0.04].map(gap => signedSeconds(gap, true))).toEqual(['+2 s', '−2.3 s', '0 s'])
   })
 })
 

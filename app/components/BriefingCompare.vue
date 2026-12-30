@@ -3,11 +3,12 @@ import type { CompareFrameOption, CompareResponse, CompareResult, CompareSetup, 
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { distanceText } from '#shared/utils/courseWording'
 import { isWheelsetCompatible, matchesSearch } from '#shared/utils/scoring'
-import { effortWindow, formatSetupGap, gapTakeaway } from '#shared/utils/setupGap'
-import { SILHOUETTE_MIN_SPAN_M } from '#shared/utils/silhouette'
+import { formatSetupGap, gapTakeaway, signedSeconds } from '#shared/utils/setupGap'
 import { targetEfforts, type TargetEffort, type TargetKind } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
 import { setupComparisonKey, type CompareShortcut } from '../composables/useSetupComparison'
+import { CHART_HEIGHT, CHART_WIDTH, gapChart } from '../utils/gapChart'
+import { gapRows } from '../utils/gapTable'
 import { rideCourseKey, type Ride } from '../utils/recommendRequest'
 import { searchTarget } from '../utils/searchTarget'
 
@@ -267,170 +268,31 @@ const gapSentence = (gapSec: number) => gapSec === 0 ? 'B is equal to A' : `B is
 const sameWinner = computed(() => result.value?.mode === 'suggested' && result.value.a.id === result.value.b.id)
 
 const km = (metres: number) => (metres / 1000).toFixed(1)
-const signedGap = (gapSec: number) => {
-  const size = Math.abs(gapSec).toFixed(1)
-  return `${size === '0.0' ? '' : gapSec > 0 ? '+' : '−'}${size} s`
-}
 
-interface Stretch {
-  fromM: number
-  toM: number
-  gapSec: number
-  chosen: boolean
-  /** The effort or Key section it is part of; unset on the road between them. */
-  feature?: string
-  lap?: string
-}
-
-const EFFORT_NAMES = { climb: 'Climb', ramp: 'Ramp', gravel: 'Gravel' }
-/** A name as it reads mid-sentence: an effort with none of its own is "the climb", a Finish "the final 300 m". */
-const inSentence = (name: string) => Object.values(EFFORT_NAMES).includes(name) || name.startsWith('Final ') ? `the ${name.toLowerCase()}` : name
-const within = (stretch: { fromM: number, toM: number }, range: { fromM: number, toM: number }) => stretch.fromM >= range.fromM - 0.5 && stretch.toM <= range.toM + 0.5
-
-function nameStretch(row: { fromM: number, toM: number }): Pick<Stretch, 'chosen' | 'feature' | 'lap'> {
-  const effort = target.value
-  if (effort && within(row, effort)) {
-    // A label is the name, the lap or Lead-in if it says one, and the range.
-    const place = effort.label.slice(effort.name.length + 3).split(' · ')
-    return { chosen: true, feature: effort.name, lap: place.length > 1 ? place[0] : undefined }
-  }
-  const pass = props.facts.keySections.flatMap(section => section.passes).find(pass => within(row, pass))
-  return {
-    chosen: false,
-    feature: pass?.efforts.map(part => part.name ?? EFFORT_NAMES[part.kind]).join(' + '),
-    lap: pass?.lap ? `Lap ${pass.lap}` : undefined
-  }
-}
-
-const rows = computed(() => {
-  const stretches: Stretch[] = []
-  for (const row of result.value?.rows ?? []) {
-    const stretch = { ...row, ...nameStretch(row) }
-    const last = stretches.at(-1)
-    // The chosen effort is one row, however many Key sections cut it.
-    if (stretch.chosen && last?.chosen) {
-      last.toM = stretch.toM
-      last.gapSec += stretch.gapSec
-    } else {
-      stretches.push(stretch)
-    }
-  }
-  let total = 0
-  return stretches.map((stretch, i) => {
-    total += stretch.gapSec
-    const next = stretches[i + 1]?.feature
-    const road = next ? `${i ? 'Approach' : 'Start'} to ${inSentence(next)}` : 'Run to the finish'
-    return { ...stretch, total, name: stretch.feature ? [stretch.feature, stretch.lap].filter(Boolean).join(' · ') : road }
-  })
-})
-
-// The chart's height in the SVG's units is also its height in pixels, so the
-// HTML labels laid over the stretched SVG share its vertical positions.
-const WIDTH = 1000
-const HEIGHT = 200
-const PROFILE_TOP = 16
-const PROFILE_BOTTOM = 80
-const PROFILE_FLOOR = 8
-const GAP_TOP = 96
-const GAP_BOTTOM = 192
-const GAP_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600]
-const KM_STEPS = [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100]
-
-const signedSeconds = (seconds: number) => {
-  const size = Number(Math.abs(seconds).toFixed(1))
-  return `${size === 0 ? '' : seconds > 0 ? '+' : '−'}${size} s`
-}
+const rows = computed(() => result.value && target.value
+  ? gapRows(result.value.rows, target.value, props.facts.keySections.flatMap(section => section.passes))
+  : [])
 
 const range = ref<'ride' | 'effort'>('ride')
 const RANGES = [{ value: 'ride', label: 'Whole ride' }, { value: 'effort', label: 'This effort' }] as const
 const detailsOpen = ref(true)
 
 const takeaway = computed(() => result.value && target.value
-  ? gapTakeaway(result.value.targetGapSec, result.value.finishGapSec, inSentence(target.value.name))
+  ? gapTakeaway(result.value.targetGapSec, result.value.finishGapSec, target.value.inSentence)
   : '')
-
-/** Elevation at `atM`, between the two profile points around it. */
-function elevationAt(points: readonly { distanceM: number, elevationM: number }[], atM: number) {
-  const after = points.findIndex(point => point.distanceM >= atM)
-  if (after <= 0) return points.at(after)!.elevationM
-  const a = points[after - 1]!
-  const b = points[after]!
-  return a.elevationM + (b.elevationM - a.elevationM) * ((atM - a.distanceM) / (b.distanceM - a.distanceM || 1))
-}
 
 const chart = computed(() => {
   const found = result.value
-  const profile = settled.value?.profile()
   const effort = target.value
   if (!found || !effort) return undefined
-  const totalM = found.points.at(-1)!.atM
   const zoomed = range.value === 'effort'
-  const view = zoomed ? effortWindow(effort, totalM) : { fromM: 0, toM: totalM }
-  const spanM = view.toM - view.fromM
-  const percent = (atM: number) => (atM - view.fromM) / spanM * 100
-  const x = (atM: number) => (percent(atM) * WIDTH / 100).toFixed(1)
-  const shown = (atM: number) => atM >= view.fromM - 0.5 && atM <= view.toM + 0.5
-  const points = found.points.filter(point => shown(point.atM))
-
-  const gaps = points.map(point => point.gapSec)
-  // The whole Ride is read against level terms; a zoom, against its own gaps.
-  const low = Math.min(...gaps, ...(zoomed ? [] : [0]))
-  const high = Math.max(...gaps, ...(zoomed ? [] : [0]))
-  const step = GAP_STEPS.find(size => (high - low) / size <= 2.5) ?? GAP_STEPS.at(-1)!
-  const bottom = Math.floor(low / step + 1e-6)
-  const top = Math.max(bottom + 1, Math.ceil(high / step - 1e-6))
-  const y = (gapSec: number) => GAP_BOTTOM - (gapSec / step - bottom) / (top - bottom) * (GAP_BOTTOM - GAP_TOP)
-
-  const [fromKm, toKm, spanKm] = [view.fromM / 1000, view.toM / 1000, spanM / 1000]
-  const kmStep = KM_STEPS.find(size => spanKm / size <= 6) ?? KM_STEPS.at(-1)!
-  const firstTick = Math.ceil(fromKm / kmStep)
-  const ticks = Array.from({ length: Math.floor(toKm / kmStep) - firstTick + 1 }, (_, i) => Number(((firstTick + i) * kmStep).toFixed(1)))
-    .map(at => ({ at, percent: percent(at * 1000) }))
-    // Clear of the edges when zoomed; of the total at the end of a whole Ride.
-    .filter(tick => zoomed ? tick.percent > 6 && tick.percent < 94 : tick.percent < 88)
-
-  const gapAt = (atM: number) => points.reduce((best, point) => Math.abs(point.atM - atM) < Math.abs(best.atM - atM) ? point : best).gapSec
-  const dots = [effort.fromM, effort.toM, view.toM].map(atM => ({ left: `${percent(atM)}%`, top: `${y(gapAt(atM))}px` }))
-
-  // The effort's name sits beside its shading, on whichever side has room; zoomed, the shading is wide enough to hold it.
-  const effortLabel = zoomed
-    ? { text: effort.name, style: { left: `${percent(effort.fromM)}%`, maxWidth: `${percent(effort.toM) - percent(effort.fromM)}%` } }
-    : percent(effort.fromM) > 35
-      ? { text: `${effort.name} →`, style: { right: `${100 - percent(effort.fromM)}%`, maxWidth: `${percent(effort.fromM)}%` } }
-      : { text: `← ${effort.name}`, style: { left: `${percent(effort.toM)}%`, maxWidth: `${100 - percent(effort.toM)}%` } }
-
-  let area: string | undefined
-  if (profile?.points.length) {
-    const road = [
-      { distanceM: view.fromM, elevationM: elevationAt(profile.points, view.fromM) },
-      ...profile.points.filter(point => point.distanceM > view.fromM && point.distanceM < view.toM),
-      { distanceM: view.toM, elevationM: elevationAt(profile.points, view.toM) }
-    ]
-    const heights = road.map(point => point.elevationM)
-    const floorM = Math.min(...heights)
-    const riseM = Math.max(Math.max(...heights) - floorM, SILHOUETTE_MIN_SPAN_M)
-    // The floor keeps flat road at the lowest point on show visible.
-    const outline = road.map(point => `${x(point.distanceM)},${(PROFILE_BOTTOM - PROFILE_FLOOR - (point.elevationM - floorM) / riseM * (PROFILE_BOTTOM - PROFILE_FLOOR - PROFILE_TOP)).toFixed(1)}`).join(' L')
-    area = `M0,${PROFILE_BOTTOM} L${outline} L${WIDTH},${PROFILE_BOTTOM} Z`
-  }
-
+  const geometry = gapChart(found.points, effort, settled.value?.profile()?.points, zoomed)
+  const { fromM, toM } = geometry.view
   return {
-    area,
-    line: `M${points.map(point => `${x(point.atM)},${y(point.gapSec).toFixed(1)}`).join(' L')}`,
-    targetX: x(effort.fromM),
-    targetWidth: ((effort.toM - effort.fromM) / spanM * WIDTH).toFixed(1),
-    yTicks: Array.from({ length: top - bottom + 1 }, (_, i) => (bottom + i) * step).map(gapSec => ({ label: signedSeconds(gapSec), y: y(gapSec) })),
-    xTicks: [
-      // A phone has room for every other tick, and none close to the total.
-      ...ticks.map((tick, i) => ({ label: `${tick.at} km`, left: `${tick.percent}%`, class: [tick.percent ? '-translate-x-1/2' : '', i % 2 || (!zoomed && tick.percent > 80) ? 'max-sm:hidden' : ''] })),
-      ...(zoomed ? [] : [{ label: `${Number(toKm.toFixed(1))} km`, left: '100%', class: ['-translate-x-1/2'] }])
-    ],
-    dots,
-    end: { label: signedSeconds(gapAt(view.toM)), top: dots[2]!.top },
-    effortLabel,
+    ...geometry,
     label: zoomed
-      ? `Cumulative gap, B minus A, around ${effort.name}, from ${km(view.fromM)} to ${km(view.toM)} km. The section table has the numbers.`
-      : `Cumulative gap, B minus A, over ${spanKm.toFixed(1)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
+      ? `Cumulative gap, B minus A, around ${effort.inSentence}, from ${km(fromM)} to ${km(toM)} km. The section table has the numbers.`
+      : `Cumulative gap, B minus A, over ${km(toM - fromM)} km. It ends with ${gapSentence(found.finishGapSec)}. The section table has the numbers.`
   }
 })
 
@@ -503,7 +365,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
               class="text-toned"
               aria-hidden="true"
               data-effort-place
-            >{{ shownTarget.label.slice(shownTarget.name.length + 3) }}</span>
+            >{{ [shownTarget.lapText, shownTarget.rangeText].filter(Boolean).join(' · ') }}</span>
             <span
               class="ml-auto text-highlighted"
               aria-hidden="true"
@@ -807,13 +669,13 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                     v-for="tick in chart.yTicks"
                     :key="tick.y"
                     class="absolute left-0 -translate-y-1/2 whitespace-nowrap"
-                    :style="{ top: `${tick.y}px` }"
+                    :style="{ top: tick.top }"
                     data-gap-tick
                   >{{ tick.label }}</span>
                 </div>
                 <div class="relative h-50">
                   <svg
-                    :viewBox="`0 0 ${WIDTH} ${HEIGHT}`"
+                    :viewBox="`0 0 ${CHART_WIDTH} ${CHART_HEIGHT}`"
                     preserveAspectRatio="none"
                     class="block h-full w-full"
                     role="img"
@@ -823,7 +685,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                       :x="chart.targetX"
                       y="0"
                       :width="chart.targetWidth"
-                      :height="HEIGHT"
+                      :height="CHART_HEIGHT"
                       fill="currentColor"
                       class="text-primary"
                       opacity="0.15"
@@ -839,7 +701,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                       v-for="tick in chart.yTicks"
                       :key="tick.y"
                       x1="0"
-                      :x2="WIDTH"
+                      :x2="CHART_WIDTH"
                       :y1="tick.y"
                       :y2="tick.y"
                       class="stroke-rule"
@@ -887,8 +749,8 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                     v-for="tick in chart.xTicks"
                     :key="tick.label"
                     class="absolute top-1 whitespace-nowrap"
-                    :class="tick.class"
-                    :style="{ left: tick.left }"
+                    :class="[tick.percent ? '-translate-x-1/2' : '', tick.wideOnly ? 'max-sm:hidden' : '']"
+                    :style="{ left: `${tick.percent}%` }"
                   >{{ tick.label }}</span>
                 </div>
               </div>
@@ -957,7 +819,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
                       {{ formatSetupGap(row.gapSec) }}
                     </td>
                     <td class="py-1.5 px-2 text-right whitespace-nowrap">
-                      {{ signedGap(row.total) }}
+                      {{ signedSeconds(row.total) }}
                     </td>
                   </tr>
                 </tbody>
