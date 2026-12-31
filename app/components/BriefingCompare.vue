@@ -303,23 +303,28 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
 <template>
   <div
     ref="panel"
-    class="mt-4 border-t border-default pt-3"
+    class="mt-8"
   >
     <h3>
       <button
         type="button"
-        class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 text-left text-base font-semibold font-heading text-highlighted hover:text-primary"
+        class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-primary/50 bg-primary/10 px-4 py-3 text-left text-lg font-semibold font-heading text-highlighted hover:border-primary"
         :aria-expanded="open"
         :aria-controls="panelId"
         @click="open = !open"
       >
         Compare setups
-        <UIcon
-          name="i-lucide-chevron-down"
-          class="size-5 shrink-0"
-          :class="open ? 'rotate-180' : ''"
+        <span
+          class="flex shrink-0 items-center gap-1 text-base text-primary"
           aria-hidden="true"
-        />
+        >
+          {{ open ? 'Hide' : 'Show' }}
+          <UIcon
+            name="i-lucide-chevron-down"
+            class="size-5"
+            :class="open ? 'rotate-180' : ''"
+          />
+        </span>
       </button>
     </h3>
 
