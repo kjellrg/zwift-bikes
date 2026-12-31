@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getRouteBySlug } from './catalog'
 import { courseFacts } from './courseFacts'
+import { passText } from './courseKeySections'
 import { rideForRoute } from './recommendRide'
 
 /**
@@ -23,7 +24,7 @@ const FIXTURES = [
     spacing: { samples: 26, medianGapM: 207, widestGapM: 677 },
     finish: 'Last 300 m: +4.7%',
     windows: ['+1%', '+4.7%'],
-    sections: ['Ramp · 140 m at +6.5% · ends at the line']
+    sections: [{ passes: ['Ramp · 140 m at +6.5%'], toGoM: 0 }]
   },
   {
     example: 'finely sampled finish, approach told apart from the line',
@@ -33,9 +34,9 @@ const FIXTURES = [
     finish: 'Uphill approach, flat finish.',
     windows: ['+4.2%', '+3.5%', '+3.2%', '-1.9%'],
     sections: [
-      'Petit KOM · 2.7 km at +4% · ends 31.1 km to go',
-      'Climb · 800 m at +3.2%, ramp +6.5% over 240 m · ends 2.2 km to go',
-      'Ramp · 260 m at +6.6% · then after 210 m: Ramp · 180 m at +6.6% · ends 130 m to go'
+      { passes: ['Petit KOM · 2.7 km at +4%'], toGoM: 31121 },
+      { passes: ['Climb · 800 m at +3.2%, ramp +6.5% over 240 m'], toGoM: 2185 },
+      { passes: ['Ramp · 260 m at +6.6% · then after 210 m: Ramp · 180 m at +6.6%'], toGoM: 126 }
     ]
   },
   {
@@ -56,8 +57,8 @@ const FIXTURES = [
     finish: 'Last 300 m: +0.1%',
     windows: ['+0.3%', '+0.1%', '+0.1%'],
     sections: [
-      'Box Hill · 3 km at +4.3% · then after 550 m: Ramp · 200 m at +8.1% · ends 4.8 km to go',
-      'Ramp · 180 m at +6.1% · ends 1.6 km to go'
+      { passes: ['Box Hill · 3 km at +4.3% · then after 550 m: Ramp · 200 m at +8.1%'], toGoM: 4832 },
+      { passes: ['Ramp · 180 m at +6.1%'], toGoM: 1584 }
     ]
   },
   {
@@ -68,8 +69,8 @@ const FIXTURES = [
     finish: 'Last 500 m: +6.9%',
     windows: ['+7.4%', '+6.9%'],
     sections: [
-      'Gravel · 3.4 km · ends 12.8 km to go',
-      'Alpe du Zwift · 12.4 km at +8.5%, ramp +9.2% over 1.1 km · ends 20 m to go'
+      { passes: ['Gravel · 3.4 km'], toGoM: 12795 },
+      { passes: ['Alpe du Zwift · 12.4 km at +8.5%, ramp +9.2% over 1.1 km'], toGoM: 15 }
     ]
   },
   {
@@ -80,9 +81,9 @@ const FIXTURES = [
     finish: 'Last 500 m: +0.6%',
     windows: ['-0.3%', '+0.6%'],
     sections: [
-      'Gravel · 2.7 km · ends 4.6 km to go',
-      'Climb · 500 m at +3% · then after 450 m: Ramp · 110 m at +7.3% · ends 4.3 km to go',
-      'Gravel · 4.3 km · ends at the line'
+      { passes: ['Gravel · 2.7 km'], toGoM: 4560 },
+      { passes: ['Climb · 500 m at +3% · then after 450 m: Ramp · 110 m at +7.3%'], toGoM: 4278 },
+      { passes: ['Gravel · 4.3 km'], toGoM: 0 }
     ]
   },
   {
@@ -92,7 +93,7 @@ const FIXTURES = [
     spacing: { samples: 40, medianGapM: 209, widestGapM: 949 },
     finish: 'Last 500 m: -0.6%',
     windows: ['-1.4%', '-0.6%'],
-    sections: ['Zwift KOM · 890 m at +5%, ramp +6.5% over 280 m · 3 passes · ends 7.4 km to go']
+    sections: [{ passes: Array(3).fill('Zwift KOM · 890 m at +5%, ramp +6.5% over 280 m'), toGoM: 7359 }]
   },
   {
     // Too gentle on its published 3.6% to stand alone: measured ramps find all six passes.
@@ -102,7 +103,7 @@ const FIXTURES = [
     spacing: { samples: 91, medianGapM: 151, widestGapM: 693 },
     finish: 'Last 500 m: +0.1%',
     windows: ['-0.6%', '+0.1%'],
-    sections: ['The Clyde Kicker · 130 m at +6.2% · 6 passes · ends 1.7 km to go']
+    sections: [{ passes: ['+6.2%', '+6.7%', '+7.3%', '+6.8%', '+7.2%', '+6.2%'].map((grade, i) => `The Clyde Kicker · ${[130, 130, 120, 130, 110, 130][i]} m at ${grade}`), toGoM: 1652 }]
   }
 ]
 
@@ -116,7 +117,7 @@ describe('course facts on catalog courses', () => {
     expect({ samples: profile.length, medianGapM: Math.round(gaps[gaps.length >> 1]!), widestGapM: Math.round(gaps.at(-1)!) }).toEqual(spacing)
     expect(result.finish.headline).toBe(finish)
     expect(result.finish.windows.filter(w => w.gradePercent !== undefined).map(w => w.text.split(': ')[1])).toEqual(windows)
-    expect(result.keySections.map(s => s.text)).toEqual(sections)
+    expect(result.keySections.map(s => ({ passes: s.passes.map(passText), toGoM: Math.round(s.distanceToGoM) }))).toEqual(sections)
   })
 
   it('draws Makuri 40\'s measured finish unbroken across samples over 1 km apart', () => {

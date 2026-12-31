@@ -303,30 +303,19 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
 <template>
   <div
     ref="panel"
-    class="mt-4 border-t border-default pt-3"
+    class="mt-8"
   >
     <h3>
       <button
         type="button"
-        class="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-primary/50 bg-primary/10 px-4 py-3 text-left hover:border-primary"
+        class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-lg border border-primary/50 bg-primary/10 px-4 py-3 text-left text-lg font-semibold font-heading text-highlighted hover:border-primary"
         :aria-expanded="open"
         :aria-controls="panelId"
-        :aria-labelledby="`${panelId}-title`"
-        :aria-describedby="`${panelId}-about`"
         @click="open = !open"
       >
-        <span class="min-w-0 flex-1">
-          <span
-            :id="`${panelId}-title`"
-            class="block text-lg font-semibold font-heading text-highlighted"
-          >Compare setups</span>
-          <span
-            :id="`${panelId}-about`"
-            class="block text-toned"
-          >Two setups on one effort, and what the difference costs over the whole ride.</span>
-        </span>
+        Compare setups
         <span
-          class="flex shrink-0 items-center gap-1 font-semibold text-primary"
+          class="flex shrink-0 items-center gap-1 text-base text-primary"
           aria-hidden="true"
         >
           {{ open ? 'Hide' : 'Show' }}
@@ -344,6 +333,9 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
       :id="panelId"
       class="mt-3 space-y-3"
     >
+      <p class="text-toned">
+        Two setups on one effort, and what the difference costs over the whole ride.
+      </p>
       <p class="text-muted">
         This page's link keeps the effort and any setups you choose; suggested setups are worked out again for whoever opens it.
       </p>

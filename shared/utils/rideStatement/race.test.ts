@@ -132,6 +132,19 @@ describe('raceStatement', () => {
     expect(statementFor(race('round-3-week-6'), 0, null).scoring.orderNote).toBe('Segments are in the order WTRL publishes them.')
   })
 
+  it('names the selected group\'s scoring locations, and says so where there are none to name', () => {
+    const [first, second] = [statementFor(week3).scoring, statementFor(week3, 1).scoring]
+    for (const { rows, locations } of [first, second]) {
+      for (const row of rows) expect(locations).toContain(row.name)
+    }
+    expect(first.locations).toMatch(/ at [\d.]+ km/)
+    expect(second.locations).not.toBe(first.locations)
+
+    const bare = { ...week3.categories[0]!, falSegments: [], ftsSegments: [] }
+    expect(statementFor({ ...week3, categories: [bare] }).scoring.locations).toBe('No intermediate segments listed.')
+    expect(statementFor({ ...week3, categories: [{ ...bare, scoringSegmentsTbd: true }] }).scoring).toMatchObject({ locations: 'Segments to be announced.', shown: true })
+  })
+
   it('shows scoring for a points race even with nothing listed, and none for a scratch race', () => {
     expect(statementFor(week3).scoring.shown).toBe(true)
     expect(statementFor({ ...week3, categories: [{ ...week3.categories[0]!, falSegments: [], ftsSegments: [] }] }).scoring).toMatchObject({ rows: [], shown: true })

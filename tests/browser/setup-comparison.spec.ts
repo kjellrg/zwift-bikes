@@ -56,7 +56,7 @@ test.describe('setup comparison', () => {
     await expect(card(page).getByText(/Finish:/)).toBeVisible()
     expect(requests).toEqual([])
 
-    await card(page).getByRole('button', { name: 'Compare setups on the final 300 m' }).press('Enter')
+    await card(page).getByRole('button', { name: 'Compare final 300 m' }).press('Enter')
     await expect(effort(page)).toBeFocused()
     await expect(effort(page)).toHaveValue('f:300')
     await expect(result(page)).toContainText('Final 300 m', SLOW)

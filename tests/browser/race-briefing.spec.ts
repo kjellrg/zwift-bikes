@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { dragThumb, EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, rerank, seedRiderProfile, visit } from './support'
 
 /** The Briefing card on route and race pages: course facts, the Garage comparison and who gets to see either. */
@@ -6,9 +6,14 @@ import { dragThumb, EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResp
 const ROUTE = '/routes/figure-8'
 /** A points race split by course over one lap: A/B on Makuri 40, C/D on Urumaze. */
 const RACE = '/events/zrl-2026-27/round-1-week-3'
+/** A scratch race that puts every rider on one frame with built-in wheels. */
+const SUPPLIED_RACE = '/events/zracing-2026/december-stage-1'
 
 const card = (page: Page) => page.getByRole('region', { name: /briefing/i })
 const markers = (page: Page) => page.locator('#course-hero [data-briefing-marker]')
+const bestSide = (page: Page) => card(page).getByRole('group', { name: /^Best (within filters|overall)$/ })
+const bestHeading = (page: Page) => bestSide(page).getByRole('heading', { name: 'Best within filters', exact: true })
+const garageSide = (page: Page) => card(page).getByRole('group', { name: 'Your Garage', exact: true })
 const rankedRows = (page: Page) => page.getByRole('table', { name: 'Ranked setups' }).locator('tbody')
 const groupTile = (page: Page, name: string) => page.getByRole('group', { name: 'Your race group' }).getByRole('button', { name })
 
@@ -19,6 +24,21 @@ async function labelCollisions(page: Page) {
   return boxes.flatMap((a, i) => boxes.slice(i + 1)
     .filter(b => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
     .map(b => `${a.text} / ${b.text}`))
+}
+
+async function rightEdge(locator: Locator) {
+  const box = (await locator.boundingBox())!
+  return box.x + box.width
+}
+
+/** Opens ROUTE and returns the best setup the API answered with. */
+async function visitForBest(page: Page) {
+  const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('briefing=true'))
+  await visit(page, ROUTE)
+  const { briefingComparison } = await (await listing).json() as {
+    briefingComparison: { best: { frameId: number, frameName: string, wheelsetName?: string, upgradeStage?: number } | null }
+  }
+  return briefingComparison.best!
 }
 
 /** Every listing request the page makes from here on. */
@@ -45,8 +65,10 @@ async function holdListings(page: Page) {
   return release
 }
 
-/** The comparison's lines: both setups and the Applied context they were timed for. */
-const comparisonLines = (page: Page) => card(page).locator('p').filter({ hasText: /^Best |Default rider|Your rider/ }).allInnerTexts()
+/** Everything the comparison says: both setups and the Applied context they were timed for. */
+const comparisonLines = async (page: Page) => (await card(page).getByRole('group', { name: 'Equipment comparison' }).innerText()).split('\n')
+const summary = (page: Page) => page.getByRole('region', { name: 'Finish and scoring summary' })
+const summaryLabels = (page: Page) => page.getByText(/^(Finish|Scoring):$/)
 
 const UPDATING = 'Updating the equipment comparison…'
 const UPDATE_FAILED = 'Couldn\'t update the equipment comparison. Showing the previous one.'
@@ -166,7 +188,7 @@ test.describe('race briefing', () => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     await visit(page, RACE)
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Race briefing · Group A/B · 1 lap')
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
 
     await rerank(page, () => groupTile(page, 'C/D').click())
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Race briefing · Group C/D · 1 lap')
@@ -175,31 +197,147 @@ test.describe('race briefing', () => {
     await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  test('sums up the selected group\'s finish and scoring locations under the course', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await expect(summaryLabels(page)).toHaveCount(3)
+    const scoring = summary(page).getByRole('paragraph').filter({ hasText: 'Scoring:' })
+    await expect(scoring).toBeVisible()
+    await expect(scoring).toContainText('Village FWD Sprint')
+    await expect(scoring).toContainText('Castle Park FWD Sprint at 18.0 km')
+
+    await rerank(page, () => groupTile(page, 'C/D').click())
+    await expect(scoring).toContainText('Tower FWD Sprint at 7.8 km')
+    await expect(scoring).not.toContainText('Village FWD Sprint')
+
+    await summary(page).getByRole('button', { name: 'Full scoring details' }).click()
+    await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('pairs each pass of a repeated Key section with its own efforts and shortcut', async ({ page }) => {
+    await visit(page, '/routes/yorkshire-double-loop')
+    const section = card(page).getByRole('list', { name: 'Key sections' }).getByRole('listitem').filter({ hasText: 'Key section 1.' })
+    const passes = section.getByRole('listitem')
+    await expect(passes).toHaveCount(2)
+    await expect(passes.first()).toContainText('Climb · 500 m at +3.5% · straight into Yorkshire KOM Rev.')
+    await expect(passes.last()).toContainText('Yorkshire KOM Rev. · 1.2 km at +3.8%, ramp +6.6% over 200 m')
+    await expect(passes.last()).not.toContainText('straight into')
+    for (const pass of await passes.all()) {
+      await expect(pass).toContainText(/Ends (.+ to go|at the line)/)
+      const shortcut = pass.getByRole('button', { name: /^Compare setups on Key section 1, / })
+      await expect(shortcut).toBeVisible()
+      await expect(shortcut).toHaveAttribute('title', /^Compare setups on Key section 1, [\d.]+–[\d.]+ km$/)
+    }
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('lays the cues and the verdict side by side only on a wide screen', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    const cues = card(page).getByRole('heading', { name: 'Course cues' })
+    const equipment = card(page).getByRole('heading', { name: 'Equipment verdict' })
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    expect((await equipment.boundingBox())!.y).toBeCloseTo((await cues.boundingBox())!.y, 0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect((await equipment.boundingBox())!.y).toBeGreaterThan((await cues.boundingBox())!.y + 100)
+    for (const button of await card(page).getByRole('button', { name: /^Compare/ }).all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    // Wrapped under the finish headline, the action stays at the column's trailing edge.
+    const finishAction = card(page).getByRole('button', { name: 'Compare final 300 m' })
+    const headline = (await card(page).getByRole('paragraph').filter({ hasText: /^Finish:/ }).boundingBox())!
+    expect((await finishAction.boundingBox())!.y).toBeGreaterThanOrEqual(headline.y + headline.height)
+    expect(await rightEdge(finishAction)).toBeCloseTo(await rightEdge(cues), 0)
+    await expectNoHorizontalOverflow(page)
+  })
+
   test('states the best setup, the Applied rider and an empty Garage', async ({ page }) => {
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText(/Best within filters: .+ · \d+:\d\d/)
-    await expect(card(page)).toContainText('Your Garage is empty. Add equipment to compare.')
-    await expect(card(page)).toContainText('75 kg · 225 W · Solo · Standard (Road) bikes · Verified only · Halo bikes hidden · Default rider')
-    await expect(card(page)).not.toContainText('Best in your Garage')
+    await expect(card(page).getByText('Best setup vs. your Garage')).toBeVisible()
+    await expect(bestHeading(page)).toBeVisible()
+    await expect(bestSide(page)).toContainText(/\d+:\d\d/)
+    await expect(garageSide(page).getByRole('heading', { name: 'Your Garage' })).toBeVisible()
+    await expect(garageSide(page).getByText('Empty. Add equipment to compare.')).toBeVisible()
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d|vs\. best|Same as best/)
+    await expect(card(page)).toContainText('75 kg · 225 W · Solo · Default rider')
+    await expectNoHorizontalOverflow(page)
+
+    const restriction = card(page).getByRole('listitem').filter({ hasText: 'Verified only' })
+    await expect(restriction).toBeHidden()
+    await card(page).getByText('Ranking assumptions').click()
+    await expect(restriction).toBeVisible()
+    for (const text of ['Standard (Road) bikes', 'Halo bikes hidden']) await expect(card(page)).toContainText(text)
   })
 
   test('compares the Garage against the best, and names a missing part', async ({ page }) => {
     await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true } })
     await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 260 })
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText(/Best in your Garage: .+\(stage 3\) \+ .+ · (\+[\d.:]+( s)?|Within 1 second)/)
+    await expect(garageSide(page).getByText(/\(stage 3\) \+ .+/)).toBeVisible()
+    await expect(garageSide(page).getByText(/^(\+[\d.:]+( s)? vs\. best|Within 1 s of best)$/)).toBeVisible()
+    const bestTime = bestSide(page).getByText(/^[\d:]+$/)
+    const garageTime = garageSide(page).getByText(/^[\d:]+$/)
+    await expect(bestTime).toBeVisible()
+    await expect(garageTime).toBeVisible()
+    expect(await rightEdge(garageTime)).toBeCloseTo(await rightEdge(bestTime), 0)
+    await expectNoHorizontalOverflow(page)
     await expect(card(page)).toContainText('80 kg · 260 W')
     await expect(card(page)).toContainText('Your rider')
 
     await page.addInitScript(() => localStorage.removeItem('zwift-bikes:garage-wheels'))
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText('Your Garage is missing wheels to compare.')
+    await expect(garageSide(page)).toContainText('Missing wheels to compare.')
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d/)
+  })
+
+  test('shows a Garage setup that is the best only once', async ({ page }) => {
+    const best = await visitForBest(page)
+    await seedStorage(page, { 'garage': { [best.frameId]: best.upgradeStage }, 'garage-wheels': { [best.wheelsetName!]: true } })
+    await visit(page, ROUTE)
+    await expect(garageSide(page).getByText('Same as best', { exact: true })).toBeVisible()
+    await expect(garageSide(page)).toContainText('Already in your Garage.')
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d/)
+    await expect(bestSide(page)).toContainText(`${best.frameName} (stage ${best.upgradeStage}) + ${best.wheelsetName}`)
+  })
+
+  test('credits a setup the organiser supplies whole to nobody else', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, SUPPLIED_RACE)
+    await expect(bestSide(page)).toContainText('Cannondale R4000 Roller Blade (stage 5) (supplied by the organiser)')
+    await expect(bestSide(page)).toContainText(/\d+:\d\d/)
+    await expect(garageSide(page)).toContainText('Supplied by the organiser.')
+    await expect(garageSide(page).getByText('Same as best', { exact: true })).toBeVisible()
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d|Already in your Garage|Your wheels/)
+  })
+
+  test('tells the organiser\'s frame apart from the rider\'s own wheels on it', async ({ page }) => {
+    const best = await visitForBest(page)
+    // Every race's Assigned bike has built-in wheels, so the real API is asked as if one assigned this frame.
+    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('briefing'), (route) => {
+      const url = new URL(route.request().url())
+      url.searchParams.set('frameId', String(best.frameId))
+      return route.continue({ url: url.toString() })
+    })
+    await seedStorage(page, { 'garage-wheels': { 'Zwift 32mm Carbon': true } })
+    await visit(page, ROUTE)
+    await expect(garageSide(page)).toContainText(`${best.frameName} (stage ${best.upgradeStage}) (frame supplied by the organiser) + Zwift 32mm Carbon`)
+    await expect(garageSide(page).getByText(/^\+[\d.:]+( s)? vs\. best$/)).toBeVisible()
+    await expect(garageSide(page).getByText(/^[\d:]+$/)).toBeVisible()
+
+    await seedStorage(page, { 'garage-wheels': { [best.wheelsetName!]: true } })
+    await visit(page, ROUTE)
+    await expect(garageSide(page)).toContainText('Your wheels on the organiser\'s frame.')
+    await expect(garageSide(page).getByText('Same as best', { exact: true })).toBeVisible()
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d|Already in your Garage/)
   })
 
   test('withholds the other group\'s comparison while it loads and after it fails', async ({ page }) => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     await visit(page, RACE)
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
 
     let release!: () => void
     const held = new Promise<void>(resolve => void (release = resolve))
@@ -210,16 +348,16 @@ test.describe('race briefing', () => {
     await groupTile(page, 'C/D').click()
     await expect(card(page).getByRole('heading', { level: 2 })).toContainText('C/D')
     await expect(card(page).getByRole('status')).toHaveText('Comparing setups…')
-    await expect(card(page)).not.toContainText('Best within filters:')
+    await expect(bestSide(page)).toHaveCount(0)
 
     release()
     await expect(card(page).getByRole('status')).toHaveText('Couldn\'t load the equipment comparison.')
-    await expect(card(page)).not.toContainText('Garage is empty')
+    await expect(card(page)).not.toContainText('Add equipment to compare')
     await expect(card(page)).toContainText('Finish:')
 
     await page.unrouteAll({ behavior: 'wait' })
     await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
   })
 
   test('keeps the previous comparison and its Applied rider through a failed rider refresh', async ({ page }) => {
@@ -231,29 +369,29 @@ test.describe('race briefing', () => {
     await page.getByRole('menuitemcheckbox', { name: 'All categories' }).click()
 
     await expect(card(page).getByRole('status')).toHaveText('Couldn\'t update the equipment comparison. Showing the previous one.')
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
     await expect(card(page)).toContainText('Standard (Road) bikes')
   })
 
   test('withholds the other lap count\'s comparison while it loads and after it fails', async ({ page }) => {
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
 
     const release = await holdListings(page)
     await page.getByRole('button', { name: 'Laps', exact: true }).click()
     await page.getByRole('option', { name: '2 laps' }).click()
     await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Route briefing · 2 laps')
     await expect(card(page).getByRole('status')).toHaveText('Comparing setups…')
-    await expect(card(page)).not.toContainText('Best within filters:')
+    await expect(bestSide(page)).toHaveCount(0)
 
     release()
     await expect(card(page).getByRole('status')).toHaveText('Couldn\'t load the equipment comparison.')
-    await expect(card(page)).not.toContainText('Best within filters:')
+    await expect(bestSide(page)).toHaveCount(0)
     await expect(card(page)).toContainText('Finish:')
 
     await page.unrouteAll({ behavior: 'wait' })
     await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
   })
 
   test('keeps the Applied weight and power while a change is pending and after it fails', async ({ page }) => {
@@ -282,7 +420,7 @@ test.describe('race briefing', () => {
     // Seeded once: the Garage the journey edits must not be put back.
     await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true } })
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText('Best in your Garage:')
+    await expect(garageSide(page)).toContainText('vs. best')
     const before = await comparisonLines(page)
     const garage = page.getByRole('dialog', { name: 'My Garage' })
 
@@ -316,12 +454,12 @@ test.describe('race briefing', () => {
     await page.unrouteAll({ behavior: 'wait' })
     const { query } = await rerank(page, () => card(page).getByRole('button', { name: 'Retry comparison' }).click())
     expect(JSON.parse(query.get('owned') ?? '{}')).toEqual({ 3371227947: 1 })
-    await expect(card(page)).toContainText('Your Garage is missing wheels to compare.')
+    await expect(card(page)).toContainText('Missing wheels to compare.')
   })
 
   test('ignores a comparison superseded by a later rider change', async ({ page }) => {
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
 
     let release!: () => void
     const held = new Promise<void>(resolve => void (release = resolve))
@@ -370,15 +508,15 @@ test.describe('race briefing', () => {
       await route.fulfill({ response, json })
     })
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText('Garage comparison is inconsistent')
-    await expect(card(page)).toContainText(/Best within filters: .+ · \d+:\d\d/)
-    await expect(card(page)).not.toContainText('Best in your Garage:')
+    await expect(garageSide(page)).toContainText('Comparison is inconsistent')
+    await expect(garageSide(page)).not.toContainText(/\d+:\d\d|vs\. best/)
+    await expect(bestSide(page)).toContainText(/\d+:\d\d/)
   })
 
   test('does not let a shared link change whether briefings show', async ({ page }) => {
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}').showBriefings)
     await visit(page, `${ROUTE}?showBriefings=off&briefings=off&briefing=false&laps=2`)
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
     expect(await stored()).not.toBe('off')
 
     await seedStorage(page, { preferences: { showBriefings: 'off' } })
@@ -403,6 +541,13 @@ test.describe('race briefing', () => {
     expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
     await expect(card(page)).toHaveCount(0)
     await expect(markers(page)).toHaveCount(0)
+
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await expect(rankedRows(page).first()).toBeVisible()
+    await expect(summaryLabels(page)).toHaveCount(0)
+    await expect(summary(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Equipment verdict' })).toHaveCount(0)
   })
 
   test('briefs races only when asked to', async ({ page }) => {
@@ -415,14 +560,14 @@ test.describe('race briefing', () => {
     expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
 
     await visit(page, RACE)
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
   })
 
   test('keeps the expanded ranking when briefings are switched off', async ({ page }) => {
     const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('briefing=true'))
     await visit(page, ROUTE)
     await listing
-    await expect(card(page)).toContainText('Best within filters:')
+    await expect(bestHeading(page)).toBeVisible()
     const before = await rankedRows(page).count()
     await page.getByRole('button', { name: /^Show the next \d+$/ }).click()
     await expect.poll(() => rankedRows(page).count()).toBeGreaterThan(before)
