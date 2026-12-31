@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteClimb, RouteWithMeta, SurfaceSegment } from '../types/catalog'
 import { courseFacts } from './courseFacts'
+import { passText, toGoText } from './courseKeySections'
 import { rideForRoute } from './recommendRide'
 
 /** `[distance m, elevation m]` pairs. */
@@ -51,6 +52,7 @@ describe('Finish', () => {
 
     expect(grades(result)).toEqual([0.4, 0.8, 1.33, 4])
     expect(result.finish.headline).toBe('Flat approach, uphill finish.')
+    expect(result.finish.headlineWindowM).toBeUndefined()
     expect(result.finish.windows.map(w => w.text)).toEqual(['Last 1 km: +0.4%', 'Last 500 m: +0.8%', 'Last 300 m: +1.3%', 'Last 100 m: +4%'])
   })
 
@@ -101,6 +103,7 @@ describe('Finish', () => {
 
     expect(result.finish.line).toMatchObject({ spanM: 300, shape: 'uphill' })
     expect(result.finish.headline).toBe('Last 300 m: +3%')
+    expect(result.finish.headlineWindowM).toBe(300)
     expect(result.finish.windows[3]!.text).toBe('Last 100 m: unavailable (elevation samples are too far apart)')
   })
 
@@ -109,6 +112,7 @@ describe('Finish', () => {
 
     expect(grades(result)).toEqual(['not-measured', 'not-measured', 'not-measured', 'not-measured'])
     expect(result.finish.headline).toBe('Finish elevation unavailable.')
+    expect(result.finish.headlineWindowM).toBeUndefined()
     expect(result.finish.line).toBeUndefined()
   })
 
@@ -150,13 +154,15 @@ function climb(name: string, fromKm: number, toKm: number, grade: number): Route
   return { name, slug: name.toLowerCase().replaceAll(' ', '-'), fromKm, toKm, lengthKm: toKm - fromKm, elevationM: (toKm - fromKm) * 10 * grade, avgGradePercent: grade, perLap: true }
 }
 
-const summary = (result: ReturnType<typeof facts>) => result.keySections.map(s => [s.number, s.kind, s.text])
+const summary = (result: ReturnType<typeof facts>) => result.keySections.map(s => [s.number, s.kind, s.passes.map(passText)])
+const toGo = (result: ReturnType<typeof facts>) => result.keySections.map(s => Math.round(s.distanceToGoM))
 
 describe('Key sections', () => {
   it('stands a named climb on its published facts and groups its passes', () => {
     const result = facts({ lapKm: 10, climbs: [climb('Box Hill', 6.9, 7.9, 4)] }, 3)
 
-    expect(summary(result)).toEqual([[1, 'climb', 'Box Hill · 1 km at +4% · 3 passes · ends 2.1 km to go']])
+    expect(summary(result)).toEqual([[1, 'climb', Array(3).fill('Box Hill · 1 km at +4%')]])
+    expect(toGo(result)).toEqual([2100])
     expect(result.keySections[0]!.passes.map(p => [p.lap, p.fromM, p.toM])).toEqual([[1, 6900, 7900], [2, 16900, 17900], [3, 26900, 27900]])
   })
 
@@ -204,7 +210,8 @@ describe('Key sections', () => {
   it('keeps a climb sampled only at its foot and summit, without calling it a ramp', () => {
     const result = facts({ lapKm: 10, profile: [[0, 0], [2000, 0], [4000, 140], [10000, 140]] })
 
-    expect(summary(result)).toEqual([[1, 'climb', 'Climb · 2 km at +7% · ends 6 km to go']])
+    expect(summary(result)).toEqual([[1, 'climb', ['Climb · 2 km at +7%']]])
+    expect(toGo(result)).toEqual([6000])
   })
 
   it.each([
@@ -222,13 +229,15 @@ describe('Key sections', () => {
   it('merges an overlapping ramp into its climb, keeping the steep detail', () => {
     const result = facts({ lapKm: 10, profile: dense([[0, 0], [2000, 0], [2800, 32], [3000, 48], [10000, 48]]) })
 
-    expect(summary(result)).toEqual([[1, 'climb', 'Climb · 1 km at +4.8%, ramp +8% over 200 m · ends 7 km to go']])
+    expect(summary(result)).toEqual([[1, 'climb', ['Climb · 1 km at +4.8%, ramp +8% over 200 m']]])
+    expect(toGo(result)).toEqual([7000])
   })
 
   it('counts a measured climb on each lap as one section', () => {
     const result = facts({ lapKm: 8, profile: dense([[0, 0], [2000, 0], [3000, 50], [8000, 0]]) }, 3)
 
-    expect(summary(result)).toEqual([[1, 'climb', 'Climb · 1 km at +5% · 3 passes · ends 5 km to go']])
+    expect(summary(result)).toEqual([[1, 'climb', Array(3).fill('Climb · 1 km at +5%')]])
+    expect(toGo(result)).toEqual([5000])
     expect(result.keySections[0]!.late).toBe(true)
   })
 
@@ -247,7 +256,16 @@ describe('Key sections', () => {
   it('describes the road between close efforts', () => {
     const result = facts({ lapKm: 10, climbs: [climb('First', 1, 2, 4), climb('Second', 2.4, 3.4, 5)] })
 
-    expect(result.keySections[0]!.text).toBe('First · 1 km at +4% · then after 400 m: Second · 1 km at +5% · ends 6.6 km to go')
+    expect(result.keySections[0]!.passes[0]!.gapsM).toEqual([400])
+    expect(result.keySections[0]!.passes.map(passText)).toEqual(['First · 1 km at +4% · then after 400 m: Second · 1 km at +5%'])
+  })
+
+  it.each([
+    [0, 'at the line'],
+    [4.9, 'at the line'],
+    [6600, '6.6 km to go']
+  ])('words %s m left to ride as %s', (distanceM, text) => {
+    expect(toGoText(distanceM)).toBe(text)
   })
 
   it.each([
@@ -261,33 +279,44 @@ describe('Key sections', () => {
   })
 
   it('counts only gravel and dirt, which end at any other surface', () => {
-    const result = facts({ lapKm: 10, surfaces: [
-      { fromKm: 1, toKm: 2, type: 'sand' },
-      { fromKm: 3, toKm: 4, type: 'grass' },
-      { fromKm: 5, toKm: 6, type: 'snow' },
-      { fromKm: 7, toKm: 7.3, type: 'dirt' },
-      { fromKm: 7.3, toKm: 7.4, type: 'sand' },
-      { fromKm: 7.4, toKm: 7.7, type: 'gravel' }
-    ] })
+    const result = facts({
+      lapKm: 10, surfaces: [
+        { fromKm: 1, toKm: 2, type: 'sand' },
+        { fromKm: 3, toKm: 4, type: 'grass' },
+        { fromKm: 5, toKm: 6, type: 'snow' },
+        { fromKm: 7, toKm: 7.3, type: 'dirt' },
+        { fromKm: 7.3, toKm: 7.4, type: 'sand' },
+        { fromKm: 7.4, toKm: 7.7, type: 'gravel' }
+      ]
+    })
 
     expect(result.keySections).toEqual([])
   })
 
-  it('groups the passes of a repeated climb whatever effort each one neighbours', () => {
-    const result = facts({ lapKm: 20, climbs: [
-      climb('Box Hill', 1, 3, 4), climb('First', 3.3, 3.9, 4),
-      climb('Box Hill', 8, 10, 4),
-      climb('Box Hill', 16, 18, 4), climb('Second', 18.3, 18.9, 4)
-    ] })
+  it('groups the passes of a repeated climb, each described with its own neighbours', () => {
+    const result = facts({
+      lapKm: 20, climbs: [
+        climb('Box Hill', 1, 3, 4), climb('First', 3.3, 3.9, 4),
+        climb('Box Hill', 8, 10, 4),
+        climb('Box Hill', 16, 18, 4), climb('Second', 18.3, 18.9, 4)
+      ]
+    })
 
-    expect(summary(result)).toEqual([[1, 'efforts', 'Box Hill · 2 km at +4% · then after 300 m: Second · 600 m at +4% · 3 passes · ends 1.1 km to go']])
+    expect(summary(result)).toEqual([[1, 'efforts', [
+      'Box Hill · 2 km at +4% · then after 300 m: First · 600 m at +4%',
+      'Box Hill · 2 km at +4%',
+      'Box Hill · 2 km at +4% · then after 300 m: Second · 600 m at +4%'
+    ]]])
+    expect(result.keySections[0]!.passes.map(p => p.efforts.map(e => e.name))).toEqual([['Box Hill', 'First'], ['Box Hill'], ['Box Hill', 'Second']])
+    expect(toGo(result)).toEqual([1100])
     expect(result.keySections[0]!.late).toBe(true)
   })
 
   it('joins loose surface across a lap boundary', () => {
     const result = facts({ lapKm: 10, surfaces: [{ fromKm: 0, toKm: 0.3, type: 'dirt' }, { fromKm: 9.7, toKm: 10, type: 'dirt' }] }, 2)
 
-    expect(summary(result)).toEqual([[1, 'gravel', 'Gravel · 600 m · ends 9.7 km to go']])
+    expect(summary(result)).toEqual([[1, 'gravel', ['Gravel · 600 m']]])
+    expect(toGo(result)).toEqual([9700])
   })
 
   it.each([

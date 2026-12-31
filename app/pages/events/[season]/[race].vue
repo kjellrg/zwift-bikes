@@ -67,6 +67,14 @@ const { ready: courseReady, course: routeInfo } = useCourse(() => ride.value?.co
 // draws it and the Ride statement's Fact row and scoring rows read it.
 const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
 const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
+const { show: showCourseTab } = useCourseAnalysisTab()
+// Left out where the finish headline already is this window's figure.
+const last300 = computed(() => {
+  const finish = briefingFacts.value?.finish
+  if (!finish || finish.headlineWindowM === 300) return undefined
+  const found = finish.windows.find(window => window.lengthM === 300)
+  return found?.gradePercent !== undefined ? found.text : undefined
+})
 
 /**
  * Whether this Race has been run is decided on the day the page is rendered
@@ -297,6 +305,31 @@ if (shareCard) {
       :scoring-slugs="statement.scoring.starredSlugs"
       :markers="briefingMarkers(briefingFacts)"
     />
+
+    <section
+      v-if="briefingFacts"
+      aria-label="Finish and scoring summary"
+      class="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-toned"
+    >
+      <p>
+        <span class="font-medium text-highlighted">Finish:</span> {{ briefingFacts.finish.headline }}
+      </p>
+      <p v-if="last300">
+        {{ last300 }}
+      </p>
+      <template v-if="statement.scoring.shown">
+        <p class="w-full">
+          <span class="font-medium text-highlighted">Scoring:</span> {{ statement.scoring.locations }}
+        </p>
+        <button
+          type="button"
+          class="min-h-11 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
+          @click="showCourseTab('scoring')"
+        >
+          Full scoring details
+        </button>
+      </template>
+    </section>
 
     <template v-if="!ride">
       <RecommendDataNotice class="mt-6" />

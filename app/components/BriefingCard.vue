@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { BriefingComparison, BriefingSetup } from '../../shared/types/briefing'
 import type { CourseFacts } from '#shared/utils/courseFacts'
+import { passText, toGoText } from '#shared/utils/courseKeySections'
 import { distanceText, gradeText } from '#shared/utils/courseWording'
 import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
 import { DEFAULT_FINISH_TARGET } from '#shared/utils/targetEfforts'
@@ -104,14 +105,17 @@ const garageNote = computed(() => {
 const applied = computed(() => {
   const { weightKg, heightCm, powerW, draftMode } = appliedInputs.value
   const isDefault = weightKg === DEFAULT_RIDER_INPUTS.weightKg && heightCm === DEFAULT_RIDER_INPUTS.heightCm && powerW === DEFAULT_RIDER_INPUTS.powerW
-  return [`${weightKg} kg`, `${powerW} W`, DRAFT_MODE_LABELS[draftMode], ...restrictions.value, isDefault ? 'Default rider' : 'Your rider'].join(' · ')
+  return [`${weightKg} kg`, `${powerW} W`, DRAFT_MODE_LABELS[draftMode], isDefault ? 'Default rider' : 'Your rider'].join(' · ')
 })
+
+const ACTION_CLASS = 'min-h-11 cursor-pointer text-toned underline decoration-rule-strong hover:text-highlighted'
+const COMPARE_CLASS = `${ACTION_CLASS} shrink-0 px-2 text-right`
 </script>
 
 <template>
   <section
     aria-labelledby="briefing-heading"
-    class="mt-8 rounded-lg border border-default p-4 text-sm sm:p-5"
+    class="mt-8 border-t border-default pt-5 text-sm"
   >
     <h2
       id="briefing-heading"
@@ -120,142 +124,213 @@ const applied = computed(() => {
       {{ title }}
     </h2>
 
-    <p class="mt-2 text-toned">
-      <span class="font-medium text-highlighted">Finish:</span> {{ facts.finish.headline }}
-      <button
-        type="button"
-        class="ml-1 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
-        aria-label="Compare setups on the final 300 m"
-        @click="compare.jump({ id: DEFAULT_FINISH_TARGET })"
-      >
-        Compare
-      </button>
-    </p>
-    <details class="mt-1">
-      <summary class="w-fit cursor-pointer text-toned underline decoration-rule-strong">
-        Finish details
-      </summary>
-      <div class="mt-3 space-y-4">
-        <div>
-          <h3
-            :id="gradientHeadingId"
-            class="font-semibold font-heading text-highlighted"
+    <div class="mt-4 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12">
+      <div class="min-w-0">
+        <h3 class="text-base font-semibold font-heading text-highlighted">
+          Course cues
+        </h3>
+        <div class="mt-1 flex items-center justify-between gap-3">
+          <p class="text-toned">
+            <span class="font-medium text-highlighted">Finish:</span> {{ facts.finish.headline }}
+          </p>
+          <button
+            type="button"
+            :class="COMPARE_CLASS"
+            @click="compare.jump({ id: DEFAULT_FINISH_TARGET })"
           >
-            Average gradient
-          </h3>
-          <ul
-            :aria-labelledby="gradientHeadingId"
-            class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4"
-          >
-            <li
-              v-for="window in facts.finish.windows"
-              :key="window.lengthM"
-              class="rounded-md border border-default bg-elevated px-3 py-2"
-            >
-              <span class="block text-xs text-muted">Last {{ distanceText(window.lengthM) }}</span>
-              <span
-                v-if="window.gradePercent !== undefined"
-                class="block text-xl font-bold font-timing text-highlighted"
-              >{{ gradeText(window.gradePercent) }}</span>
-              <template v-else>
-                <span
-                  class="block text-xl text-muted"
-                  aria-hidden="true"
-                >—</span>
-                <span class="block text-xs text-muted">{{ UNAVAILABLE_LABELS[window.unavailable!] }}</span>
-              </template>
-            </li>
-          </ul>
+            Compare final 300 m
+          </button>
         </div>
-        <BriefingFinishProfile :finish="facts.finish" />
-      </div>
-    </details>
+        <details>
+          <summary class="w-fit cursor-pointer py-3 text-toned underline decoration-rule-strong">
+            Finish details
+          </summary>
+          <div class="mb-3 space-y-4">
+            <div>
+              <h4
+                :id="gradientHeadingId"
+                class="font-semibold font-heading text-highlighted"
+              >
+                Average gradient
+              </h4>
+              <ul
+                :aria-labelledby="gradientHeadingId"
+                class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4"
+              >
+                <li
+                  v-for="window in facts.finish.windows"
+                  :key="window.lengthM"
+                  class="rounded-md border border-default bg-elevated px-3 py-2"
+                >
+                  <span class="block text-xs text-muted">Last {{ distanceText(window.lengthM) }}</span>
+                  <span
+                    v-if="window.gradePercent !== undefined"
+                    class="block text-xl font-bold font-timing text-highlighted"
+                  >{{ gradeText(window.gradePercent) }}</span>
+                  <template v-else>
+                    <span
+                      class="block text-xl text-muted"
+                      aria-hidden="true"
+                    >—</span>
+                    <span class="block text-xs text-muted">{{ UNAVAILABLE_LABELS[window.unavailable!] }}</span>
+                  </template>
+                </li>
+              </ul>
+            </div>
+            <BriefingFinishProfile :finish="facts.finish" />
+          </div>
+        </details>
 
-    <ol
-      v-if="facts.keySections.length"
-      aria-label="Key sections"
-      class="mt-3 list-inside list-decimal space-y-1 text-toned"
-    >
-      <li
-        v-for="section in facts.keySections"
-        :key="section.number"
-        :value="section.number"
-      >
-        {{ section.text }}
-        <button
-          v-for="pass in section.passes"
-          :key="pass.fromM"
-          type="button"
-          class="ml-1 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
-          :aria-label="`Compare setups on Key section ${section.number}, ${passRange(pass)}`"
-          @click="compare.jump({ fromM: pass.fromM, toM: pass.toM })"
+        <ol
+          v-if="facts.keySections.length"
+          aria-label="Key sections"
+          class="divide-y divide-(--ui-border) border-y border-default"
         >
-          {{ section.passes.length > 1 ? `Compare ${passRange(pass)}` : 'Compare' }}
-        </button>
-      </li>
-    </ol>
-    <p
-      v-else
-      class="mt-3 text-muted"
-    >
-      No key sections identified from the available course data.
-    </p>
-
-    <button
-      v-if="scoring"
-      type="button"
-      class="mt-2 cursor-pointer text-toned underline decoration-rule-strong hover:text-highlighted"
-      @click="show('scoring')"
-    >
-      View scoring
-    </button>
-
-    <div class="mt-4 border-t border-default pt-3">
-      <template v-if="comparison">
-        <p
-          v-if="comparison.best"
-          class="text-toned"
-        >
-          <span class="font-medium text-highlighted">{{ bestLabel }}:</span>
-          {{ setupLabel(comparison.best) }} · {{ formatDuration(comparison.best.finishTimeSec) }}
-        </p>
+          <li
+            v-for="section in facts.keySections"
+            :key="section.number"
+            :value="section.number"
+            class="flex gap-3 py-2"
+          >
+            <span
+              class="mt-2.5 flex size-6 shrink-0 items-center justify-center rounded-full border border-accented bg-elevated text-xs text-highlighted"
+              aria-hidden="true"
+            >{{ section.number }}</span>
+            <div class="min-w-0 flex-1">
+              <span class="sr-only">Key section {{ section.number }}.</span>
+              <ul>
+                <li
+                  v-for="pass in section.passes"
+                  :key="pass.fromM"
+                  class="flex items-center justify-between gap-3"
+                >
+                  <div class="min-w-0">
+                    <p class="font-semibold text-highlighted">
+                      Ends {{ toGoText(facts.totalM - pass.toM) }}
+                      <span
+                        v-if="pass.lap"
+                        class="font-normal text-muted"
+                      >· Lap {{ pass.lap }}</span>
+                    </p>
+                    <p class="text-toned">
+                      {{ passText(pass) }}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    :class="COMPARE_CLASS"
+                    :aria-label="`Compare setups on Key section ${section.number}, ${passRange(pass)}`"
+                    @click="compare.jump({ fromM: pass.fromM, toM: pass.toM })"
+                  >
+                    Compare
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ol>
         <p
           v-else
-          class="text-toned"
+          class="text-muted"
         >
-          No setup is eligible for this ride{{ restrictions.length ? ' within these filters' : '' }}.
+          No key sections identified from the available course data.
         </p>
+
+        <button
+          v-if="scoring"
+          type="button"
+          :class="ACTION_CLASS"
+          @click="show('scoring')"
+        >
+          View scoring
+        </button>
+      </div>
+
+      <div class="min-w-0">
+        <h3 class="text-base font-semibold font-heading text-highlighted">
+          Equipment verdict
+        </h3>
+        <template v-if="comparison">
+          <div
+            role="group"
+            aria-label="Equipment comparison"
+            class="mt-2"
+          >
+            <template v-if="comparison.best">
+              <p class="text-muted">
+                {{ bestLabel }}:
+              </p>
+              <p class="text-5xl font-semibold font-timing text-highlighted">
+                {{ formatDuration(comparison.best.finishTimeSec) }}
+              </p>
+              <p class="text-xs text-muted">
+                Estimated finish time
+              </p>
+              <p class="mt-2 text-lg break-words text-highlighted">
+                {{ setupLabel(comparison.best) }}
+              </p>
+            </template>
+            <p
+              v-else
+              class="text-toned"
+            >
+              No setup is eligible for this ride{{ restrictions.length ? ' within these filters' : '' }}.
+            </p>
+            <p class="mt-1 text-toned">
+              {{ applied }}
+            </p>
+            <p
+              v-if="rival"
+              class="mt-3 text-toned"
+            >
+              <span class="font-medium text-highlighted">Best in your Garage:</span>
+              {{ setupLabel(rival.setup) }} · {{ gapText }}
+            </p>
+            <p
+              v-if="garageNote"
+              class="mt-3 text-toned"
+            >
+              {{ garageNote }}
+            </p>
+          </div>
+          <details>
+            <summary class="w-fit cursor-pointer py-3 text-toned underline decoration-rule-strong">
+              Ranking assumptions
+            </summary>
+            <ul
+              v-if="restrictions.length"
+              class="list-inside list-disc text-toned"
+            >
+              <li
+                v-for="restriction in restrictions"
+                :key="restriction"
+              >
+                {{ restriction }}
+              </li>
+            </ul>
+            <p
+              v-else
+              class="text-toned"
+            >
+              No equipment filters applied.
+            </p>
+          </details>
+        </template>
         <p
-          v-if="rival"
-          class="mt-1 text-toned"
+          role="status"
+          class="text-muted"
         >
-          <span class="font-medium text-highlighted">Best in your Garage:</span>
-          {{ setupLabel(rival.setup) }} · {{ gapText }}
+          {{ status }}
         </p>
-        <p
-          v-if="garageNote"
-          class="mt-1 text-toned"
+        <button
+          v-if="refreshFailed"
+          type="button"
+          :class="ACTION_CLASS"
+          @click="retry()"
         >
-          {{ garageNote }}
-        </p>
-        <p class="mt-1 text-xs text-muted">
-          {{ applied }}
-        </p>
-      </template>
-      <p
-        role="status"
-        class="text-muted"
-      >
-        {{ status }}
-      </p>
-      <button
-        v-if="refreshFailed"
-        type="button"
-        class="cursor-pointer text-toned underline decoration-rule-strong hover:text-highlighted"
-        @click="retry()"
-      >
-        Retry comparison
-      </button>
+          Retry comparison
+        </button>
+      </div>
     </div>
 
     <BriefingCompare

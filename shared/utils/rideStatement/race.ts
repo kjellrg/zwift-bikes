@@ -111,6 +111,8 @@ export interface RaceStatement extends RideStatementBase {
   /** Where the points are, for the selected group. */
   scoring: {
     rows: ScoringRow[]
+    /** The published segments and where each is met, in one line; says so where there are none to name. */
+    locations: string
     /** Why the rows are in the organiser's order rather than ride order, and what that stars - see `scoringRows`. Absent in ride order. */
     orderNote: string | undefined
     /** The scoring segments that have a page here, starred on the Course hero. */
@@ -287,6 +289,8 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     ? undefined
     : `Segments are in the order ${season.organizer} publishes them${positioned ? '; only the passes with a known position are starred on the course profile' : ''}.`
   const tbd = Boolean(group?.scoringSegmentsTbd)
+  const named = rows.map(row => row.positionsKm.length ? `${row.name} at ${row.positionsKm.map(km => formatDistance(km)).join(', ')}` : row.name).join('; ')
+  const locations = tbd ? 'Segments to be announced.' : named || 'No intermediate segments listed.'
   // A points race with nothing listed is a real, published state, worth
   // saying out loud rather than an empty table that looks like a failure.
   const scoresWithoutSegments = (race.format === 'points' || race.format === 'rot') && !rows.length
@@ -371,6 +375,7 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
     officialFiguresNote,
     scoring: {
       rows,
+      locations,
       orderNote,
       starredSlugs: [...new Set(rows.map(row => row.slug).filter((slug): slug is string => Boolean(slug)))],
       tbd,

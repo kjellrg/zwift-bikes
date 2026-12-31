@@ -45,8 +45,10 @@ async function holdListings(page: Page) {
   return release
 }
 
-/** The comparison's lines: both setups and the Applied context they were timed for. */
-const comparisonLines = (page: Page) => card(page).locator('p').filter({ hasText: /^Best |Default rider|Your rider/ }).allInnerTexts()
+/** Everything the comparison says: both setups and the Applied context they were timed for. */
+const comparisonLines = async (page: Page) => (await card(page).getByRole('group', { name: 'Equipment comparison' }).innerText()).split('\n')
+const summary = (page: Page) => page.getByRole('region', { name: 'Finish and scoring summary' })
+const summaryLabels = (page: Page) => page.getByText(/^(Finish|Scoring):$/)
 
 const UPDATING = 'Updating the equipment comparison…'
 const UPDATE_FAILED = 'Couldn\'t update the equipment comparison. Showing the previous one.'
@@ -175,12 +177,68 @@ test.describe('race briefing', () => {
     await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
   })
 
+  test('sums up the selected group\'s finish and scoring locations under the course', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await expect(summaryLabels(page)).toHaveCount(3)
+    const scoring = summary(page).getByRole('paragraph').filter({ hasText: 'Scoring:' })
+    await expect(scoring).toBeVisible()
+    await expect(scoring).toContainText('Village FWD Sprint')
+    await expect(scoring).toContainText('Castle Park FWD Sprint at 18.0 km')
+
+    await rerank(page, () => groupTile(page, 'C/D').click())
+    await expect(scoring).toContainText('Tower FWD Sprint at 7.8 km')
+    await expect(scoring).not.toContainText('Village FWD Sprint')
+
+    await summary(page).getByRole('button', { name: 'Full scoring details' }).click()
+    await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('pairs each pass of a repeated Key section with its own efforts and shortcut', async ({ page }) => {
+    await visit(page, '/routes/yorkshire-double-loop')
+    const section = card(page).getByRole('list', { name: 'Key sections' }).getByRole('listitem').filter({ hasText: 'Key section 1.' })
+    const passes = section.getByRole('listitem')
+    await expect(passes).toHaveCount(2)
+    await expect(passes.first()).toContainText('Climb · 500 m at +3.5% · straight into Yorkshire KOM Rev.')
+    await expect(passes.last()).toContainText('Yorkshire KOM Rev. · 1.2 km at +3.8%, ramp +6.6% over 200 m')
+    await expect(passes.last()).not.toContainText('straight into')
+    for (const pass of await passes.all()) {
+      await expect(pass).toContainText(/Ends (.+ to go|at the line)/)
+      await expect(pass.getByRole('button', { name: /^Compare setups on Key section 1, / })).toBeVisible()
+    }
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('lays the cues and the verdict side by side only on a wide screen', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    const cues = card(page).getByRole('heading', { name: 'Course cues' })
+    const equipment = card(page).getByRole('heading', { name: 'Equipment verdict' })
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    expect((await equipment.boundingBox())!.y).toBeCloseTo((await cues.boundingBox())!.y, 0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    expect((await equipment.boundingBox())!.y).toBeGreaterThan((await cues.boundingBox())!.y + 100)
+    for (const button of await card(page).getByRole('button', { name: /^Compare/ }).all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
+    }
+    await expectNoHorizontalOverflow(page)
+  })
+
   test('states the best setup, the Applied rider and an empty Garage', async ({ page }) => {
     await visit(page, ROUTE)
-    await expect(card(page)).toContainText(/Best within filters: .+ · \d+:\d\d/)
+    await expect(card(page)).toContainText(/Best within filters:\s*\d+:\d\d/)
     await expect(card(page)).toContainText('Your Garage is empty. Add equipment to compare.')
-    await expect(card(page)).toContainText('75 kg · 225 W · Solo · Standard (Road) bikes · Verified only · Halo bikes hidden · Default rider')
+    await expect(card(page)).toContainText('75 kg · 225 W · Solo · Default rider')
     await expect(card(page)).not.toContainText('Best in your Garage')
+
+    const restriction = card(page).getByRole('listitem').filter({ hasText: 'Verified only' })
+    await expect(restriction).toBeHidden()
+    await card(page).getByText('Ranking assumptions').click()
+    await expect(restriction).toBeVisible()
+    for (const text of ['Standard (Road) bikes', 'Halo bikes hidden']) await expect(card(page)).toContainText(text)
   })
 
   test('compares the Garage against the best, and names a missing part', async ({ page }) => {
@@ -371,7 +429,7 @@ test.describe('race briefing', () => {
     })
     await visit(page, ROUTE)
     await expect(card(page)).toContainText('Garage comparison is inconsistent')
-    await expect(card(page)).toContainText(/Best within filters: .+ · \d+:\d\d/)
+    await expect(card(page)).toContainText(/Best within filters:\s*\d+:\d\d/)
     await expect(card(page)).not.toContainText('Best in your Garage:')
   })
 
@@ -403,6 +461,13 @@ test.describe('race briefing', () => {
     expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
     await expect(card(page)).toHaveCount(0)
     await expect(markers(page)).toHaveCount(0)
+
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    await expect(rankedRows(page).first()).toBeVisible()
+    await expect(summaryLabels(page)).toHaveCount(0)
+    await expect(summary(page)).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Equipment verdict' })).toHaveCount(0)
   })
 
   test('briefs races only when asked to', async ({ page }) => {

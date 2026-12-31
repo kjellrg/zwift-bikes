@@ -49,7 +49,6 @@ export interface KeySection {
   /** From the end of the last pass to the Finish. */
   distanceToGoM: number
   late: boolean
-  text: string
 }
 
 interface Placed extends SectionEffort {
@@ -208,19 +207,21 @@ function effortText(effort: SectionEffort): string {
   return `${label} · ${shape}${steep}`
 }
 
-function sectionText(passes: SectionPass[], distanceToGoM: number): string {
-  const last = passes[passes.length - 1]!
-  const what = last.efforts.map((effort, i) => {
-    if (i === 0) return effortText(effort)
-    const gapM = last.gapsM[i - 1]!
-    return `${gapM < 5 ? 'straight into' : `then after ${distanceText(gapM)}:`} ${effortText(effort)}`
-  })
-  const count = passes.length > 1 ? [`${passes.length} passes`] : []
-  const end = distanceToGoM < 5 ? 'ends at the line' : `ends ${distanceText(distanceToGoM)} to go`
-  return [...what, ...count, end].join(' · ')
+/** Where a stretch ends, as the distance then left to ride. */
+export function toGoText(distanceToGoM: number): string {
+  return distanceToGoM < 5 ? 'at the line' : `${distanceText(distanceToGoM)} to go`
 }
 
-type Candidate = Omit<KeySection, 'number' | 'text'>
+/** One pass's own efforts and the road between them; passes of a section can differ. */
+export function passText(pass: SectionPass): string {
+  return pass.efforts.map((effort, i) => {
+    if (i === 0) return effortText(effort)
+    const gapM = pass.gapsM[i - 1]!
+    return `${gapM < 5 ? 'straight into' : `then after ${distanceText(gapM)}:`} ${effortText(effort)}`
+  }).join(' · ')
+}
+
+type Candidate = Omit<KeySection, 'number'>
 
 const climbGain = (section: Candidate) => Math.max(0, ...section.passes.flatMap(p => p.efforts).filter(e => e.kind === 'climb').map(e => e.elevationM!))
 
@@ -270,5 +271,5 @@ export function keySections(ride: RecommendRide, edges: ElevationEdge[], totalM:
 
   return select(candidates)
     .sort((a, b) => a.passes[0]!.fromM - b.passes[0]!.fromM)
-    .map((section, i) => ({ number: i + 1, ...section, text: sectionText(section.passes, section.distanceToGoM) }))
+    .map((section, i) => ({ number: i + 1, ...section }))
 }

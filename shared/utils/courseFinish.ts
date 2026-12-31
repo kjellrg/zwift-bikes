@@ -34,6 +34,8 @@ export interface FinishFacts {
   /** The shortest supported window at the line. */
   line?: FinishGrade & { spanM: number }
   headline: string
+  /** The window the headline states; absent when it states something else. */
+  headlineWindowM?: number
 }
 
 const UNAVAILABLE_TEXT = {
@@ -78,11 +80,13 @@ export function finishFacts(edges: ElevationEdge[], totalM: number): FinishFacts
   const approach = before && 'gradePercent' in before ? classify(before.gradePercent) : undefined
 
   const spanM = Math.min(FINISH_PROFILE_M, totalM)
+  const described = approach && line?.spanM === 100 ? { approach, line } : undefined
   const headline = !shortest
     ? 'Finish elevation unavailable.'
-    : approach && line!.spanM === 100
-      ? `${approach.shape[0]!.toUpperCase()}${approach.shape.slice(1)} approach, ${line!.shape} finish.`
+    : described
+      ? `${described.approach.shape[0]!.toUpperCase()}${described.approach.shape.slice(1)} approach, ${described.line.shape} finish.`
       : shortest.text
+  const headlineWindowM = described ? undefined : shortest?.lengthM
 
-  return { spanM, profile: finishProfile(edges, totalM, spanM), windows, approach, line, headline }
+  return { spanM, profile: finishProfile(edges, totalM, spanM), windows, approach, line, headline, headlineWindowM }
 }
