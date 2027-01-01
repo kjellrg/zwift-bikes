@@ -1,5 +1,5 @@
 import { formatDuration } from '#shared/utils/duration'
-import type { GarageComparison, GarageComparisonGarage, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
+import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 
 /** The Garage panel: what it says about the Garage comparison, and when it shows. */
 
@@ -19,7 +19,7 @@ export function setupLabel(setup: GarageComparisonSetup): string {
 const INCONSISTENT_TEXT = 'Comparison is inconsistent: a setup here timed faster than the best, so no time or gap is shown.'
 const NO_ELIGIBLE_TEXT = 'Nothing here is eligible for this ride.'
 
-function missingText(missing: Extract<GarageComparisonGarage, { status: 'missing-parts' }>['missing']): string {
+function missingText(missing: Extract<GarageSide, { status: 'missing-parts' }>['missing']): string {
   return `Missing ${missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.`
 }
 

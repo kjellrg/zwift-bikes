@@ -1,4 +1,4 @@
-import type { GarageComparison, GarageComparisonGarage, GarageComparisonSetup, GarageComparisonSplit } from '../../shared/types/garageComparison'
+import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageComparisonSplit } from '../../shared/types/garageComparison'
 import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
 import { getFrameById } from '../../shared/utils/catalog'
 import { classifyBikeFrame } from '../../shared/utils/classifyBikeFrame'
@@ -148,7 +148,7 @@ export function compareWithGarage(input: GarageComparisonInput): GarageCompariso
   const owned = fastestSetup(garagePool.filter(({ frame, wheelset }) =>
     frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key)), simulate)
 
-  let garage: GarageComparisonGarage
+  let garage: GarageSide
   if (owned) {
     // The baseline stands on its own: a Garage setup its window missed shows
     // as a negative gap, which marks the result as inconsistent.

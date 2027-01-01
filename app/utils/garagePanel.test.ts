@@ -164,7 +164,8 @@ describe('the Garage panel', () => {
   })
 
   it('is absent where the Garage already holds the fastest setup, supplied or not, from either side', () => {
-    for (const held of [best, { ...best, frameSource: 'supplied', wheelSource: 'built-in' } satisfies GarageComparisonSetup]) {
+    const supplied: GarageComparisonSetup[] = [{ ...best, frameSource: 'supplied', wheelSource: 'built-in' }, { ...best, frameSource: 'supplied', wheelSource: 'owned' }]
+    for (const held of [best, ...supplied]) {
       const comparison: GarageComparison = { best, garage: { status: 'available', setup: held, gapSec: 0, sameAsBest: true } }
       for (const recommended of [{ frameId: 1, wheelKey: 'quick', upgradeStage: 5 }, { frameId: 9 }]) expect(panel({ comparison, recommended })).toBeUndefined()
     }

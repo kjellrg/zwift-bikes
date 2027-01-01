@@ -27,7 +27,7 @@ async function holdListings(page: Page) {
 
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!
 
-/** A frame at stage 3 and one wheelset, seeded once. */
+/** A frame at stage 3 and one wheelset, seeded on every load. */
 async function seedGarage(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 }))
@@ -129,6 +129,39 @@ test.describe('the Garage panel', () => {
     await expect(panel(page)).toContainText('Missing wheels to compare.')
     await expect(panel(page)).not.toContainText(/\d:\d\d/)
     await expect(panel(page).getByRole('link', { name: 'Open your garage' })).toBeVisible()
+  })
+
+  test('keeps the panel with its Recommendation while another group loads and after it fails', async ({ page }) => {
+    await seedGarage(page)
+    await visit(page, RACE)
+    const recommendation = page.locator('section:has(#ride-recommendation-heading)')
+    const compare = panel(page).getByRole('button', { name: 'Compare the two setups' })
+    await expect(compare).toBeVisible()
+    // The shortcut comes and goes, so the comparison is read without it.
+    const comparison = async () => (await panel(page).innerText()).replace('Compare the two setups', '').replace(/\s+/g, ' ').trim()
+    const shown = { panel: await comparison(), recommendation: await recommendation.innerText() }
+    const dimmed = page.locator('#ride-results .opacity-60')
+
+    const release = await holdListings(page)
+    await page.getByRole('group', { name: 'Your race group' }).getByRole('button', { name: 'C/D' }).click()
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'true')
+    // The Recommendation's wrapper and the panel.
+    await expect(dimmed).toHaveCount(2)
+    await expect(compare).toHaveCount(0)
+    expect({ panel: await comparison(), recommendation: await recommendation.innerText() }).toEqual(shown)
+
+    release()
+    await expect(page.locator('#ride-refresh-notice')).toBeVisible()
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'false')
+    await expect(dimmed).toHaveCount(0)
+    await expect(compare).toHaveCount(0)
+    expect({ panel: await comparison(), recommendation: await recommendation.innerText() }).toEqual(shown)
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await rerank(page, () => page.getByRole('button', { name: 'Try again' }).click())
+    await expect(compare).toBeVisible()
+    expect(await comparison()).not.toBe(shown.panel)
+    expect(await recommendation.innerText()).not.toBe(shown.recommendation)
   })
 
   test('says so where the comparison could not be fetched at all', async ({ page }) => {

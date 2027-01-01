@@ -32,7 +32,7 @@ export interface GarageComparisonSplit {
   upgradeStage?: number
 }
 
-export type GarageComparisonGarage
+export type GarageSide
   = | {
     status: 'available'
     setup: GarageComparisonSetup
@@ -53,5 +53,5 @@ export type GarageComparisonGarage
 export interface GarageComparison {
   /** The fastest setup the Ride and the equipment filters allow; `null` when they allow none. */
   best: GarageComparisonSetup | null
-  garage: GarageComparisonGarage
+  garage: GarageSide
 }

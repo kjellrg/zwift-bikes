@@ -147,8 +147,9 @@ Three things are said out loud that the page can leave to its UI:
 - **What narrowed "fastest".** Road frames only, verified equipment only,
   upgrade stage 5, Halo frames excluded, one wheelset per frame, one row per
   frame however many paints Zwift sells it in. On a race, what the
-  organiser's format bars outright is the page's own note under its Fact
-  row, from the Ride statement. A race with an Assigned bike says instead
+  organiser's format bars outright is said in the answer line, from the Ride
+  statement; it is a note under the Fact row only where there is no answer
+  line. A race with an Assigned bike says instead
   that only that frame is ranked (`assignedBikeRankingLine`): the query
   builder lifts every filter that could hide it.
 - **What the number rests on.** The `Data` column carries `measured` or

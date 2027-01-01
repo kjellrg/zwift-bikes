@@ -98,6 +98,16 @@ list: the numbered sections are course highlights, not a scoring schedule.
 An unmapped group has no briefing. A positioned climb can still appear when
 the elevation samples near the line are too sparse for a finish grade.
 
+In Profile, **Show briefings** controls the briefing card, its course profile
+markers and **Compare setups** together: races only (default), races
+and routes, or off.
+
+**Compare setups** follows the ranking's rules, filters, search and Garage (including
+its fallback to all equipment when the Garage has none), not the Garage panel's
+ownership test below. Its times are modelled, not a prediction of a race result.
+
+## Garage panel
+
 The Garage panel at the top of every route, segment and race page compares the
 fastest setup with the best in the Garage. It shows whether or not briefings do,
 and is left out where the Garage already holds the fastest setup; the recommend
@@ -109,14 +119,6 @@ Both equipment choices follow the group's rules. Unlike the ranking's
 Garage fallback, the comparison requires ownership of every selectable
 part, even when the rider has saved no wheels. Assigned frames and built-in
 wheels need no Garage entry.
-
-In Profile, **Show briefings** controls the briefing card, its course profile
-markers and **Compare setups** together: races only (default), races
-and routes, or off.
-
-**Compare setups** follows the ranking's rules, filters, search and Garage (including
-its fallback to all equipment when the Garage has none), not the ownership
-test above. Its times are modelled, not a prediction of a race result.
 
 ## Powerups
 

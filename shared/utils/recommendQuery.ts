@@ -360,8 +360,9 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     draftMode: draftMode === 'solo' ? undefined : draftMode,
     tttRiders: draftMode === 'ttt' ? inputs.tttRiders : undefined,
     tttClimbWkg: draftMode === 'ttt' ? inputs.tttClimbWkg : undefined,
-    // The Garage comparison, for the Garage panel: asked for once there is
-    // equipment to weigh. A prerendered page and an empty Garage ask nothing.
+    // The Garage comparison, for the Garage panel: asked for with equipment in
+    // the Garage or an Assigned bike, whatever the Garage holds. Otherwise a
+    // prerendered page and an empty Garage ask nothing.
     compareGarage: ride?.assignedBike || Object.keys(inputs.owned).length || Object.keys(inputs.ownedWheels).length
       ? 'true'
       : undefined

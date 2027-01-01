@@ -380,6 +380,12 @@ describe('the race document', () => {
     expect(markdown).not.toContain('- Race format:')
   })
 
+  it('states a TT bar under the Fact row where there is no answer line to state it', async () => {
+    const markdown = (await markdownDocumentFor(ROT)!(PAUSED)).markdown
+    expect(markdown).toContain('\nWTRL bans TT frames from a Race of Truth.\n')
+    expect(markdown.match(/WTRL bans TT frames from a Race of Truth/g)).toHaveLength(1)
+  })
+
   it('rides a race in its format\'s draft, and says which, though the default rider is solo', async () => {
     const scratch = (await markdownDocumentFor('/events/tour-de-zwift-2027/stage-1-long')!(CONTEXT)).markdown
     expect(scratch).toContain('riding in a race bunch')

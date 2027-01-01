@@ -640,10 +640,14 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
     ? rankingUnavailable(result)
     : '_This group races a route the catalog does not carry, so no ranking can be computed for it._'
 
+  const answer = ranking && ride ? answerLine(ranking, ride, { rideName: statement.rideName, distanceKm: totals?.distanceKm }) : undefined
+  // The answer line states a TT bar; with no answer the Fact row has to.
+  const ttNote = statement.ttNote ?? (answer ? undefined : statement.rules.ttBarredReason)
+
   const lines = [
-    ...rankingHeader(statement.question, (ranking && ride && answerLine(ranking, ride, { rideName: statement.rideName, distanceKm: totals?.distanceKm })) ?? unavailable, canonical),
+    ...rankingHeader(statement.question, answer ?? unavailable, canonical),
     '',
-    ...factRowLines(statement, [statement.coverageNote, statement.ttNote, statement.assignedBikeLine, statement.rules.soloNote, statement.officialFiguresNote])
+    ...factRowLines(statement, [statement.coverageNote, ttNote, statement.assignedBikeLine, statement.rules.soloNote, statement.officialFiguresNote])
   ]
 
   lines.push(...rankingSection(ranking, unavailable, rider, [

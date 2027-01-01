@@ -239,6 +239,13 @@ describe('the Garage comparison in the recommend response', () => {
     expect(available(fixed)).toMatchObject({ gapSec: 0, sameAsBest: true })
   })
 
+  it('is the best where the rider\'s own wheels on a supplied frame are the best ones', async () => {
+    const assigned = slowFrame.name
+    const { best } = (await ask({ assigned })).garageComparison!
+    const { garageComparison } = await ask({ assigned, inputs: { ownedWheels: { [best!.wheelKey!]: true } } })
+    expect(available(garageComparison)).toMatchObject({ setup: { frameSource: 'supplied', wheelSource: 'owned' }, gapSec: 0, sameAsBest: true })
+  })
+
   it('keeps race rules and filters on both sides, and reports no eligible baseline', async () => {
     const ttFrame = getFrames().find(f => f.category === 'tt' && f.confidence === 'measured')!
     const owningTt = { ...slowGarage, bikeCategory: 'all' as const, owned: { [ttFrame.id]: 5 } }
