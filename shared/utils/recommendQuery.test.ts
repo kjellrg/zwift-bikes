@@ -265,7 +265,7 @@ describe('riderInputsForRide', () => {
   })
 })
 
-describe('asking for the Briefing comparison', () => {
+describe('asking for the Garage comparison', () => {
   const route = { course: { kind: 'route' as const, slug: 'tempus-fugit' } }
   const segment = { course: { kind: 'segment' as const, slug: 'zwift-kom' } }
   const flag = (inputs: Partial<RiderInputs>, ride: Ride) => buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, ride).compareGarage

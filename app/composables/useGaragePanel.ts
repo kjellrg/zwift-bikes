@@ -10,7 +10,7 @@ export function useGaragePanel(request: RecommendRequestState, combo: () => Comb
   return computed(() => {
     const recommended = combo()
     return garagePanel({
-      comparison: recommendData.value?.briefingComparison,
+      comparison: recommendData.value?.garageComparison,
       recommended: recommended && {
         frameId: recommended.frame.id,
         wheelKey: recommended.frame.hasFixedWheels ? undefined : recommended.wheelset?.key,

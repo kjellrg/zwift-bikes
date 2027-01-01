@@ -75,16 +75,16 @@ _Avoid_: decisive section, attack point
 The run-in to the end of the Ride, including its final metres, not the run-in to every lap banner. Its description distinguishes the approach from the gradient at the line.
 _Avoid_: sprint, predicted finish
 
-**Briefing comparison**:
+**Garage comparison**:
 The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when a Briefing shows, the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Briefing and the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
-_Avoid_: Garage fallback, purchase recommendation
+_Avoid_: Briefing comparison, Garage fallback, purchase recommendation
 
 **Gap split**:
-The Briefing comparison's gap cut into what closing it takes, counted in a fixed order and each timed on top of the one before, so the parts add up to the gap. A change that would not be faster is not made - an upgrade stage can be the slower one, on a flat course above all - so wheels and upgrades are never negative: wheels (the Garage's frame on the quickest wheels it can take), upgrades (that frame at the later of its own stage and the best setup's), then frame (the best setup itself, including its wheels where they are built in). The order matters to the sizes, so it is stated wherever they are. Where the best setup is the Garage's own frame, there is no frame part. The frame part can be negative, when the Garage's frame upgraded would beat the best setup; the others then add up to what the rider would gain on their own best today, which is how it is said.
+The Garage comparison's gap cut into what closing it takes, counted in a fixed order and each timed on top of the one before, so the parts add up to the gap. A change that would not be faster is not made - an upgrade stage can be the slower one, on a flat course above all - so wheels and upgrades are never negative: wheels (the Garage's frame on the quickest wheels it can take), upgrades (that frame at the later of its own stage and the best setup's), then frame (the best setup itself, including its wheels where they are built in). The order matters to the sizes, so it is stated wherever they are. Where the best setup is the Garage's own frame, there is no frame part. The frame part can be negative, when the Garage's frame upgraded would beat the best setup; the others then add up to what the rider would gain on their own best today, which is how it is said.
 _Avoid_: breakdown, attribution, savings
 
 **Garage panel**:
-The Briefing comparison as a ranking page's answer band tells it: the best setup in the Garage, how far behind the fastest it is and its Gap split, or what the Garage lacks to be compared. Where the Recommendation is the Garage's own best ("My garage only"), it shows the fastest setup outside the Garage instead, at the stage it is timed at - which may be the rider's own bike upgraded. Where the Garage already holds the fastest setup, an organiser's included - or its frame and wheels a stage short and no slower - there is no panel. It is Applied Ranking content.
+The Garage comparison as a ranking page's answer band tells it: the best setup in the Garage, how far behind the fastest it is and its Gap split, or what the Garage lacks to be compared. Where the Recommendation is the Garage's own best ("My garage only"), it shows the fastest setup outside the Garage instead, at the stage it is timed at - which may be the rider's own bike upgraded. Where the Garage already holds the fastest setup, an organiser's included - or its frame and wheels a stage short and no slower - there is no panel. It is Applied Ranking content.
 _Avoid_: garage card, upgrade panel
 
 **Target effort**:
@@ -93,7 +93,7 @@ _Avoid_: race strategy, decisive section
 
 **Setup comparison**:
 A comparison of two eligible setups over the Target effort and the whole Ride, with each setup ridden unchanged from start to finish. It leaves the whole-Ride Ranking intact.
-_Avoid_: Briefing comparison, bike swap
+_Avoid_: Garage comparison, bike swap
 
 **Cumulative gap**:
 The difference between two setups' elapsed times from the start of the Ride to the same point on the course.

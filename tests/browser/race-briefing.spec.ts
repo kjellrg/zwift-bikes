@@ -35,10 +35,10 @@ async function rightEdge(locator: Locator) {
 async function visitForBest(page: Page) {
   const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('compareGarage=true'))
   await visit(page, ROUTE)
-  const { briefingComparison } = await (await listing).json() as {
-    briefingComparison: { best: { frameId: number, frameName: string, wheelsetName?: string, upgradeStage?: number } | null }
+  const { garageComparison } = await (await listing).json() as {
+    garageComparison: { best: { frameId: number, frameName: string, wheelsetName?: string, upgradeStage?: number } | null }
   }
-  return briefingComparison.best!
+  return garageComparison.best!
 }
 
 /** Every listing request the page makes from here on. */
@@ -478,7 +478,7 @@ test.describe('race briefing', () => {
       if (weightKg !== supersededWeight) return route.continue()
       const response = await route.fetch()
       const json = await response.json()
-      json.briefingComparison.best.frameName = 'Superseded frame'
+      json.garageComparison.best.frameName = 'Superseded frame'
       await held
       await route.fulfill({ response, json })
     })
@@ -505,8 +505,8 @@ test.describe('race briefing', () => {
     await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
-      const { best } = json.briefingComparison
-      json.briefingComparison.garage = {
+      const { best } = json.garageComparison
+      json.garageComparison.garage = {
         status: 'available',
         setup: { ...best, frameName: 'Faster Garage frame', finishTimeSec: best.finishTimeSec - 3 },
         gapSec: -3,

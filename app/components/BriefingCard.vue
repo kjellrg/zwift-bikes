@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BriefingComparison, BriefingSetup } from '../../shared/types/briefing'
+import type { GarageComparison, GarageComparisonSetup } from '../../shared/types/garageComparison'
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { passText, toGoText } from '#shared/utils/courseKeySections'
 import { distanceText, gradeText } from '#shared/utils/courseWording'
@@ -43,8 +43,8 @@ function passShortcut(section: number, { fromM, toM }: { fromM: number, toM: num
   return { 'title': label, 'aria-label': label }
 }
 
-const comparison = computed<BriefingComparison | undefined>(() => appliedRide.value && rideCourseKey(appliedRide.value) === rideCourseKey(props.ride)
-  ? recommendData.value?.briefingComparison
+const comparison = computed<GarageComparison | undefined>(() => appliedRide.value && rideCourseKey(appliedRide.value) === rideCourseKey(props.ride)
+  ? recommendData.value?.garageComparison
   : undefined)
 
 const status = computed(() => {
@@ -71,13 +71,13 @@ const restrictions = computed(() => {
 })
 
 /** What a Garage setup that is also the best has to say for itself. */
-function sameAsBestText(setup: BriefingSetup): string {
+function sameAsBestText(setup: GarageComparisonSetup): string {
   if (setup.frameSource !== 'supplied') return 'Already in your Garage.'
   return setup.wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Your wheels on the organiser\'s frame.'
 }
 
 /** The Garage's side of the verdict; only a setup behind the best carries its own time. */
-function garageSide({ best, garage }: BriefingComparison): { detail: string, time?: string, readout?: string, opensGarage?: boolean } {
+function garageSide({ best, garage }: GarageComparison): { detail: string, time?: string, readout?: string, opensGarage?: boolean } {
   if (garage.status === 'empty') return { detail: 'Empty. Add equipment to compare.', opensGarage: true }
   if (garage.status === 'no-eligible') return { detail: NO_ELIGIBLE_TEXT }
   if (garage.status === 'missing-parts') return { detail: missingText(garage.missing), opensGarage: true }

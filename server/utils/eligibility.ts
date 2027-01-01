@@ -6,7 +6,7 @@ import { getWheelsets } from '../../shared/utils/wheelsets'
 import type { RankingOptions } from './rankRide'
 
 export interface EligiblePool {
-  /** Every legal frame, owned or not - what the Briefing comparison draws from. */
+  /** Every legal frame, owned or not - what the Garage comparison draws from. */
   eligibleFrames: ClassifiedBikeFrame[]
   eligibleWheelsets: Wheelset[]
   /** After the Garage, before the Colourway collapse. */

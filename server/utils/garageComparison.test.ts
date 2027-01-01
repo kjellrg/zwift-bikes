@@ -13,7 +13,7 @@ import type { RiderInputs } from '../../shared/utils/recommendQuery'
 import { DEFAULT_SITE_FLAGS } from '../../shared/utils/siteFlags'
 import { getWheelsets } from '../../shared/utils/wheelsets'
 import { recommendRouteQuerySchema, recommendSegmentQuerySchema } from './apiQuerySchemas'
-import { compareWithGarage, type BriefingComparisonInput } from './briefingComparison'
+import { compareWithGarage, type GarageComparisonInput } from './garageComparison'
 import { rankRideForQuery } from './rankRide'
 import { getRequestTiming, startRequestTiming } from './timing'
 
@@ -78,19 +78,19 @@ async function ask({ inputs, assigned, extra, event, briefing = true, on = route
   return outcome.ranking
 }
 
-function available(comparison: Awaited<ReturnType<typeof ask>>['briefingComparison']) {
+function available(comparison: Awaited<ReturnType<typeof ask>>['garageComparison']) {
   if (comparison?.garage.status !== 'available') throw new Error(`no Garage setup: ${comparison?.garage.status}`)
   return comparison.garage
 }
 
-describe('the Briefing comparison in the recommend response', () => {
+describe('the Garage comparison in the recommend response', () => {
   it('pairs rank 1 of the eligible Ranking with the best setup in the Garage', async () => {
     const ranking = await ask()
     const fieldable = await ask({ inputs: { ...slowGarage, myBikesOnly: true } })
-    const { briefingComparison } = await ask({ inputs: slowGarage })
-    const garage = available(briefingComparison)
+    const { garageComparison } = await ask({ inputs: slowGarage })
+    const garage = available(garageComparison)
 
-    expect(briefingComparison!.best).toMatchObject({
+    expect(garageComparison!.best).toMatchObject({
       frameId: ranking.combos[0]!.frame.id,
       wheelsetName: ranking.combos[0]!.wheelset!.name,
       finishTimeSec: ranking.combos[0]!.finishTimeSec,
@@ -106,7 +106,7 @@ describe('the Briefing comparison in the recommend response', () => {
       wheelSource: 'owned',
       upgradeStage: 2
     })
-    expect(garage.gapSec).toBe(garage.setup.finishTimeSec - briefingComparison!.best!.finishTimeSec)
+    expect(garage.gapSec).toBe(garage.setup.finishTimeSec - garageComparison!.best!.finishTimeSec)
     expect(garage.gapSec).toBeGreaterThan(0)
     expect(garage.sameAsBest).toBe(false)
   })
@@ -114,85 +114,85 @@ describe('the Briefing comparison in the recommend response', () => {
   it('is left out unless asked for, and leaves the Ranking as it was', async () => {
     const hidden = await ask({ inputs: slowGarage, briefing: false })
     const shown = await ask({ inputs: slowGarage })
-    const { briefingComparison, ...rest } = shown
-    expect(briefingComparison).toBeDefined()
-    expect(hidden.briefingComparison).toBeUndefined()
+    const { garageComparison, ...rest } = shown
+    expect(garageComparison).toBeDefined()
+    expect(hidden.garageComparison).toBeUndefined()
     expect(rest).toEqual(hidden)
   })
 
   it('does not move with the Directed search or the page size', async () => {
-    const { briefingComparison } = await ask({ inputs: slowGarage })
+    const { garageComparison } = await ask({ inputs: slowGarage })
     for (const asked of [
       { inputs: { ...slowGarage, search: slowFrame.name.toLowerCase() } },
       { inputs: { ...slowGarage, search: 'nothing is called this' } },
       { inputs: slowGarage, extra: { limit: 1, maxWheelsetsPerFrame: 3 } }
     ]) {
-      expect((await ask(asked)).briefingComparison).toEqual(briefingComparison)
+      expect((await ask(asked)).garageComparison).toEqual(garageComparison)
     }
   })
 
   it('times the baseline at the top stage under "My garage only", and the Garage at its own', async () => {
-    const everything = (await ask({ inputs: slowGarage })).briefingComparison!
+    const everything = (await ask({ inputs: slowGarage })).garageComparison!
     const garageOnly = await ask({ inputs: { ...slowGarage, myBikesOnly: true } })
-    expect(available(garageOnly.briefingComparison).setup).toEqual(available(everything).setup)
-    expect(garageOnly.briefingComparison!.best).toMatchObject({ upgradeStage: 5 })
+    expect(available(garageOnly.garageComparison).setup).toEqual(available(everything).setup)
+    expect(garageOnly.garageComparison!.best).toMatchObject({ upgradeStage: 5 })
 
     // Whatever stage unowned bikes are assumed at.
     const low = { ...slowGarage, defaultUnownedLevel: 1 }
-    expect((await ask({ inputs: low })).briefingComparison!.best!.upgradeStage).toBe(1)
-    const lowGarageOnly = (await ask({ inputs: { ...low, myBikesOnly: true } })).briefingComparison!
-    expect(lowGarageOnly.best).toEqual(garageOnly.briefingComparison!.best)
+    expect((await ask({ inputs: low })).garageComparison!.best!.upgradeStage).toBe(1)
+    const lowGarageOnly = (await ask({ inputs: { ...low, myBikesOnly: true } })).garageComparison!
+    expect(lowGarageOnly.best).toEqual(garageOnly.garageComparison!.best)
   })
 
   it('counts an owned bike below the top stage at the top stage, under "My garage only"', async () => {
-    const winner = (await ask()).briefingComparison!.best!
+    const winner = (await ask()).garageComparison!.best!
     const wheel = getWheelsets().find(w => w.name === winner.wheelsetName)!
     const owning = (stage: number) => ({ owned: { [winner.frameId]: stage }, ownedWheels: { [wheel.key]: true as const }, myBikesOnly: true })
 
-    const { briefingComparison, combos } = await ask({ inputs: owning(3) })
-    const garage = available(briefingComparison)
-    expect(briefingComparison!.best).toMatchObject({ frameId: winner.frameId, upgradeStage: 5, finishTimeSec: winner.finishTimeSec, frameSource: 'owned' })
+    const { garageComparison, combos } = await ask({ inputs: owning(3) })
+    const garage = available(garageComparison)
+    expect(garageComparison!.best).toMatchObject({ frameId: winner.frameId, upgradeStage: 5, finishTimeSec: winner.finishTimeSec, frameSource: 'owned' })
     expect(garage.setup).toMatchObject({ frameId: winner.frameId, upgradeStage: 3, finishTimeSec: combos[0]!.finishTimeSec })
     expect(garage.sameAsBest).toBe(false)
     expect(garage.split!.parts).toEqual([{ part: 'upgrades', sec: garage.gapSec }])
     expect(garage.split!.upgradeStage).toBe(5)
 
-    expect(available((await ask({ inputs: owning(5) })).briefingComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
+    expect(available((await ask({ inputs: owning(5) })).garageComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
   })
 
   it('leaves the Ranking as it was under "My garage only"', async () => {
     const inputs = { ...slowGarage, myBikesOnly: true }
-    const { briefingComparison, ...rest } = await ask({ inputs })
-    expect(briefingComparison).toBeDefined()
+    const { garageComparison, ...rest } = await ask({ inputs })
+    expect(garageComparison).toBeDefined()
     expect(rest).toEqual(await ask({ inputs, briefing: false }))
   })
 
   it('answers only the first page, and nothing without a rider', async () => {
-    expect((await ask({ extra: { offset: 9 } })).briefingComparison).toBeUndefined()
-    expect((await ask({ extra: { weightKg: '', heightCm: '', powerW: '' } })).briefingComparison).toBeUndefined()
+    expect((await ask({ extra: { offset: 9 } })).garageComparison).toBeUndefined()
+    expect((await ask({ extra: { weightKg: '', heightCm: '', powerW: '' } })).garageComparison).toBeUndefined()
   })
 
   it('shows an owned winner as one setup, with no gap', async () => {
-    const { best } = (await ask()).briefingComparison!
+    const { best } = (await ask()).garageComparison!
     const wheel = getWheelsets().find(w => w.name === best!.wheelsetName)!
-    const { briefingComparison } = await ask({ inputs: { owned: { [best!.frameId]: 5 }, ownedWheels: { [wheel.key]: true } } })
-    const garage = available(briefingComparison)
+    const { garageComparison } = await ask({ inputs: { owned: { [best!.frameId]: 5 }, ownedWheels: { [wheel.key]: true } } })
+    const garage = available(garageComparison)
     expect(garage).toMatchObject({ gapSec: 0, sameAsBest: true })
-    expect(garage.setup).toEqual(briefingComparison!.best)
+    expect(garage.setup).toEqual(garageComparison!.best)
     expect(garage.setup).toMatchObject({ frameSource: 'owned', wheelSource: 'owned' })
   })
 
   it('keeps its own baseline, with a negative gap, when the Garage beats it', async () => {
-    const winner = (await ask()).briefingComparison!.best!
+    const winner = (await ask()).garageComparison!.best!
     const wheel = getWheelsets().find(w => w.name === winner.wheelsetName)!
     // Estimated far too slow, the winner falls outside what the baseline simulates.
     misestimated.setup = `${winner.frameId}:${wheel.key}`
     try {
-      const alone = (await ask()).briefingComparison!.best!
-      const { briefingComparison } = await ask({ inputs: { owned: { [winner.frameId]: 5 }, ownedWheels: { [wheel.key]: true } } })
-      const garage = available(briefingComparison)
+      const alone = (await ask()).garageComparison!.best!
+      const { garageComparison } = await ask({ inputs: { owned: { [winner.frameId]: 5 }, ownedWheels: { [wheel.key]: true } } })
+      const garage = available(garageComparison)
 
-      expect(briefingComparison!.best).toEqual({ ...alone, frameSource: briefingComparison!.best!.frameSource, wheelSource: briefingComparison!.best!.wheelSource })
+      expect(garageComparison!.best).toEqual({ ...alone, frameSource: garageComparison!.best!.frameSource, wheelSource: garageComparison!.best!.wheelSource })
       expect(garage.setup).toMatchObject({ frameId: winner.frameId, wheelsetName: wheel.name, finishTimeSec: winner.finishTimeSec })
       expect(garage.gapSec).toBe(winner.finishTimeSec - alone.finishTimeSec)
       expect(garage.gapSec).toBeLessThan(0)
@@ -204,7 +204,7 @@ describe('the Briefing comparison in the recommend response', () => {
   })
 
   it('never takes Garage fallback for ownership', async () => {
-    const garageFor = async (inputs: Partial<RiderInputs>) => (await ask({ inputs: { ...inputs, myBikesOnly: true } })).briefingComparison!.garage
+    const garageFor = async (inputs: Partial<RiderInputs>) => (await ask({ inputs: { ...inputs, myBikesOnly: true } })).garageComparison!.garage
     expect(await garageFor({})).toEqual({ status: 'empty' })
     expect(await garageFor({ owned: slowGarage.owned })).toEqual({ status: 'missing-parts', missing: ['wheels'] })
     expect(await garageFor({ ownedWheels: slowGarage.ownedWheels })).toEqual({ status: 'missing-parts', missing: ['frame'] })
@@ -213,29 +213,29 @@ describe('the Briefing comparison in the recommend response', () => {
 
   it('keeps a Halo bike the rider owns eligible on both sides while Halo bikes are hidden', async () => {
     const baracchi = frame('Cervelo Baracchi')
-    const { briefingComparison } = await ask({ inputs: { bikeCategory: 'all', owned: { [baracchi.id]: 5 } } })
-    const garage = available(briefingComparison)
+    const { garageComparison } = await ask({ inputs: { bikeCategory: 'all', owned: { [baracchi.id]: 5 } } })
+    const garage = available(garageComparison)
     expect(garage.setup.frameId).toBe(baracchi.id)
-    expect(briefingComparison!.best!.finishTimeSec).toBeLessThanOrEqual(garage.setup.finishTimeSec)
+    expect(garageComparison!.best!.finishTimeSec).toBeLessThanOrEqual(garage.setup.finishTimeSec)
   })
 
   it('needs no ownership for built-in wheels', async () => {
     const blade = frame('Cannondale R4000 Roller Blade')
-    const { briefingComparison } = await ask({ inputs: { includeHaloBikes: true, owned: { [blade.id]: 5 } } })
-    const { setup } = available(briefingComparison)
+    const { garageComparison } = await ask({ inputs: { includeHaloBikes: true, owned: { [blade.id]: 5 } } })
+    const { setup } = available(garageComparison)
     expect(setup).toMatchObject({ frameId: blade.id, frameSource: 'owned', wheelSource: 'built-in' })
     expect(setup.wheelsetName).toBeUndefined()
   })
 
   it('supplies the Assigned bike, at the rider\'s own stage, but not its selectable wheels', async () => {
     const assigned = slowFrame.name
-    expect((await ask({ assigned })).briefingComparison!.garage).toEqual({ status: 'empty' })
+    expect((await ask({ assigned })).garageComparison!.garage).toEqual({ status: 'empty' })
 
-    const { briefingComparison } = await ask({ assigned, inputs: slowGarage })
-    expect(briefingComparison!.best!.frameId).toBe(slowFrame.id)
-    expect(available(briefingComparison).setup).toMatchObject({ frameSource: 'supplied', wheelSource: 'owned', upgradeStage: 2, wheelsetName: slowWheel.name })
+    const { garageComparison } = await ask({ assigned, inputs: slowGarage })
+    expect(garageComparison!.best!.frameId).toBe(slowFrame.id)
+    expect(available(garageComparison).setup).toMatchObject({ frameSource: 'supplied', wheelSource: 'owned', upgradeStage: 2, wheelsetName: slowWheel.name })
 
-    const fixed = (await ask({ assigned: 'Cannondale R4000 Roller Blade' })).briefingComparison!
+    const fixed = (await ask({ assigned: 'Cannondale R4000 Roller Blade' })).garageComparison!
     expect(fixed.best).toMatchObject({ frameSource: 'supplied', wheelSource: 'built-in' })
     expect(available(fixed)).toMatchObject({ gapSec: 0, sameAsBest: true })
   })
@@ -243,11 +243,11 @@ describe('the Briefing comparison in the recommend response', () => {
   it('keeps race rules and filters on both sides, and reports no eligible baseline', async () => {
     const ttFrame = getFrames().find(f => f.category === 'tt' && f.confidence === 'measured')!
     const owningTt = { ...slowGarage, bikeCategory: 'all' as const, owned: { [ttFrame.id]: 5 } }
-    const barred = (await ask({ inputs: owningTt, extra: { excludeTT: 'true' } })).briefingComparison!
+    const barred = (await ask({ inputs: owningTt, extra: { excludeTT: 'true' } })).garageComparison!
     expect(barred.garage).toEqual({ status: 'no-eligible' })
     expect(getFrames().find(f => f.id === barred.best!.frameId)!.category).not.toBe('tt')
 
-    const none = (await ask({ inputs: { ...slowGarage, bikeCategory: 'gravel' } })).briefingComparison!
+    const none = (await ask({ inputs: { ...slowGarage, bikeCategory: 'gravel' } })).garageComparison!
     expect(none).toEqual({ best: null, garage: { status: 'no-eligible' } })
   })
 
@@ -273,8 +273,8 @@ describe('the Briefing comparison in the recommend response', () => {
     // The schema's own 5000-character caps, and Cloudflare's 16 KB URL limit.
     expect(recommendRouteQuerySchema.safeParse(query).success).toBe(true)
     expect(url.length).toBeLessThan(16_000)
-    const { briefingComparison } = await ask({ inputs: { owned, ownedWheels, bikeCategory: 'all' } })
-    expect(available(briefingComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
+    const { garageComparison } = await ask({ inputs: { owned, ownedWheels, bikeCategory: 'all' } })
+    expect(available(garageComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
   })
 })
 
@@ -293,7 +293,7 @@ describe('the split of the gap', () => {
       1000 + frameSec[frame.id]! - (frame.upgradeCurve ? frame.level : 0) + (frame.hasFixedWheels ? 0 : wheelSec[wheelset!.key]!)
   }
 
-  function compare(input: Partial<BriefingComparisonInput> & Pick<BriefingComparisonInput, 'frames' | 'estimate'>) {
+  function compare(input: Partial<GarageComparisonInput> & Pick<GarageComparisonInput, 'frames' | 'estimate'>) {
     const { garage } = compareWithGarage({ route, wheelsets: [slowWheels!, quickWheels!], ownedStages: {}, ownedWheelKeys: new Set(), ...input })
     if (garage.status !== 'available') throw new Error(garage.status)
     return garage
@@ -415,7 +415,7 @@ describe('stages that are slower upgraded', () => {
 
   // Stage 5 is slower than stage 4 for many frames on a flat course.
   it('leaves out an upgrades part that would not be faster', async () => {
-    const { split, gapSec } = available((await ask({ inputs: holding('Specialized S-Works Tarmac SL8', 4) })).briefingComparison)
+    const { split, gapSec } = available((await ask({ inputs: holding('Specialized S-Works Tarmac SL8', 4) })).garageComparison)
     expect(split!.parts.map(part => part.part)).toEqual(['wheels', 'frame'])
     expect(split!.upgradeStage).toBeUndefined()
     expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
@@ -423,7 +423,7 @@ describe('stages that are slower upgraded', () => {
 
   it('counts the same bike and wheels a stage short, and no slower, as the fastest already held', async () => {
     const inputs = { ...holding('Factor ONE 2026', 4), myBikesOnly: true }
-    const garage = available((await ask({ inputs, on: 'twilight-harbor' })).briefingComparison)
+    const garage = available((await ask({ inputs, on: 'twilight-harbor' })).garageComparison)
     expect(garage).toMatchObject({ gapSec: 0, sameAsBest: true })
   })
 
@@ -480,12 +480,12 @@ describe('the comparison without the simulator, and with a stall in it', () => {
     const legacy = { physics: 'legacy' }
     const ranking = await ask({ inputs: slowGarage, extra: legacy })
     expect(ranking.physics!.mode).toBe('legacy')
-    const garage = available(ranking.briefingComparison)
-    expect(ranking.briefingComparison!.best!.finishTimeSec).toBe(ranking.combos[0]!.finishTimeSec)
+    const garage = available(ranking.garageComparison)
+    expect(ranking.garageComparison!.best!.finishTimeSec).toBe(ranking.combos[0]!.finishTimeSec)
     expect(garage.gapSec).toBeGreaterThan(0)
     expect(garage.split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(garage.gapSec, 6)
 
-    const garageOnly = (await ask({ inputs: { ...slowGarage, myBikesOnly: true }, extra: legacy })).briefingComparison!
+    const garageOnly = (await ask({ inputs: { ...slowGarage, myBikesOnly: true }, extra: legacy })).garageComparison!
     expect(garageOnly.best).toMatchObject({ upgradeStage: 5 })
     expect(available(garageOnly).gapSec).toBeGreaterThan(0)
   })
@@ -504,7 +504,7 @@ describe('the comparison without the simulator, and with a stall in it', () => {
     stall.run = 0
     try {
       const { ranking } = await sims(true)
-      expect(ranking.briefingComparison).toBeUndefined()
+      expect(ranking.garageComparison).toBeUndefined()
       expect(ranking.combos).toEqual(without.ranking.combos)
     } finally {
       stall.after = Infinity
@@ -514,8 +514,8 @@ describe('the comparison without the simulator, and with a stall in it', () => {
 
 describe('the comparison on both endpoints', () => {
   it('splits a real gap into parts that add up to it', async () => {
-    const { briefingComparison } = await ask({ inputs: slowGarage })
-    const { split, gapSec } = available(briefingComparison)
+    const { garageComparison } = await ask({ inputs: slowGarage })
+    const { split, gapSec } = available(garageComparison)
     expect(split!.parts.map(part => part.part)).toEqual(['wheels', 'upgrades', 'frame'])
     expect(split!.upgradeStage).toBe(5)
     expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
@@ -531,11 +531,11 @@ describe('the comparison on both endpoints', () => {
     }
     const empty = await askSegment({})
     expect(empty.query.compareGarage).toBeUndefined()
-    expect(empty.ranking.briefingComparison).toBeUndefined()
+    expect(empty.ranking.garageComparison).toBeUndefined()
 
     const filled = await askSegment(slowGarage)
     expect(filled.query.compareGarage).toBe('true')
-    const { split, gapSec } = available(filled.ranking.briefingComparison)
+    const { split, gapSec } = available(filled.ranking.garageComparison)
     expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
     expect(filled.ranking.combos).toEqual(empty.ranking.combos)
   })

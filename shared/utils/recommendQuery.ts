@@ -365,7 +365,7 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     draftMode: draftMode === 'solo' ? undefined : draftMode,
     tttRiders: draftMode === 'ttt' ? inputs.tttRiders : undefined,
     tttClimbWkg: draftMode === 'ttt' ? inputs.tttClimbWkg : undefined,
-    // The Briefing comparison: for a Briefing, and for the Garage panel once
+    // The Garage comparison: for a Briefing, and for the Garage panel once
     // there is equipment to weigh. One flag, so showing a Briefing over a
     // filled Garage asks nothing new.
     compareGarage: ride?.briefing || ride?.assignedBike || Object.keys(inputs.owned).length || Object.keys(inputs.ownedWheels).length

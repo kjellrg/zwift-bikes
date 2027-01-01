@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { BriefingComparison } from '../../shared/types/briefing'
+import type { GarageComparison } from '../../shared/types/garageComparison'
 import type { BikeCategory, ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming, RecommendRide, SimulateComboOptions } from '../../shared/types/recommendRide'
 import { capWheelsetsPerFrame, countWheelOptionsByFrame, rankCombos, searchCombos } from '../../shared/utils/scoring'
@@ -11,7 +11,7 @@ import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEac
 import type { RideDraft } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
-import { compareWithGarage } from './briefingComparison'
+import { compareWithGarage } from './garageComparison'
 import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
 import { CLIMB_TRADE_GARAGE_SIMS, pickClimbTrade } from './climbTrade'
@@ -81,7 +81,7 @@ export interface RecommendPipelineResult {
   /** Race drafting on a Ride with named climbs only - see `pickClimbTrade`. */
   climbTrade?: ClimbTrade
   /** First page of a request that asked for it, with a rider. */
-  briefingComparison?: BriefingComparison
+  garageComparison?: GarageComparison
   pagination: { offset: number, limit: number, returned: number, hasMore: boolean }
   /**
    * `undefined` without a rider profile. Each endpoint spreads this and adds
@@ -569,17 +569,17 @@ export async function runRecommendPipeline(
     }
   }
 
-  // The Briefing comparison (see `CONTEXT.md`), only when asked for. It reads
+  // The Garage comparison (see `CONTEXT.md`), only when asked for. It reads
   // none of the Ranking's search or page. Under "My garage only" the Ranking
   // on screen is the Garage's own, so the baseline is what there is to gain:
   // every eligible frame at the top stage.
-  let briefingComparison: BriefingComparison | undefined
+  let garageComparison: GarageComparison | undefined
   if (options.compareGarage && hasRiderProfile && offset === 0 && wheelsForFrame === undefined) {
     try {
       const compared = (entries: typeof eligibleFrames) => collapseColourways(entries, ownedStages).filter(f =>
         (!category || f.category === category)
         && (includeHalo || !PURCHASABLE_HALO_FRAMES.has(f.name) || ownedFrameNames.has(f.name)))
-      briefingComparison = compareWithGarage({
+      garageComparison = compareWithGarage({
         route,
         frames: compared(eligibleFrames),
         baselineFrames: options.garage.ownedOnly
@@ -621,7 +621,7 @@ export async function runRecommendPipeline(
     fastestOverall,
     wheelChoice,
     climbTrade,
-    briefingComparison,
+    garageComparison,
     physics: hasRiderProfile
       ? { mode: physicsMode, ttt, race, rider: { weightKg, heightCm, powerW: Math.round(powerW) } }
       : undefined,

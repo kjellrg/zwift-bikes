@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import type { BriefingComparison } from '../../shared/types/briefing'
+import type { GarageComparison } from '../../shared/types/garageComparison'
 import type { BikeCategory, ComboScore, RouteSummary, RouteWithMeta, SegmentSummary } from '../../shared/types/catalog'
 import type { RecommendRide } from '../../shared/types/recommendRide'
 import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
@@ -106,7 +106,7 @@ export interface RankingOptions {
   maxWheelsetsPerFrame?: number
   /** Answer this frame's Wheel alternatives instead of a page of the Ranking. */
   wheelsForFrame?: number
-  /** Also answer the Briefing comparison; absent rather than false, so no other key moves. */
+  /** Also answer the Garage comparison; absent rather than false, so no other key moves. */
   compareGarage?: true
   physics: PhysicsMode
   draft: Draft
@@ -166,7 +166,7 @@ export interface RouteRanking extends RankingBase {
   /** Race drafting on a route with named climbs only - see `pickClimbTrade`. */
   climbTrade?: ClimbTrade
   /** The first page of a request with `compareGarage=true` and a rider. */
-  briefingComparison?: BriefingComparison
+  garageComparison?: GarageComparison
   /** Absent without a rider. */
   physics?: RouteRankingPhysics
 }
@@ -175,7 +175,7 @@ export interface RouteRanking extends RankingBase {
 export interface SegmentRanking extends RankingBase {
   segment: SegmentSummary
   /** As on `RouteRanking`. */
-  briefingComparison?: BriefingComparison
+  garageComparison?: GarageComparison
   physics?: SegmentRankingPhysics
 }
 
@@ -303,7 +303,7 @@ async function rankRoute(input: RankRideInput<RouteRide>, ride: RecommendRide): 
     fastestOverall: result.fastestOverall,
     wheelChoice: result.wheelChoice,
     climbTrade: result.climbTrade,
-    briefingComparison: result.briefingComparison,
+    garageComparison: result.garageComparison,
     physics: physics && {
       mode: physics.mode,
       ttt: physics.ttt,
@@ -327,7 +327,7 @@ async function rankSegment(input: RankRideInput<SegmentRide>, ride: RecommendRid
     combos: result.combos,
     fastestOverall: result.fastestOverall,
     wheelChoice: result.wheelChoice,
-    briefingComparison: result.briefingComparison,
+    garageComparison: result.garageComparison,
     physics: physics && {
       ...physics,
       summary: (physics.mode === 'legacy'

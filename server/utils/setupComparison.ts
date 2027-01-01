@@ -12,7 +12,7 @@ import { isWheelsetCompatible, matchesSearch, rankCombos, searchCombos } from '.
 import { effortWindow, splitBoundaries, splitGaps } from '../../shared/utils/setupGap'
 import { targetEfforts } from '../../shared/utils/targetEfforts'
 import type { CompareRouteQuery } from './apiQuerySchemas'
-import { fastestSetup } from './briefingComparison'
+import { fastestSetup } from './garageComparison'
 import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
 import { rankingRequestFromQuery } from './rankRide'

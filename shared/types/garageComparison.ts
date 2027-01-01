@@ -1,10 +1,10 @@
 /**
- * The Briefing comparison (see `CONTEXT.md`) as the route and segment
+ * The Garage comparison (see `CONTEXT.md`) as the route and segment
  * recommend endpoints answer it, when asked with `compareGarage=true`.
  */
 
 /** One setup of the comparison, timed on the Applied Ride. */
-export interface BriefingSetup {
+export interface GarageComparisonSetup {
   frameId: number
   frameName: string
   /** Absent on a frame with built-in wheels. */
@@ -25,23 +25,23 @@ export interface BriefingSetup {
  * frame on better wheels, then upgraded, then the best frame. Each part is
  * timed on top of the one before, so they sum to `gapSec`.
  */
-export interface BriefingSplit {
+export interface GarageComparisonSplit {
   /** In the order counted; only the parts that can differ. Signed and unrounded, s. */
   parts: { part: 'wheels' | 'upgrades' | 'frame', sec: number }[]
   /** The stage the upgrades part goes up to; absent without that part. */
   upgradeStage?: number
 }
 
-export type BriefingGarage
+export type GarageComparisonGarage
   = | {
     status: 'available'
-    setup: BriefingSetup
+    setup: GarageComparisonSetup
     /** Garage time minus baseline in seconds. A negative gap signals inconsistent results. */
     gapSec: number
     /** `setup` and `best` are the same setup: show it once. */
     sameAsBest: boolean
     /** Absent when there is no gap to split, or a rider stalls in one of its timings. */
-    split?: BriefingSplit
+    split?: GarageComparisonSplit
   }
   /** Nothing in the Garage, and the event supplies no complete setup. */
   | { status: 'empty' }
@@ -50,8 +50,8 @@ export type BriefingGarage
   /** The Garage has both parts, but no combination the Ride and filters allow. */
   | { status: 'no-eligible' }
 
-export interface BriefingComparison {
+export interface GarageComparison {
   /** The fastest setup the Ride and the equipment filters allow; `null` when they allow none. */
-  best: BriefingSetup | null
-  garage: BriefingGarage
+  best: GarageComparisonSetup | null
+  garage: GarageComparisonGarage
 }

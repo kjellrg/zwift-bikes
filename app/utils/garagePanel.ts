@@ -1,16 +1,16 @@
 import { formatDuration } from '#shared/utils/duration'
-import type { BriefingComparison, BriefingGarage, BriefingSetup, BriefingSplit } from '#shared/types/briefing'
+import type { GarageComparison, GarageComparisonGarage, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 
-/** The wording of the Briefing comparison, for the Garage panel and the Briefing card. */
+/** The wording of the Garage comparison, for the Garage panel and the Briefing card. */
 
-type Part = BriefingSplit['parts'][number]['part']
+type Part = GarageComparisonSplit['parts'][number]['part']
 
-const stageText = (setup: BriefingSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
-const fullySupplied = (setup: BriefingSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
-const suppliedFrame = (setup: BriefingSetup) =>
+const stageText = (setup: GarageComparisonSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
+const fullySupplied = (setup: GarageComparisonSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
+const suppliedFrame = (setup: GarageComparisonSetup) =>
   setup.frameSource === 'supplied' && !fullySupplied(setup) ? ' (frame supplied by the organiser)' : ''
 
-export function setupLabel(setup: BriefingSetup): string {
+export function setupLabel(setup: GarageComparisonSetup): string {
   const stage = stageText(setup)
   const wheels = setup.wheelsetName ? ` + ${setup.wheelsetName}` : ''
   return `${setup.frameName}${stage && ` (${stage})`}${suppliedFrame(setup)}${wheels}${fullySupplied(setup) ? ' (supplied by the organiser)' : ''}`
@@ -19,7 +19,7 @@ export function setupLabel(setup: BriefingSetup): string {
 export const INCONSISTENT_TEXT = 'Comparison is inconsistent: a setup here timed faster than the best, so no time or gap is shown.'
 export const NO_ELIGIBLE_TEXT = 'Nothing here is eligible for this ride.'
 
-export function missingText(missing: Extract<BriefingGarage, { status: 'missing-parts' }>['missing']): string {
+export function missingText(missing: Extract<GarageComparisonGarage, { status: 'missing-parts' }>['missing']): string {
   return `Missing ${missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.`
 }
 
@@ -32,7 +32,7 @@ const amount = (units: number, perSec: number) => perSec === 10
  * The gap and its parts as displayed: in one unit, with the parts rounded by
  * largest remainder so that they add up to the gap as shown.
  */
-export function roundedSplit(gapSec: number, parts: BriefingSplit['parts']) {
+export function roundedSplit(gapSec: number, parts: GarageComparisonSplit['parts']) {
   const perSec = Math.round(Math.abs(gapSec) * 10) < 600 ? 10 : 1
   const total = Math.round(gapSec * perSec)
   const rounded = parts.map(({ part, sec }) => ({ part, exact: sec * perSec, units: Math.floor(sec * perSec) }))
@@ -66,7 +66,7 @@ const joinSteps = (steps: string[]) => steps.length < 2
 
 export interface SplitTextInput {
   gapSec: number
-  split: BriefingSplit
+  split: GarageComparisonSplit
   /** Whether either setup's wheels are part of its frame. */
   builtIn: boolean
   /** What to call the Garage's frame. */
@@ -147,14 +147,14 @@ export interface RecommendedSetup {
   upgradeStage?: number
 }
 
-const isShown = (recommended: RecommendedSetup, setup: BriefingSetup) => recommended.frameId === setup.frameId
+const isShown = (recommended: RecommendedSetup, setup: GarageComparisonSetup) => recommended.frameId === setup.frameId
   // The same bike at another stage is another setup.
   && recommended.upgradeStage === setup.upgradeStage
   // Colourways of one wheel share a time, and either may stand for it.
   && (recommended.wheelKey === setup.wheelKey || Math.abs((recommended.finishTimeSec ?? NaN) - setup.finishTimeSec) < 0.005)
 
 export interface GaragePanelInput {
-  comparison?: BriefingComparison
+  comparison?: GarageComparison
   recommended?: RecommendedSetup
   /** Whether the Applied Ranking is held to the Garage ("My garage only"). */
   garageOnly: boolean
@@ -185,7 +185,7 @@ export type GaragePanelView
       pins: { a: string, b: string }
     }
 
-const pin = ({ frameId, wheelKey }: BriefingSetup) => `${frameId}:${wheelKey ?? ''}`
+const pin = ({ frameId, wheelKey }: GarageComparisonSetup) => `${frameId}:${wheelKey ?? ''}`
 
 /** What the Garage panel says; undefined where it has no place on the page. */
 export function garagePanel({ comparison, recommended, garageOnly, hasEquipment, assigned, waiting }: GaragePanelInput): GaragePanelView | undefined {

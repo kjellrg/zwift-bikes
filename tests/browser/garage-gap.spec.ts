@@ -49,7 +49,7 @@ test.describe('the Garage panel', () => {
     await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
-      Object.assign(json.briefingComparison.garage, {
+      Object.assign(json.garageComparison.garage, {
         gapSec: 3,
         split: { parts: [{ part: 'wheels', sec: 10 }, { part: 'upgrades', sec: 5 }, { part: 'frame', sec: -12 }], upgradeStage: 5 }
       })
@@ -93,7 +93,7 @@ test.describe('the Garage panel', () => {
     await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
-      const { best, garage } = json.briefingComparison
+      const { best, garage } = json.garageComparison
       Object.assign(garage, { setup: best, gapSec: 0, sameAsBest: true, split: undefined })
       await route.fulfill({ response, json })
     })
