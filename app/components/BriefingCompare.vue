@@ -523,7 +523,7 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
         class="space-y-1 text-toned"
       >
         <progress
-          class="w-full"
+          class="block h-1.5 w-full appearance-none overflow-hidden rounded-full border-0 bg-accented [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-transparent [&::-webkit-progress-value]:bg-primary"
           aria-label="Setups timed"
           :value="progress.done"
           :max="progress.total"

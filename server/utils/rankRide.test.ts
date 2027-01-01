@@ -111,7 +111,7 @@ describe('rankRide without a cache', () => {
     expect(ranking.physics?.mode).toBe('dynamic')
     expect(ranking.physics?.geometry).toBe('measured')
     expect(ranking.physics?.rider).toEqual({ weightKg: 75, heightCm: 175, powerW: 225 })
-    expect(ranking.physics?.summary).toMatch(/^Every time below is simulated/)
+    expect(ranking.physics?.summary).toMatch(/^Every time here is simulated/)
     expect(ranking.physics?.note).toMatch(/^Dynamic physics is active/)
     expect(ranking.pagination).toEqual({ offset: 0, limit: 3, returned: 3, hasMore: true })
     expect(outcome.cache).toBe('off')

@@ -1,5 +1,6 @@
 import type { EventRaceWithRoute } from '../../shared/types/events'
 import type { Silhouette } from '#shared/utils/silhouette'
+import { officialFiguresDiffer } from '#shared/utils/rideStatement/race'
 import { formatCategoryGroup, groupPowerups, isOnUnknownCourse, isRacePublishable, powerupsLabel, raceDisplayName, type EventRace } from '#shared/utils/events'
 import { formatDistance, formatElevation } from './labels'
 
@@ -27,15 +28,18 @@ export interface RaceCourseLine {
  * be published at different distances, or the same distance with different
  * climbing.
  *
- * Each figure is the organiser's own first and this site's computed total
- * second, taken separately, so a rider reads the numbers they were told to
- * expect wherever they were told any.
+ * The figures are this site's totals, as on the race's own page, unless the
+ * organiser's differ by enough for that page to note it
+ * (`officialFiguresDiffer`): then, and where the course is not in the route
+ * data, a rider reads the numbers they were told to expect.
  */
 export function raceCourseLines(race: EventRaceWithRoute): RaceCourseLine[] {
   const byLine = new Map<string, { labels: string[], place: string, figures?: string, distanceKm?: number }>()
   for (const group of race.categories) {
-    const distanceKm = group.officialDistanceKm ?? group.computed?.distanceKm
-    const elevationM = group.officialElevationM ?? group.computed?.elevationM
+    const { computed } = group
+    const agreed = computed && !officialFiguresDiffer(group, computed) ? computed : undefined
+    const distanceKm = agreed?.distanceKm ?? group.officialDistanceKm ?? computed?.distanceKm
+    const elevationM = agreed?.elevationM ?? group.officialElevationM ?? computed?.elevationM
     const place = [group.routeName ?? group.route?.name ?? 'Route to come', group.route?.worldName].filter(Boolean).join(', ')
     const figures = [
       distanceKm ? formatDistance(distanceKm) : undefined,

@@ -275,15 +275,15 @@ export function routeGeometryLabel(coverage: Pick<CourseCoverage, 'approximation
 /** The route physics block's summary and note, by the same coverage as its `geometry`. */
 const ROUTE_GEOMETRY_PROSE: Record<RouteRankingPhysics['geometry'], { summary: string, note: string }> = {
   'measured': {
-    summary: 'Every time below is simulated for your weight, height and power over this route’s real, measured elevation data.',
+    summary: 'Every time here is simulated for your weight, height and power over this route’s real, measured elevation data.',
     note: 'Dynamic physics is active. Rider height affects aerodynamic drag; this route’s elevation profile is real, measured GPS data (not synthesized), so grade changes are modeled at their actual position along the route.'
   },
   'known-climbs-compatibility': {
-    summary: 'Every time below is simulated for your weight, height and power, using real data for this route’s named climbs and an estimate for the rest.',
+    summary: 'Every time here is simulated for your weight, height and power, using real data for this route’s named climbs and an estimate for the rest.',
     note: 'Dynamic physics is active. Rider height affects aerodynamic drag; this route’s named climb(s) use real length/gradient data, with the remaining unmapped distance still synthesized from aggregate elevation.'
   },
   'aggregate-compatibility': {
-    summary: 'Every time below is estimated for your weight, height and power - no elevation data is mapped for this route, so its terrain is approximated.',
+    summary: 'Every time here is estimated for your weight, height and power - no elevation data is mapped for this route, so its terrain is approximated.',
     note: 'Dynamic physics is active. Rider height affects aerodynamic drag; route geometry is currently synthesized from aggregate distance/elevation - no named climbs are mapped for this route.'
   }
 }
@@ -331,8 +331,8 @@ async function rankSegment(input: RankRideInput<SegmentRide>, ride: RecommendRid
     physics: physics && {
       ...physics,
       summary: (physics.mode === 'legacy'
-        ? 'Every time below is estimated for your weight, height and power at this segment’s average grade.'
-        : 'Every time below is simulated for your weight, height and power, entered at racing speed rather than from a standing start.') + draftSummary,
+        ? 'Every time here is estimated for your weight, height and power at this segment’s average grade.'
+        : 'Every time here is simulated for your weight, height and power, entered at racing speed rather than from a standing start.') + draftSummary,
       note: (physics.mode === 'legacy'
         ? 'Legacy finish-time model active - a constant-speed estimate at this segment’s own average grade.'
         : `Dynamic physics is active. The segment is simulated after a ${WARMUP_DISTANCE_M / 1000}km flat warmup so the timed portion starts at realistic speed, matching how a Zwift/Strava segment is actually entered (never from a standing start).`) + tttNote + raceNote
