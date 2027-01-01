@@ -63,6 +63,34 @@ _Avoid_: current settings, live values, pending values, request inputs
 The Ranking accepted for display, together with the rider and Ride, Directed search, eligibility restrictions, Garage fallback and supporting information that produced and explain it. Its rows and explanations belong together even while the controls move ahead or a refresh fails; live controls and Ride-only information are not part of it.
 _Avoid_: current results, result snapshot, accepted response
 
+**Briefing**:
+A short account of a Ride's Key sections and Finish, together with the rider's equipment comparison. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
+_Avoid_: race plan, prediction
+
+**Key section**:
+A stretch of a Ride worth calling out for its gradient, surface, repetition or proximity to the Finish. It need not score points, and calling it out does not predict a split in the bunch.
+_Avoid_: decisive section, attack point
+
+**Finish**:
+The run-in to the end of the Ride, including its final metres, not the run-in to every lap banner. Its description distinguishes the approach from the gradient at the line.
+_Avoid_: sprint, predicted finish
+
+**Briefing comparison**:
+The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership.
+_Avoid_: Garage fallback, purchase recommendation
+
+**Target effort**:
+One pass of a mapped climb or sprint, a Key section or the Finish that the rider chooses to prioritise when comparing equipment. Its time is measured within the Ride, not as a standalone effort.
+_Avoid_: race strategy, decisive section
+
+**Setup comparison**:
+A comparison of two eligible setups over the Target effort and the whole Ride, with each setup ridden unchanged from start to finish. It leaves the whole-Ride Ranking intact.
+_Avoid_: Briefing comparison, bike swap
+
+**Cumulative gap**:
+The difference between two setups' elapsed times from the start of the Ride to the same point on the course.
+_Avoid_: section gap, gap to the bunch
+
 **Discovery page**:
 A page that lists Rides to choose from and ranks nothing: the homepage lists routes, the segments page lists climbs and sprints, the events hub lists the Races still to run across every Season and a season page lists its own. A season page can also show Fastest bike for every race, whose answers come from the Races' own Rankings. When a discovery page has search or filters they belong to the page and are kept in its URL so that returning to it restores them; they are never a Shared view and never touch the rider's stored preferences. The events pages have none. The homepage's sort is kept the same way; its default order puts the routes in upcoming races first, soonest first, then the rest by name. What a discovery page shows about a Ride is its identity and the numbers a rider scans to choose it, not anything a ranking would answer, except where the rider has asked for Fastest bike for every race.
 _Avoid_: hub, list page, index page, landing page
