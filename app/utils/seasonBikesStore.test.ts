@@ -71,8 +71,11 @@ describe('mergeSeasonBikesStores', () => {
 })
 
 describe('answerKey', () => {
-  const key = (inputs: Partial<RiderInputs>) =>
-    answerKey('/api/recommend/loop', buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, undefined))
+  // As `useSeasonBikes` asks: without the Garage comparison it does not show.
+  const key = (inputs: Partial<RiderInputs>) => {
+    const { compareGarage: _compareGarage, ...query } = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, undefined)
+    return answerKey('/api/recommend/loop', query)
+  }
 
   it('does not depend on the order wheels were added to the garage', () => {
     expect(key({ myBikesOnly: true, ownedWheels: { a: true, b: true } }))

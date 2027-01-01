@@ -1,6 +1,6 @@
 /**
- * The Briefing comparison (see `CONTEXT.md`) as the route recommend endpoint
- * and segment recommend endpoints answer it, when asked with `compareGarage=true`.
+ * The Briefing comparison (see `CONTEXT.md`) as the route and segment
+ * recommend endpoints answer it, when asked with `compareGarage=true`.
  */
 
 /** One setup of the comparison, timed on the Applied Ride. */
@@ -28,8 +28,6 @@ export interface BriefingSetup {
 export interface BriefingSplit {
   /** In the order counted; only the parts that can differ. Signed and unrounded, s. */
   parts: { part: 'wheels' | 'upgrades' | 'frame', sec: number }[]
-  /** The wheels the wheels part was measured with; absent without that part. */
-  wheelsetName?: string
   /** The stage the upgrades part goes up to; absent without that part. */
   upgradeStage?: number
 }

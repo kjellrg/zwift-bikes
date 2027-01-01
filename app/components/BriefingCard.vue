@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { BriefingComparison } from '../../shared/types/briefing'
+import type { BriefingComparison, BriefingSetup } from '../../shared/types/briefing'
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { passText, toGoText } from '#shared/utils/courseKeySections'
 import { distanceText, gradeText } from '#shared/utils/courseWording'
@@ -7,7 +7,7 @@ import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
 import { DEFAULT_FINISH_TARGET } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
 import { setupComparisonKey } from '../composables/useSetupComparison'
-import { INCONSISTENT_TEXT, missingText, NO_ELIGIBLE_TEXT, sameAsBestText, setupLabel } from '../utils/garagePanel'
+import { INCONSISTENT_TEXT, missingText, NO_ELIGIBLE_TEXT, setupLabel } from '../utils/garagePanel'
 import { DEFAULT_RIDER_INPUTS, rideCourseKey, type Ride } from '../utils/recommendRequest'
 
 /**
@@ -70,6 +70,12 @@ const restrictions = computed(() => {
   ].filter((part): part is string => part !== undefined)
 })
 
+/** What a Garage setup that is also the best has to say for itself. */
+function sameAsBestText(setup: BriefingSetup): string {
+  if (setup.frameSource !== 'supplied') return 'Already in your Garage.'
+  return setup.wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Your wheels on the organiser\'s frame.'
+}
+
 /** The Garage's side of the verdict; only a setup behind the best carries its own time. */
 function garageSide({ best, garage }: BriefingComparison): { detail: string, time?: string, readout?: string, opensGarage?: boolean } {
   if (garage.status === 'empty') return { detail: 'Empty. Add equipment to compare.', opensGarage: true }
@@ -83,6 +89,12 @@ function garageSide({ best, garage }: BriefingComparison): { detail: string, tim
   const readout = time === formatDuration(best!.finishTimeSec) ? 'Within 1 s of best' : `+${formatGapSeconds(gapSec)} vs. best`
   return { detail: setupLabel(setup), time, readout }
 }
+
+const assumptions = computed(() => [
+  ...restrictions.value,
+  // The one thing "My garage only" changes about the best side.
+  ...(appliedRestrictions.value.myBikesOnly ? ['Best setup timed at stage 5'] : [])
+])
 
 const sideId = useId()
 
@@ -336,14 +348,14 @@ const COMPARE_CLASS = `${ACTION_CLASS} ms-auto shrink-0`
               Ranking assumptions
             </summary>
             <ul
-              v-if="restrictions.length"
+              v-if="assumptions.length"
               class="list-inside list-disc text-toned"
             >
               <li
-                v-for="restriction in restrictions"
-                :key="restriction"
+                v-for="assumption in assumptions"
+                :key="assumption"
               >
-                {{ restriction }}
+                {{ assumption }}
               </li>
             </ul>
             <p

@@ -272,6 +272,13 @@ test.describe('race briefing', () => {
     for (const text of ['Standard (Road) bikes', 'Halo bikes hidden']) await expect(card(page)).toContainText(text)
   })
 
+  test('says the best setup is timed at stage 5 under "My garage only"', async ({ page }) => {
+    await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true }, 'preferences': { myBikesOnly: true } })
+    await visit(page, RACE)
+    await card(page).getByText('Ranking assumptions').click()
+    await expect(card(page).getByRole('listitem').filter({ hasText: 'Best setup timed at stage 5' })).toBeVisible()
+  })
+
   test('compares the Garage against the best, and names a missing part', async ({ page }) => {
     await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true } })
     await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 260 })

@@ -65,9 +65,10 @@ const isSameFrame = (a: ClassifiedBikeFrame, b: ClassifiedBikeFrame) => a.id ===
 
 const wheelKeyOf = ({ frame, wheelset }: ComboScore) => (frame.hasFixedWheels ? undefined : wheelset!.key)
 
-const isSameSetup = (a: ComboScore, b: ComboScore) => isSameFrame(a.frame, b.frame)
-  && wheelKeyOf(a) === wheelKeyOf(b)
-  && (!a.frame.upgradeCurve || a.frame.level === b.frame.level)
+/** The same frame and wheels, at whatever Upgrade stage. */
+const isSameEquipment = (a: ComboScore, b: ComboScore) => isSameFrame(a.frame, b.frame) && wheelKeyOf(a) === wheelKeyOf(b)
+
+const isSameStage = (a: ClassifiedBikeFrame, b: ClassifiedBikeFrame) => !a.upgradeCurve || a.level === b.level
 
 /**
  * The split of a positive gap (see `BriefingSplit`). `pool` is an
@@ -89,25 +90,31 @@ function splitGap(input: BriefingComparisonInput, pool: ComboScore[], best: Time
     split.parts.push({ part, sec: reached.seconds - next.seconds })
     reached = next
   }
+  // A change that is no faster is not one to make, so it stays where it was.
+  const faster = (next: Timed) => (next.seconds < reached.seconds ? next : reached)
 
   if (!frame.hasFixedWheels) {
     if (!sameFrame) {
-      const fastest = fastestSetup(pool.filter(combo => combo.frame.id === frame.id), input.simulate)!
-      step('wheels', fastest.seconds < owned.seconds ? fastest : owned)
-      split.wheelsetName = reached.combo.wheelset!.name
+      step('wheels', faster(fastestSetup(pool.filter(combo => combo.frame.id === frame.id), input.simulate)!))
     } else if (wheelKeyOf(owned.combo) !== wheelKeyOf(best.combo)) {
-      step('wheels', upgrades ? time({ ...best.combo, frame }) : best)
-      split.wheelsetName = reached.combo.wheelset!.name
+      step('wheels', faster(upgrades ? time({ ...best.combo, frame }) : best))
     }
   }
 
   if (upgrades) {
     // From the catalog's stage-0 entry: a classified frame is never reclassified.
-    step('upgrades', sameFrame ? best : time({ ...reached.combo, frame: classifyBikeFrame(getFrameById(frame.id)!, stage) }))
-    split.upgradeStage = stage
+    const next = sameFrame ? best : time({ ...reached.combo, frame: classifyBikeFrame(getFrameById(frame.id)!, stage) })
+    // A stage can be slower than the one before it, on a flat course above all.
+    if (next.seconds < reached.seconds) {
+      step('upgrades', next)
+      split.upgradeStage = stage
+    }
   }
 
   if (!sameFrame) step('frame', best)
+  // The same bike with its upgrade left out falls short of the best: all that
+  // closes the gap is the wheels.
+  else if (reached.combo !== best.combo) return { parts: [{ part: 'wheels', sec: owned.seconds - best.seconds }] }
   return split
 }
 
@@ -121,7 +128,7 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
       frameId: frame.id,
       frameName: frame.name,
       wheelsetName: frame.hasFixedWheels ? undefined : wheelset?.name,
-      wheelKey: frame.hasFixedWheels ? undefined : wheelset?.key,
+      wheelKey: wheelKeyOf(combo),
       upgradeStage: frame.upgradeCurve ? frame.level : undefined,
       finishTimeSec: seconds,
       frameSource: frame.id === assignedFrameId ? 'supplied' : isOwned(frame) ? 'owned' : 'unowned',
@@ -145,8 +152,12 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
   if (owned) {
     // The baseline stands on its own: a Garage setup its window missed shows
     // as a negative gap, which marks the result as inconsistent.
-    const gapSec = owned.seconds - best!.seconds
-    const sameAsBest = isSameSetup(owned.combo, best!.combo)
+    const behindSec = owned.seconds - best!.seconds
+    // The best's own equipment a stage short and no slower is the best held
+    // too: a top stage can be the slower one.
+    const sameAsBest = isSameEquipment(owned.combo, best!.combo)
+      && (isSameStage(owned.combo.frame, best!.combo.frame) || behindSec <= 0)
+    const gapSec = sameAsBest ? Math.max(0, behindSec) : behindSec
     let split: BriefingSplit | undefined
     if (!sameAsBest && gapSec > 0) {
       try {

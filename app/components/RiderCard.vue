@@ -9,8 +9,9 @@ import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest
 import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/sharedView'
 
 /**
- * The Rider card (see `CONTEXT.md`): the Applied rider beside the
- * Recommendation on every ranking page, and every lever that moves a time.
+ * The Rider card (see `CONTEXT.md`): the Applied rider on every ranking page,
+ * and every lever that moves a time. Beside the Recommendation, or folded to
+ * one line under it for a rider whose profile was stored (see `useRiderFold`).
  *
  * Two readings of one rider, on purpose. The summary line at the top (the
  * `Rider` group) is the APPLIED rider - what the times on screen were

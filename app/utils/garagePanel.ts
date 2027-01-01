@@ -23,12 +23,6 @@ export function missingText(missing: Extract<BriefingGarage, { status: 'missing-
   return `Missing ${missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.`
 }
 
-/** What a Garage setup that is also the best has to say for itself. */
-export function sameAsBestText(setup: BriefingSetup): string {
-  if (setup.frameSource !== 'supplied') return 'Already in your Garage.'
-  return setup.wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Your wheels on the organiser\'s frame.'
-}
-
 /** A length of time in display units: tenths of a second below a minute, whole seconds from a minute up. */
 const amount = (units: number, perSec: number) => perSec === 10
   ? `${(units / 10).toFixed(1)} s`
@@ -59,7 +53,7 @@ export interface GapSegment {
   weight: number
 }
 
-export interface GapBreakdown {
+export interface SplitText {
   /** The bar and its labels, in the order counted: the parts that add time, sized against each other. */
   segments?: GapSegment[]
   sentence?: string
@@ -70,11 +64,19 @@ const joinSteps = (steps: string[]) => steps.length < 2
   ? steps.join('')
   : `${steps.slice(0, -1).join(', ')}, then ${steps.at(-1)}`
 
-/**
- * The words of a split; `builtIn` is whether either setup's wheels are part of
- * its frame, and `bike` is what to call the Garage's frame.
- */
-export function gapBreakdown(gapSec: number, split: BriefingSplit, builtIn: boolean, bike: string, turned = false): GapBreakdown {
+export interface SplitTextInput {
+  gapSec: number
+  split: BriefingSplit
+  /** Whether either setup's wheels are part of its frame. */
+  builtIn: boolean
+  /** What to call the Garage's frame. */
+  bike: string
+  /** Whether the setup shown is the fastest one outside the Garage. */
+  showsFastestOutside?: boolean
+}
+
+/** The words of a split. */
+export function splitText({ gapSec, split, builtIn, bike, showsFastestOutside }: SplitTextInput): SplitText {
   const { perSec, parts } = roundedSplit(gapSec, split.parts)
   const shown = parts.filter(row => row.units !== 0)
   if (!shown.length) return {}
@@ -91,11 +93,17 @@ export function gapBreakdown(gapSec: number, split: BriefingSplit, builtIn: bool
   const added = shown.filter(row => row.units > 0)
   const segments = added.map(row => ({ part: row.part, label: names[row.part].label, text: amount(row.units, perSec), weight: row.units }))
 
-  const negative = shown.filter(row => row.units < 0)
-  if (negative.length) {
-    // Turned round, the fastest setup already counts the rider's own frame at
-    // the top stage, so this is only two timings disagreeing: nothing to say.
-    if (turned) return { segments }
+  // Of the parts counted, only the order of two or more needs stating.
+  const order = added.length < 2
+    ? undefined
+    : `Counted in order: ${joinSteps(added.map(row => row.part === 'upgrades' ? `upgrades to ${stage}` : row.part === 'frame' ? names.frame.label.toLowerCase() : 'wheels'))}.`
+
+  // Only the frame part can be negative: every other is left out unless faster.
+  const ahead = shown.find(row => row.part === 'frame' && row.units < 0)
+  if (ahead) {
+    // The fastest setup outside the Garage already counts the rider's own frame
+    // at the top stage, so this is only two timings disagreeing: nothing to say.
+    if (showsFastestOutside) return { segments, order }
     const total = (rows: typeof shown) => amount(Math.abs(rows.reduce((sum, row) => sum + row.units, 0)), perSec)
     const changes = [
       added.some(row => row.part === 'wheels') ? 'with better wheels' : undefined,
@@ -106,7 +114,8 @@ export function gapBreakdown(gapSec: number, split: BriefingSplit, builtIn: bool
     // against the fastest setup, which is why that is more than the gap.
     return {
       segments,
-      sentence: `${subject[0]!.toUpperCase()}${subject.slice(1)} would be ${total(added)} faster than your fastest setup today. That beats the fastest setup by ${total(negative)}.`
+      sentence: `${subject[0]!.toUpperCase()}${subject.slice(1)} would be ${total(added)} faster than your fastest setup today. That beats the fastest setup by ${total([ahead])}.`,
+      order
     }
   }
 
@@ -116,7 +125,7 @@ export function gapBreakdown(gapSec: number, split: BriefingSplit, builtIn: bool
   return {
     segments,
     sentence: `${names[largest.part].cost} you the most here.`,
-    order: `Counted in order: ${joinSteps(shown.map(row => row.part === 'upgrades' ? `upgrades to ${stage}` : row.part === 'frame' ? names.frame.label.toLowerCase() : 'wheels'))}.`
+    order
   }
 }
 
@@ -147,6 +156,8 @@ const isShown = (recommended: RecommendedSetup, setup: BriefingSetup) => recomme
 export interface GaragePanelInput {
   comparison?: BriefingComparison
   recommended?: RecommendedSetup
+  /** Whether the Applied Ranking is held to the Garage ("My garage only"). */
+  garageOnly: boolean
   /** Whether the Garage holds a frame or wheels. */
   hasEquipment: boolean
   /** Whether the Ride has an Assigned bike. */
@@ -163,24 +174,21 @@ export type GaragePanelView
     | {
       kind: 'gap'
       heading: string
-      setup: BriefingSetup
       time: string
       gap: string
       frame: string
       wheels: string
       /** What the gap is measured against, where that is not the setup beside it. */
       against?: string
-      breakdown: GapBreakdown
+      split: SplitText
       /** The pair the Setup comparison opens on, each `frameId:wheelKey`. */
       pins: { a: string, b: string }
     }
 
-const BEST_IN_GARAGE = 'Best in your garage'
-
 const pin = ({ frameId, wheelKey }: BriefingSetup) => `${frameId}:${wheelKey ?? ''}`
 
 /** What the Garage panel says; undefined where it has no place on the page. */
-export function garagePanel({ comparison, recommended, hasEquipment, assigned, waiting }: GaragePanelInput): GaragePanelView | undefined {
+export function garagePanel({ comparison, recommended, garageOnly, hasEquipment, assigned, waiting }: GaragePanelInput): GaragePanelView | undefined {
   if (!recommended) return undefined
   if (!comparison) {
     if (!hasEquipment && !assigned) return { kind: 'prompt' }
@@ -193,27 +201,29 @@ export function garagePanel({ comparison, recommended, hasEquipment, assigned, w
   if (garage.status === 'no-eligible') return { kind: 'note', text: NO_ELIGIBLE_TEXT }
 
   const { setup, gapSec, sameAsBest, split } = garage
-  // Nothing to compare: the Garage already holds the fastest setup.
-  if (sameAsBest) return undefined
+  // Nothing to compare: the Garage already holds the fastest setup. Under "My
+  // garage only" the other side is timed at stage 5, which can be slower than
+  // a stage the rider has, so being ahead of it is holding the fastest too.
+  if (sameAsBest || (garageOnly && gapSec <= 0)) return undefined
   if (gapSec < 0) return { kind: 'note', text: INCONSISTENT_TEXT }
 
   // "My garage only" puts the Garage's own best in the Recommendation, so the
-  // panel has the other side of the gap to show.
-  const turned = !isShown(recommended, best) && isShown(recommended, setup)
-  const shown = turned ? best : setup
+  // panel has the other side of the gap to show. A search can put it there too,
+  // and that turns nothing round.
+  const showsFastestOutside = garageOnly && !isShown(recommended, best) && isShown(recommended, setup)
+  const shown = showsFastestOutside ? best : setup
   const builtIn = best.wheelSource === 'built-in' || setup.wheelSource === 'built-in'
   const stage = stageText(shown)
   return {
     kind: 'gap',
-    heading: turned ? 'Fastest outside your garage' : BEST_IN_GARAGE,
-    setup: shown,
+    heading: showsFastestOutside ? 'Fastest outside your garage' : 'Best in your garage',
     time: formatDuration(shown.finishTimeSec),
-    gap: turned ? `${gapText(gapSec, 'faster')} than your fastest setup` : gapText(gapSec, 'slower'),
+    gap: showsFastestOutside ? `${gapText(gapSec, 'faster')} than your fastest setup` : gapText(gapSec, 'slower'),
     frame: `${shown.frameName}${stage && `, ${stage}`}${suppliedFrame(shown)}`,
     wheels: shown.wheelsetName ? `${shown.wheelsetName} wheels` : 'Its own built-in wheels',
-    against: turned || isShown(recommended, best) ? undefined : `Measured against the fastest setup: ${setupLabel(best)}.`,
-    breakdown: split && gapSec >= 0.05
-      ? gapBreakdown(gapSec, split, builtIn, `${setup.frameSource === 'supplied' ? 'the' : 'your'} ${setup.frameName}`, turned)
+    against: showsFastestOutside || isShown(recommended, best) ? undefined : `Measured against the fastest setup: ${setupLabel(best)}.`,
+    split: split && gapSec >= 0.05
+      ? splitText({ gapSec, split, builtIn, bike: `${setup.frameSource === 'supplied' ? 'the' : 'your'} ${setup.frameName}`, showsFastestOutside })
       : {},
     pins: { a: pin(best), b: pin(setup) }
   }

@@ -62,6 +62,29 @@ test.describe('the Garage panel', () => {
     const sentence = /With better wheels and at stage 5, your .+ would be 15\.0 s faster than your fastest setup today\. That beats the fastest setup by 12\.0 s\./
     await expect(panel(page)).toContainText(sentence)
     await expect(panel(page)).not.toContainText('this bike')
+    await expect(panel(page)).toContainText('Counted in order: wheels, then upgrades to stage 5.')
+  })
+
+  test('keeps the comparison it has through a failed refresh', async ({ page, isMobile }) => {
+    await seedGarage(page)
+    await visit(page, ROUTE)
+    const heading = panel(page).getByRole('heading', { name: 'Best in your garage' })
+    await expect(heading).toBeVisible()
+    const shown = await panel(page).innerText()
+    await page.route(url => isListingUrl(url.toString()), route => route.fulfill({ status: 500, body: '' }))
+    const failed = page.waitForResponse(response => isListingUrl(response.url()) && response.status() === 500)
+    await dragThumb(page, weight(page), isMobile ? 40 : 60)
+    await failed
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'false')
+    await expect(heading).toBeVisible()
+    expect(await panel(page).innerText()).toBe(shown)
+  })
+
+  test('says so where the comparison could not be fetched at all', async ({ page }) => {
+    await seedGarage(page)
+    await page.route(url => isListingUrl(url.toString()), route => route.fulfill({ status: 500, body: '' }))
+    await visit(page, ROUTE)
+    await expect(panel(page)).toContainText('Your garage couldn\'t be compared on this ride.')
   })
 
   test('is absent where the Garage holds the fastest setup, and gives the answer the width', async ({ page, isMobile }) => {

@@ -118,13 +118,13 @@ const LINK_CLASS = 'inline-flex min-h-9 items-center rounded-md border border-ac
 
       <div class="min-w-0">
         <ul
-          v-if="view.breakdown.segments"
+          v-if="view.split.segments"
           aria-label="What the gap is made of"
           class="grid gap-x-0.5"
-          :style="{ gridTemplateColumns: columns(view.breakdown.segments) }"
+          :style="{ gridTemplateColumns: columns(view.split.segments) }"
         >
           <li
-            v-for="segment in view.breakdown.segments"
+            v-for="segment in view.split.segments"
             :key="segment.part"
             class="pr-2 text-xs text-muted"
           >
@@ -138,7 +138,7 @@ const LINK_CLASS = 'inline-flex min-h-9 items-center rounded-md border border-ac
           </li>
         </ul>
         <p class="mt-2 flex flex-wrap items-center gap-x-1.5 text-sm text-toned">
-          <span v-if="view.breakdown.sentence">{{ view.breakdown.sentence }}</span>
+          <span v-if="view.split.sentence">{{ view.split.sentence }}</span>
           <button
             v-if="canCompare"
             type="button"
@@ -149,10 +149,10 @@ const LINK_CLASS = 'inline-flex min-h-9 items-center rounded-md border border-ac
           </button>
         </p>
         <p
-          v-if="view.breakdown.order"
+          v-if="view.split.order"
           class="text-xs text-muted"
         >
-          {{ view.breakdown.order }}
+          {{ view.split.order }}
         </p>
       </div>
     </div>

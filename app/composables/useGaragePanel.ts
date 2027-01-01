@@ -4,7 +4,7 @@ import { garagePanel } from '../utils/garagePanel'
 
 /** What the Garage panel says about the Applied Ranking; undefined where it has no place. */
 export function useGaragePanel(request: RecommendRequestState, combo: () => ComboScore | undefined) {
-  const { recommendData, appliedRide, isFirstLoad, isRefreshing, isOutdated, refreshFailed } = request
+  const { recommendData, appliedRide, appliedRestrictions, isFirstLoad, isRefreshing, isOutdated, refreshFailed } = request
   const { owned, ownedWheels } = useGarage()
 
   return computed(() => {
@@ -17,6 +17,7 @@ export function useGaragePanel(request: RecommendRequestState, combo: () => Comb
         finishTimeSec: recommended.finishTimeSec,
         upgradeStage: recommended.frame.upgradeCurve ? recommended.frame.level : undefined
       },
+      garageOnly: appliedRestrictions.value.myBikesOnly,
       hasEquipment: Object.keys(owned.value).length > 0 || Object.keys(ownedWheels.value).length > 0,
       assigned: Boolean(appliedRide.value?.assignedBike),
       waiting: isFirstLoad.value || isRefreshing.value || (!refreshFailed.value && isOutdated.value)
