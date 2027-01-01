@@ -23,6 +23,8 @@ export interface SegmentStatementInputs {
 
 export interface SegmentStatement extends RideStatementBase {
   kind: 'segment'
+  /** A climb segment's name, which its own climbing goes by on the profile. */
+  enclosingClimb: string | undefined
   /** What the time covers, beneath the Fact row. */
   timingNote: string
   /** The routes it is ridden on, each linked - "Also on ...". */
@@ -86,6 +88,7 @@ export function segmentStatement({ segment, resolvedRide, ride, siteUrl, answer 
       : [],
     surface: course ? surfaceSplit(course.surface.composition) : undefined,
     rules: raceFormatRules(ride),
+    enclosingClimb: type === 'climb' ? name : undefined,
     timingNote: 'Timed from the segment\'s start and ridden once; the flying-start warm-up is not counted.',
     // The host routes: how a rider moves on from one stretch to a whole ride.
     hostRoutes: segment.hostRoutes.map(host => ({ name: host.name, to: `/routes/${host.slug}` })),

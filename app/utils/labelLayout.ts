@@ -15,35 +15,37 @@ const EM: [RegExp, number][] = [
   [/[0-9+]/, 0.62]
 ]
 
-/** Never less than the drawn width: checked over every label of the catalog. */
+/** An estimate that errs wide, from the table above; `labelLayout.test.ts` holds it to widths measured in a browser. */
 export function textWidth(text: string, px: number, semibold = false): number {
   const ems = [...text].reduce((sum, char) => sum + (EM.find(([set]) => set.test(char))?.[1] ?? 0.58), 0)
   return Math.ceil(ems * px * (semibold ? 1 : 0.96))
 }
 
-export const NAME_PX = 15
-export const TEXT_PX = 13
+const NAME_PX = 15
+const TEXT_PX = 13
 /** The room the flag icon takes before the finish's name. */
-export const FLAG_PX = 20
+const FLAG_PX = 20
 const GAP = 14
 
-export interface LabelLine {
+interface LabelLine {
   text: string
   name: boolean
 }
 
-export interface LabelText {
+interface LabelText {
   name: string
   detail: string
   when?: string
 }
 
-export interface PlacedLabel<T> {
+interface PlacedLabel<T> {
   item: T
   lines: LabelLine[]
   width: number
-  /** The label's centre as a fraction of the plot. */
+  /** The label's centre as a fraction of the plot, at the width solved for. */
   centre: number
+  /** Pixels from its mark to its centre, which stay enough on a wider plot. */
+  offset: number
 }
 
 const lineWidth = (line: LabelLine, flag: boolean) => line.name
@@ -52,12 +54,14 @@ const lineWidth = (line: LabelLine, flag: boolean) => line.name
 
 const boxWidth = (lines: LabelLine[], flag: boolean) => Math.max(...lines.map(line => lineWidth(line, flag)))
 
-/** A line in two, at its comma or before its distance to go. */
+/** A line in two, at its comma, before its distance to go or after its "and". */
 function halves(text: string): string[] | undefined {
   const comma = text.indexOf(', ')
   if (comma > 0) return [text.slice(0, comma + 1), text.slice(comma + 2)]
   const toGo = /^(.*ends) (.+ to go|at the line)$/i.exec(text)
-  return toGo ? [toGo[1]!, toGo[2]!] : undefined
+  if (toGo) return [toGo[1]!, toGo[2]!]
+  const and = text.indexOf(' and ')
+  return and > 0 ? [text.slice(0, and + 4), text.slice(and + 5)] : undefined
 }
 
 /** Wraps the widest lines until the labels fit side by side, or nothing is left to wrap. */
@@ -120,12 +124,15 @@ export function layoutLabels<T extends LabelText & { at: number }>(items: T[], f
   const widths = sections.map(box => boxWidth(box.lines, false))
   const lefts = spread(items.map((item, i) => ({ want: item.at * width - widths[i]! / 2, width: widths[i]! })), width - endWidth - GAP)
   return {
-    sections: items.map((item, i) => ({ item, lines: sections[i]!.lines, width: widths[i]!, centre: (lefts[i]! + widths[i]! / 2) / width })),
-    finish: { item: finish, lines: end.lines, width: endWidth, centre: (width - endWidth / 2) / width }
+    sections: items.map((item, i) => {
+      const middle = lefts[i]! + widths[i]! / 2
+      return { item, lines: sections[i]!.lines, width: widths[i]!, centre: middle / width, offset: middle - item.at * width }
+    }),
+    finish: { item: finish, lines: end.lines, width: endWidth, centre: (width - endWidth / 2) / width, offset: -endWidth / 2 }
   }
 }
 
-export interface MarkName {
+interface MarkName {
   name: string
   /** Where its stretch is, as a fraction of the plot. */
   at: number

@@ -6,7 +6,8 @@ import { isWheelsetCompatible, matchesSearch } from '#shared/utils/scoring'
 import { formatSetupGap, gapTakeaway, signedSeconds } from '#shared/utils/setupGap'
 import { targetEfforts, type TargetEffort, type TargetKind } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
-import { setupComparisonKey, type CompareShortcut } from '../composables/useSetupComparison'
+import { setupComparisonKey } from '../composables/useSetupComparison'
+import { findTarget } from '../utils/compareShortcut'
 import { CHART_HEIGHT, CHART_WIDTH, gapChart } from '../utils/gapChart'
 import { gapRows } from '../utils/gapTable'
 import { rideCourseKey, type Ride } from '../utils/recommendRequest'
@@ -66,19 +67,12 @@ const chooseTarget = (id: string) => {
   targetId.value = id || undefined
 }
 
-const SAME_STRETCH_M = 50
-function matches(effort: TargetEffort, to: CompareShortcut) {
-  if ('id' in to) return effort.id === to.id
-  if ('climbSlug' in to) return effort.kind === 'climb' && effort.id.startsWith(`c:${to.climbSlug}:`) && Math.abs(effort.fromM - to.fromKm * 1000) < SAME_STRETCH_M
-  return Math.abs(effort.fromM - to.fromM) < SAME_STRETCH_M && Math.abs(effort.toM - to.toM) < SAME_STRETCH_M
-}
-
 watch([targets, shortcut, targetId], () => {
   const efforts = targets.value
   if (!efforts) return
   const wanted = shortcut.value
   if (wanted) {
-    const found = efforts.find(effort => matches(effort, wanted))
+    const found = findTarget(efforts, wanted)
     shortcut.value = undefined
     notice.value = found?.unavailable ?? (found ? undefined : 'That effort cannot be timed on this ride. Choose another.')
     targetId.value = found && !found.unavailable ? found.id : undefined

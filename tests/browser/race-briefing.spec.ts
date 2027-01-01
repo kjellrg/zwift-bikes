@@ -241,13 +241,24 @@ test.describe('race briefing', () => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     for (const path of HARD) {
       await visit(page, path)
-      for (const width of [768, 1024, 1440]) {
+      for (const width of [768, 1024, 1180, 1440]) {
         await page.setViewportSize({ width, height: 900 })
         await expect(labels(page).first()).toBeVisible()
         expect(await misplaced(page, labels(page)), `${path} ${width}`).toEqual([])
         expect(await misplaced(page, page.locator('#course-hero [data-course-name]').filter({ visible: true })), `${path} ${width}`).toEqual([])
         await expectNoHorizontalOverflow(page)
       }
+    }
+  })
+
+  test('shows one layer of labels and one of names at any width, and neither on a phone', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'the desktop project sets every width itself')
+    await visit(page, '/routes/tropic-rush')
+    const layers = (selector: string) => page.locator(`#course-hero [${selector}]`).filter({ visible: true })
+    for (const width of [390, 768, 1023, 1024, 1160, 1179, 1180, 1280, 1440, 1920]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect(layers('data-course-labels'), `labels at ${width}`).toHaveCount(width < 768 ? 0 : 1)
+      await expect(layers('data-course-names'), `names at ${width}`).toHaveCount(width < 768 ? 0 : 1)
     }
   })
 

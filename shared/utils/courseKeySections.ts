@@ -60,7 +60,7 @@ interface Placed extends Found {
   id: string
 }
 
-const overlapM = (a: { fromM: number, toM: number }, b: { fromM: number, toM: number }) => Math.max(0, Math.min(a.toM, b.toM) - Math.max(a.fromM, b.fromM))
+export const overlapM = (a: { fromM: number, toM: number }, b: { fromM: number, toM: number }) => Math.max(0, Math.min(a.toM, b.toM) - Math.max(a.fromM, b.fromM))
 
 /** Which lap a position falls on, counting from 0, or -1 in the Lead-in. */
 function lapIndex(ride: RecommendRide, atM: number): number {
@@ -256,7 +256,7 @@ function sectionGroups(ride: RecommendRide, edges: ElevationEdge[], totalM: numb
   ].sort((a, b) => a[0]!.fromM - b[0]!.fromM)
 }
 
-/** Every single pass of every section, not only the ones the Briefing shortlists. */
+/** Every single pass of every section, not only those of the shortlisted Key sections. */
 export function sectionPasses(ride: RecommendRide, edges: ElevationEdge[], totalM: number): SectionPass[] {
   return sectionGroups(ride, edges, totalM).map(group => toPass(ride, group))
 }

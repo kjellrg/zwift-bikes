@@ -31,7 +31,7 @@ export type StoredGarage = Record<number, number>
 /** `Wheelset.key` -> owned. */
 export type StoredGarageWheels = Record<string, true>
 
-/** Where the briefing card and its markers show: race and route pages, race pages only, or nowhere. */
+/** Where the Briefing (compare buttons, Finish details, Compare setups) shows: race and route pages, race pages only, or nowhere. */
 export const BRIEFING_VISIBILITIES = ['all', 'races', 'off'] as const
 export type BriefingVisibility = typeof BRIEFING_VISIBILITIES[number]
 

@@ -189,6 +189,7 @@ if (statement.value) {
           :surface="statement.surface"
           :ride="liveRide"
           :name="segmentData.name"
+          :enclosing-climb="statement.enclosingClimb"
         >
           <li>{{ statement.timingNote }}</li>
           <!-- The host routes: how a rider moves on from one stretch to a whole ride. -->

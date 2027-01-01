@@ -43,11 +43,17 @@ numbers are backed by verified test data or an estimate.*
   each ranking page says how far the best you own is behind the fastest,
   counting only parts in your Garage; assigned frames and built-in wheels need
   no entry.
-- **Get a briefing for a route or race.** A card describes the finish and up
-  to three key sections (numbered on the course profile). Finish grades and
-  sections are only stated where the course data supports them, so some are
-  missing or marked unavailable. Choose races only (the default), races and
-  routes, or off under Show briefings on the Profile page.
+- **Read the course at a glance.** Route, race and segment pages draw the
+  elevation profile with up to three key sections filled and labelled where
+  they are, coloured by gradient (2–4%, 4–6%, 6–8% and over 8%), and the
+  finish at the right edge; a list repeats them, with every pass. Finish grades
+  and sections are only stated where the course data supports them, so some are
+  missing or marked unavailable.
+- **Get a briefing for a route or race.** A briefing adds the finish in detail
+  and a compare button on each key section and on the finish. **Show
+  briefings** on the Profile page sets where it appears: races only (the
+  default), races and routes, or off. The profile and its labels show either
+  way.
 - **Compare two setups on one effort.** Open **Compare setups** in a briefing
   and pick a climb, sprint, key section or the final 1 km, 500 m or 300 m. It
   starts with the fastest setup over the whole ride against the fastest on

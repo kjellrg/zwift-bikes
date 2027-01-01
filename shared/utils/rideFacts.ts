@@ -4,13 +4,13 @@ import { surfaceFamily, type SurfaceFamily } from './silhouette'
 import { formatPercent } from './units'
 
 /**
- * The Fact row's parts (see **Fact row** in `CONTEXT.md`): its cells, its
- * surface split and the coverage note beneath it. In `shared/` with the Ride
+ * The Fact row's parts (see **Fact row** in `CONTEXT.md`): its facts, its
+ * surface split and the coverage note. In `shared/` with the Ride
  * statement that builds a Fact row from them, which the markdown twins read
  * on the server (issue #318).
  */
 
-/** One cell of the spec row: the value above its small label. `family` marks a surface share, which `surfaceShareFacts` still builds for the split. */
+/** One fact of the Fact row: a value and its label. `family` marks a surface share, which `surfaceShareFacts` still builds for the split. */
 export interface RideFact {
   value: string
   label: string
@@ -54,6 +54,9 @@ export function namedClimbCounts(course: { climbs: readonly { slug: string }[], 
   }
 }
 
+/** A lead-in shorter than this reads as 0.0 km and cannot be seen on the profile, so nothing is said of it. */
+export const SHORTEST_LEAD_IN_KM = 0.05
+
 /**
  * What the distance cell's label says, now that the laps and lead-in
  * sentence is gone: the lead-in and the laps ride in the label, so the
@@ -61,7 +64,8 @@ export function namedClimbCounts(course: { climbs: readonly { slug: string }[], 
  * has a laps cell of its own (a race) or no laps at all, and the label then
  * names the lead-in alone, or says `distance`.
  */
-export function distanceLabel({ laps, leadInKm }: { laps?: number, leadInKm: number }): string {
+export function distanceLabel({ laps, leadInKm: statedKm }: { laps?: number, leadInKm: number }): string {
+  const leadInKm = statedKm < SHORTEST_LEAD_IN_KM ? 0 : statedKm
   const leadIn = `${leadInKm.toFixed(1)} km lead-in`
   if (laps === undefined) return leadInKm > 0 ? `with the ${leadIn}` : 'distance'
   const lapsText = `${laps} lap${laps === 1 ? '' : 's'}`
@@ -69,33 +73,25 @@ export function distanceLabel({ laps, leadInKm }: { laps?: number, leadInKm: num
   return laps === 1 ? `with the ${leadIn}` : `${lapsText} + ${leadIn}`
 }
 
-/** A ride's surface as the spec row draws it: each family's share, and whether there is anything but tarmac. */
+/** A ride's surface as its legend says it. */
 export interface SurfaceSplit {
-  /** Tarmac, dirt and rough in that order, each with its share in percent; families with no share are left out. */
-  parts: { family: SurfaceFamily, percent: number }[]
-  /** The key beside the bar: "78.6% tarmac", "18.3% dirt", "3.0% wood and cobbles". */
+  /** Tarmac, dirt and rough in that order: "78.6% tarmac", "18.3% dirt", "3.0% wood and cobbles". A single surface reads "All tarmac". */
   key: { family: SurfaceFamily, text: string }[]
-  allTarmac: boolean
 }
 
 export function surfaceSplit(composition: SurfaceComposition | undefined): SurfaceSplit | undefined {
   if (!composition) return undefined
   const others = surfaceShareFacts(composition)
-  if (!others.length) return Object.values(composition).some(percent => percent && percent > 0) ? { parts: [], key: [], allTarmac: true } : undefined
-  const share = (family: SurfaceFamily) => Object.entries(composition)
-    .filter(([surface]) => surfaceFamily(surface) === family)
+  if (!others.length) return Object.values(composition).some(percent => percent && percent > 0) ? { key: [{ family: 'tarmac', text: 'All tarmac' }] } : undefined
+  const tarmac = Object.entries(composition)
+    .filter(([surface]) => surfaceFamily(surface) === 'tarmac')
     .reduce((sum, [, percent]) => sum + (percent ?? 0), 0)
-  const tarmac = share('tarmac')
+  if (!tarmac && others.length === 1) return { key: [{ family: others[0]!.family!, text: `All ${others[0]!.label}` }] }
   return {
-    parts: [
-      ...(tarmac > 0 ? [{ family: 'tarmac' as const, percent: tarmac }] : []),
-      ...others.map(fact => ({ family: fact.family!, percent: share(fact.family!) }))
-    ],
     key: [
       ...(tarmac > 0 ? [{ family: 'tarmac' as const, text: `${formatPercent(tarmac)} tarmac` }] : []),
       ...others.map(fact => ({ family: fact.family!, text: `${fact.value} ${fact.label}` }))
-    ],
-    allTarmac: false
+    ]
   }
 }
 

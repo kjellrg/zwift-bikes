@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import type { CourseFacts } from '#shared/utils/courseFacts'
+import { finishLabel } from '#shared/utils/courseFinish'
+import { overlapM } from '#shared/utils/courseKeySections'
 import { measuredEdges } from '#shared/utils/courseElevation'
-import type { SurfaceSplit } from '#shared/utils/rideFacts'
+import { SHORTEST_LEAD_IN_KM, type SurfaceSplit } from '#shared/utils/rideFacts'
 import { outlineRuns, type OutlinePoint } from '#shared/utils/silhouette'
 import type { RecommendRide } from '../../shared/types/recommendRide'
-import { bandPieces, finishLabel, sectionLabels } from '../utils/courseMarks'
+import { bandPieces, sectionLabels } from '../utils/courseMarks'
 import { GRADE_STEPS, type GradeStep } from '../utils/gradeSteps'
 import { placeNames } from '../utils/labelLayout'
 
@@ -73,14 +75,19 @@ const lineRuns = computed(() => shape.value
 
 const scoring = computed(() => new Set(props.scoringSlugs ?? []))
 
-/** The line's height at a fraction of the Ride, in the profile's unit box. */
-function heightAt(at: number): number {
+/** The two points of the line either side of a fraction of the Ride, and how far it is from the first to the second. */
+function around(at: number) {
   const points = shape.value!.points
   const found = points.findIndex(point => point.x >= at)
   const index = Math.max(1, found === -1 ? points.length - 1 : found)
   const a = points[index - 1]!
   const b = points[index] ?? a
-  return b.x > a.x ? a.y + (b.y - a.y) * (at - a.x) / (b.x - a.x) : b.y
+  return { a, b, t: b.x > a.x ? (at - a.x) / (b.x - a.x) : 1 }
+}
+/** The line's height there, in the profile's unit box. */
+function heightAt(at: number): number {
+  const { a, b, t } = around(at)
+  return a.y + (b.y - a.y) * t
 }
 const lineTop = (at: number) => scaleY(heightAt(at)) / VIEW_HEIGHT
 
@@ -91,24 +98,24 @@ const stretch = (from: number, to: number): OutlinePoint[] => [
   { x: to, y: heightAt(to) }
 ]
 
-/** Every pass of every Key section, in the colours of its gradient. */
+/** The road under every pass of every Key section, in the colours of its gradient. */
 const bands = computed(() => {
   if (!shape.value) return []
   const edges = measuredEdges(props.ride.route, props.ride.laps)
   const approximated = shape.value.approximatedUntil ?? 0
-  return props.facts.keySections.flatMap(section => section.passes.flatMap(pass =>
-    bandPieces(pass, edges, props.facts.totalM).map((piece) => {
-      const line = pathOf(stretch(piece.from, piece.to))
-      return {
-        key: `${section.number}-${piece.from}`,
-        step: piece.step,
-        area: `${line} L${scaleX(piece.to).toFixed(1)},${VIEW_HEIGHT} L${scaleX(piece.from).toFixed(1)},${VIEW_HEIGHT} Z`,
-        // The dashed lead-in stays dashed.
-        line: piece.to <= approximated ? undefined : line
-      }
-    })))
+  const passes = props.facts.keySections.flatMap(section => section.passes)
+  return bandPieces(passes, edges, props.facts.totalM).map((piece) => {
+    const line = pathOf(stretch(piece.from, piece.to))
+    return {
+      key: piece.from,
+      step: piece.step,
+      area: `${line} L${scaleX(piece.to).toFixed(1)},${VIEW_HEIGHT} L${scaleX(piece.from).toFixed(1)},${VIEW_HEIGHT} Z`,
+      // The dashed lead-in stays dashed.
+      line: piece.to <= approximated ? undefined : line
+    }
+  })
 })
-const gradeClass = (step: GradeStep) => GRADE_STEPS.find(entry => entry.step === step)
+const gradeStyle = (step: GradeStep) => GRADE_STEPS.find(entry => entry.step === step)
 const graded = computed(() => bands.value.some(band => band.step))
 
 const labelled = computed(() => sectionLabels(props.facts))
@@ -138,7 +145,7 @@ const names = computed(() => {
   const passes = keySections.flatMap(section => section.passes)
   // Half of the shorter of the two: a Key section can be a stretch inside a longer named climb.
   const inSection = new Set(shape.value.climbs
-    .filter(band => passes.some(pass => Math.min(pass.toM, band.to * totalM) - Math.max(pass.fromM, band.from * totalM) >= Math.min(pass.toM - pass.fromM, (band.to - band.from) * totalM) / 2))
+    .filter(band => passes.some(pass => overlapM(pass, { fromM: band.from * totalM, toM: band.to * totalM }) >= Math.min(pass.toM - pass.fromM, (band.to - band.from) * totalM) / 2))
     .map(band => band.slug))
   const seen = new Set<string>()
   const firstPass = (band: { slug: string }) => {
@@ -153,8 +160,17 @@ const names = computed(() => {
     .sort((a, b) => Number(b.scoring) - Number(a.scoring))
 })
 
-/** The plot's narrowest width at `md` and at `lg`, and its height at both. */
-const LAYOUTS = [{ width: 700, class: 'hidden md:block lg:hidden' }, { width: 940, class: 'hidden lg:block' }]
+/**
+ * The plot's narrowest width at `md`, at `lg` and where the page reaches its
+ * full width (with room for a scrollbar), and its height at all three. The
+ * ranges share no width and are all in rem: a px breakpoint does not sort
+ * against the theme's, so one layer could not be relied on to override another.
+ */
+const LAYOUTS = [
+  { width: 700, class: 'hidden md:max-lg:block' },
+  { width: 940, class: 'hidden lg:max-[73.75rem]:block' },
+  { width: 1096, class: 'hidden min-[73.75rem]:block' }
+]
 const PLOT_PX = 224
 const nameRows = computed(() => LAYOUTS.map(layout => ({ ...layout, names: placeNames(names.value, layout.width) })))
 
@@ -171,11 +187,13 @@ const placedMarkers = computed(() => {
 })
 
 const totalKm = computed(() => (shape.value?.totalDistanceM ?? 0) / 1000)
+/** Whether there is enough approximated lead-in to see, and so to speak of. */
+const saysApproximated = computed(() => (shape.value?.approximatedUntil ?? 0) * totalKm.value >= SHORTEST_LEAD_IN_KM)
 const summary = computed(() => {
   if (!shape.value) return ''
   const { climbs, sprints } = namedClimbCounts(shape.value)
   const parts = [`${formatDistance(totalKm.value)}`, `${formatElevation(shape.value.maxElevationM - shape.value.minElevationM)} between its lowest and highest points`]
-  if (shape.value.approximatedUntil) parts.push('its lead-in approximated')
+  if (saysApproximated.value) parts.push('its lead-in approximated')
   if (climbs) parts.push(`${climbs} named climb${climbs === 1 ? '' : 's'}`)
   if (sprints) parts.push(`${sprints} sprint${sprints === 1 ? '' : 's'}`)
   return `Elevation profile of ${props.name}: ${parts.join(', ')}.`
@@ -189,17 +207,11 @@ const readout = ref<{ at: number, top: number, text: string }>()
 
 function read(event: PointerEvent) {
   const box = plot.value?.getBoundingClientRect()
-  const points = shape.value?.points
-  if (!box || !points?.length || box.width <= 0) return
+  if (!box || !shape.value?.points.length || box.width <= 0) return
   const at = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width))
-  const found = points.findIndex(point => point.x >= at)
-  const index = Math.max(1, found === -1 ? points.length - 1 : found)
-  const a = points[index - 1]!
-  const b = points[index]!
+  const { a, b, t } = around(at)
   const spanM = b.distanceM - a.distanceM
-  const t = b.x > a.x ? (at - a.x) / (b.x - a.x) : 0
   const elevationM = a.elevationM + (b.elevationM - a.elevationM) * t
-  const height = a.y + (b.y - a.y) * t
   const grade = spanM > 0 ? ((b.elevationM - a.elevationM) / spanM) * 100 : 0
   const surface = shape.value!.surfaces.find(span => at >= span.from && at <= span.to)?.surface
   const approximated = at < (shape.value!.approximatedUntil ?? 0)
@@ -207,7 +219,7 @@ function read(event: PointerEvent) {
     ? [`km ${(at * totalKm.value).toFixed(1)}`, 'approximated lead-in']
     : [`km ${(at * totalKm.value).toFixed(1)}`, formatElevation(elevationM), `${grade >= 0 ? '+' : ''}${formatGrade(grade)}`]
   if (surface) parts.push(SURFACE_TYPE_LABELS[surface as keyof typeof SURFACE_TYPE_LABELS] ?? surface)
-  readout.value = { at, top: scaleY(height) / VIEW_HEIGHT, text: parts.join(' · ') }
+  readout.value = { at, top: lineTop(at), text: parts.join(' · ') }
 }
 
 function leave(event: PointerEvent) {
@@ -286,7 +298,7 @@ function leave(event: PointerEvent) {
           v-for="band in bands"
           :key="`band-${band.key}`"
           :d="band.area"
-          :class="gradeClass(band.step)?.fill ?? 'fill-ink-muted'"
+          :class="gradeStyle(band.step)?.fill ?? 'fill-ink-muted'"
           :opacity="band.step ? 0.6 : 0.45"
           :data-band="band.step"
         />
@@ -310,7 +322,7 @@ function leave(event: PointerEvent) {
             v-if="band.line"
             :d="band.line"
             fill="none"
-            :class="gradeClass(band.step)?.stroke ?? 'stroke-ink-muted'"
+            :class="gradeStyle(band.step)?.stroke ?? 'stroke-ink-muted'"
             stroke-width="3"
             stroke-linejoin="round"
             stroke-linecap="round"
@@ -394,11 +406,12 @@ function leave(event: PointerEvent) {
       />
     </div>
     <div
-      v-for="row in nameRows"
+      v-for="row in names.length ? nameRows : []"
       :key="row.width"
       class="relative mt-1 h-5 text-xs whitespace-nowrap"
       :class="row.class"
       aria-hidden="true"
+      data-course-names
     >
       <span
         v-for="label in row.names"
@@ -416,7 +429,7 @@ function leave(event: PointerEvent) {
         <span>{{ formatDistance(totalKm) }}</span>
       </span>
       <span
-        v-if="shape.approximatedUntil"
+        v-if="saysApproximated"
         id="course-hero-approximated"
         class="mt-1 block"
       >The dashed start is the lead-in, which has no measured profile, so its shape is approximated.</span>
@@ -462,15 +475,6 @@ function leave(event: PointerEvent) {
         aria-label="Surface"
         class="flex flex-wrap gap-x-4 gap-y-1"
       >
-        <li
-          v-if="surface.allTarmac"
-          class="flex items-center gap-1.5"
-        >
-          <span
-            class="size-2.5 rounded-[2px] bg-tarmac"
-            aria-hidden="true"
-          />All tarmac
-        </li>
         <li
           v-for="entry in surface.key"
           :key="entry.family"

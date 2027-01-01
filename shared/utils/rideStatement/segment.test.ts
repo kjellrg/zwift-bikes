@@ -57,7 +57,7 @@ describe('segmentStatement', () => {
       { value: '1036 m', label: 'of climbing' },
       { value: '8.5%', label: 'average grade' }
     ])
-    expect(statement.surface).toEqual({ parts: [], key: [], allTarmac: true })
+    expect(statement.surface).toEqual({ key: [{ family: 'tarmac', text: 'All tarmac' }] })
     expect(statement.timingNote).toBe('Timed from the segment\'s start and ridden once; the flying-start warm-up is not counted.')
     expect(statement.hostRoutes.map(host => host.name)).toContain('Road to Sky')
     expect(statement.hostRoutes.find(host => host.name === 'Road to Sky')).toEqual({ name: 'Road to Sky', to: '/routes/road-to-sky' })

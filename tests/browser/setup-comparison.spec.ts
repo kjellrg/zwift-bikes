@@ -137,6 +137,15 @@ test.describe('setup comparison', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  test('opens the effort a chip names where two share the road', async ({ page }) => {
+    await seedPreferences(page, { showBriefings: 'all' })
+    // The gravel here lies on a climb, 13.4 km from the line.
+    await visit(page, '/routes/mech-isle-mayhem')
+    await card(page).getByRole('button', { name: 'Compare setups on Gravel, 13.4 km to go' }).click()
+    await expect(effort(page)).toBeFocused()
+    await expect(effort(page).locator('option:checked')).toHaveText(/^Gravel · /, SLOW)
+  })
+
   test('takes the climb trade to its exact pass and pair', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
     let pair: { a: string, b: string } | undefined

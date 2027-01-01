@@ -1,9 +1,10 @@
 import type { CourseFacts } from '#shared/utils/courseFacts'
 import { EPSILON, type ElevationEdge } from '#shared/utils/courseElevation'
-import type { FinishFacts, FinishShape } from '#shared/utils/courseFinish'
+import { finishLabel } from '#shared/utils/courseFinish'
 import { passText, toGoText, type SectionEffort, type SectionPass } from '#shared/utils/courseKeySections'
 import { distanceText, EFFORT_LABEL, gradeText } from '#shared/utils/courseWording'
-import { DEFAULT_FINISH_TARGET } from '#shared/utils/targetEfforts'
+import { DEFAULT_FINISH_TARGET, sectionName } from '#shared/utils/targetEfforts'
+import type { CompareShortcut } from './compareShortcut'
 import { gradeStep, type GradeStep } from './gradeSteps'
 
 /**
@@ -28,13 +29,24 @@ function countName(efforts: SectionEffort[]): string {
   return `${efforts.length} ${noun}`
 }
 
-export function passName({ efforts }: SectionPass): string {
+/** Two efforts told apart by a name or a kind, each in its own words: "Climb" and "Yorkshire KOM Rev.". */
+function pairNames({ efforts }: SectionPass): string[] | undefined {
+  const [first, second] = efforts
+  if (efforts.length !== 2 || (first!.name && second!.name)) return undefined
+  if (!first!.name && !second!.name && first!.kind === second!.kind) return undefined
+  return efforts.map((effort, i) => effort.name ?? (i ? EFFORT_LABEL[effort.kind].toLowerCase() : EFFORT_LABEL[effort.kind]))
+}
+
+/** `enclosingClimb` names the climbing of a Ride that lies wholly inside one. */
+export function passName(pass: SectionPass, enclosingClimb?: string): string {
+  const { efforts } = pass
   const [first] = efforts
+  if (enclosingClimb && first!.kind !== 'gravel') return enclosingClimb
   if (efforts.length === 1) return first!.name ?? EFFORT_LABEL[first!.kind]
   if (efforts.length > 2) return countName(efforts)
-  const named = efforts.flatMap(effort => effort.name ?? [])
-  if (named.length === 2 && named[0] === named[1]) return named[0]!
-  return named.length === 1 ? `${named[0]} +1` : countName(efforts)
+  const pair = pairNames(pass)
+  if (pair) return pair.join(' and ')
+  return first!.name && first!.name === efforts[1]!.name ? first!.name : countName(efforts)
 }
 
 export function passFigures({ efforts }: SectionPass): string {
@@ -49,13 +61,17 @@ export function passFigures({ efforts }: SectionPass): string {
   return grade === undefined ? total : `${total}, up to ${gradeText(grade)}`
 }
 
-/** The gradient a compare chip adds to its name. */
-export function passGrades({ efforts }: SectionPass): string {
-  if (efforts.length > 2) {
-    const grade = steepest(efforts)
-    return grade === undefined ? '' : `up to ${gradeText(grade)}`
-  }
-  return efforts.flatMap(effort => effort.gradePercent === undefined ? [] : [gradeText(effort.gradePercent)]).join(', ')
+/** A pass by name and gradient, each gradient beside what it belongs to. */
+function chipName(pass: SectionPass, enclosingClimb?: string): string {
+  const { efforts } = pass
+  const withGrade = (name: string, grade: string) => grade ? `${name} ${grade}` : name
+  const gradeOf = ({ gradePercent }: SectionEffort) => gradePercent === undefined ? '' : gradeText(gradePercent)
+  const pair = enclosingClimb ? undefined : pairNames(pass)
+  if (pair) return pair.map((name, i) => withGrade(name, gradeOf(efforts[i]!))).join(' and ')
+  const name = passName(pass, enclosingClimb)
+  if (efforts.length <= 2) return withGrade(name, efforts.map(gradeOf).filter(Boolean).join(', '))
+  const grade = steepest(efforts)
+  return withGrade(name, grade === undefined ? '' : `up to ${gradeText(grade)}`)
 }
 
 export interface ProfileLabel {
@@ -68,38 +84,19 @@ export interface ProfileLabel {
 }
 
 /** One label per Key section, at its last pass. */
-export function sectionLabels({ keySections, totalM }: CourseFacts): ProfileLabel[] {
+export function sectionLabels({ keySections, totalM, enclosingClimb }: CourseFacts): ProfileLabel[] {
   return keySections.map(({ number, passes }) => {
     const pass = passes[passes.length - 1]!
     const times = passes.length > 1 ? `, ${passes.length} times` : ''
     const toGo = toGoText(totalM - pass.toM)
     return {
       number,
-      name: `${passName(pass)}${times}`,
+      name: `${passName(pass, enclosingClimb)}${times}`,
       detail: passFigures(pass),
       when: `${times ? 'Last one ends' : 'Ends'} ${toGo}`,
       at: (pass.fromM + pass.toM) / 2 / totalM
     }
   }).sort((a, b) => a.at - b.at)
-}
-
-export interface FinishLabel {
-  name: string
-  detail: string
-  /** The last 300 m, beside a described approach and line. */
-  when?: string
-}
-
-const capital = (shape: FinishShape) => `${shape[0]!.toUpperCase()}${shape.slice(1)}`
-
-/** "Flat" and "uphill" are only said where the headline describes approach and line - see `courseFinish.ts`. */
-export function finishLabel({ approach, line, windows, headlineWindowM }: FinishFacts): FinishLabel {
-  if (approach && line && headlineWindowM === undefined) {
-    const last300 = windows.find(window => window.lengthM === 300 && window.gradePercent !== undefined)
-    return { name: `${capital(line.shape)} finish`, detail: `${capital(approach.shape)} approach`, when: last300?.text }
-  }
-  const headline = windows.find(window => window.lengthM === headlineWindowM)
-  return { name: 'Finish', detail: headline?.text ?? 'Gradient not measured' }
 }
 
 export interface KeyEntry {
@@ -112,30 +109,31 @@ export interface KeyEntry {
   chip: string
   /** The compare button's accessible name, which contains the chip. */
   label: string
-  to: { fromM: number, toM: number } | { id: string }
+  to: CompareShortcut
 }
 
 /** The Key sections list: every pass under its section's number, then the Finish. */
-export function keyEntries({ keySections, finish, totalM }: CourseFacts): KeyEntry[] {
+export function keyEntries({ keySections, finish, totalM, enclosingClimb }: CourseFacts): KeyEntry[] {
   const passes = keySections.flatMap(section => section.passes.map((pass) => {
     const toGo = toGoText(totalM - pass.toM)
     const repeat = section.passes.length === 1 ? '' : pass.lap ? `, lap ${pass.lap}` : `, ${toGo}`
-    const grades = passGrades(pass)
-    return { section, pass, toGo, chip: `${passName(pass)}${grades ? ` ${grades}` : ''}${repeat}` }
+    const chip = `${chipName(pass, enclosingClimb)}${repeat}`
+    return { section, pass, toGo, chip, saysToGo: Boolean(repeat) && !pass.lap }
   }))
-  const entries: KeyEntry[] = passes.map(({ section, pass, toGo, chip: plain }) => {
-    const chip = passes.filter(other => other.chip === plain).length > 1 && !plain.endsWith(toGo) ? `${plain}, ${toGo}` : plain
+  const entries: KeyEntry[] = passes.map(({ section, pass, toGo, chip: plain, saysToGo }) => {
+    const ambiguous = !saysToGo && passes.filter(other => other.chip === plain).length > 1
+    const chip = ambiguous ? `${plain}, ${toGo}` : plain
     return {
       number: section.number,
       key: `${section.number}-${pass.fromM}`,
-      name: passName(pass),
+      name: passName(pass, enclosingClimb),
       lines: [
         pass.efforts.length > 1 ? passText(pass) : passFigures(pass),
         `Ends ${toGo}${pass.lap ? ` · Lap ${pass.lap}` : ''}`
       ],
       chip,
-      label: `Compare setups on ${chip}${chip.endsWith(toGo) ? '' : `, ends ${toGo}`}`,
-      to: { fromM: pass.fromM, toM: pass.toM }
+      label: `Compare setups on ${chip}${saysToGo || ambiguous ? '' : `, ends ${toGo}`}`,
+      to: { fromM: pass.fromM, toM: pass.toM, name: sectionName(pass.efforts).name }
     }
   })
   const { name, detail, when } = finishLabel(finish)
@@ -152,21 +150,21 @@ export function keyEntries({ keySections, finish, totalM }: CourseFacts): KeyEnt
 }
 
 /** A stretch of one colour under the line, as fractions of the Ride. */
-export interface BandPiece {
+interface BandPiece {
   from: number
   to: number
   step: GradeStep
 }
 
 /**
- * A pass cut at the elevation samples, neighbours of one step merged. Measured
- * road takes its own gradient; unmeasured road its effort's stated one.
+ * The road under the passes, cut at the elevation samples, neighbours of one
+ * step merged. Road that two passes share is cut once. Measured road takes its
+ * own gradient; unmeasured road its effort's stated one.
  */
-export function bandPieces(pass: SectionPass, edges: ElevationEdge[], totalM: number): BandPiece[] {
-  const stated = pass.efforts.flatMap(effort => [...(effort.steep ? [effort.steep] : []), effort])
-  const inside = edges.filter(edge => edge.toM > pass.fromM && edge.fromM < pass.toM)
-  const cuts = [...new Set([pass.fromM, pass.toM, ...[...inside, ...stated].flatMap(({ fromM, toM }) => [fromM, toM])])]
-    .filter(atM => atM >= pass.fromM - EPSILON && atM <= pass.toM + EPSILON)
+export function bandPieces(passes: SectionPass[], edges: ElevationEdge[], totalM: number): BandPiece[] {
+  const stated = passes.flatMap(pass => pass.efforts).flatMap(effort => [...(effort.steep ? [effort.steep] : []), effort])
+  const inside = edges.filter(edge => passes.some(pass => edge.toM > pass.fromM && edge.fromM < pass.toM))
+  const cuts = [...new Set([...passes, ...inside, ...stated].flatMap(({ fromM, toM }) => [fromM, toM]))]
     .sort((a, b) => a - b)
   const pieces: BandPiece[] = []
   for (let i = 1; i < cuts.length; i++) {
@@ -175,13 +173,14 @@ export function bandPieces(pass: SectionPass, edges: ElevationEdge[], totalM: nu
     if (toM - fromM <= EPSILON) continue
     const middle = (fromM + toM) / 2
     const covers = (stretch: { fromM: number, toM: number }) => stretch.fromM <= middle && stretch.toM >= middle
+    if (!passes.some(covers)) continue
     const edge = inside.find(covers)
     const percent = edge
       ? (edge.toElevationM - edge.fromElevationM) / (edge.toM - edge.fromM) * 100
-      : stated.find(covers)?.gradePercent
+      : stated.find(stretch => covers(stretch) && stretch.gradePercent !== undefined)?.gradePercent
     const step = percent === undefined ? 0 : gradeStep(percent)
     const previous = pieces[pieces.length - 1]
-    if (previous && previous.step === step) previous.to = toM / totalM
+    if (previous && previous.step === step && Math.abs(previous.to * totalM - fromM) <= 1) previous.to = toM / totalM
     else pieces.push({ from: fromM / totalM, to: toM / totalM, step })
   }
   return pieces

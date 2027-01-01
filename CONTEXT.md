@@ -68,7 +68,7 @@ The part of a Ranking page's course section that the Briefings setting shows or 
 _Avoid_: race plan, prediction
 
 **Key section**:
-A stretch of a Ride worth calling out for its gradient, surface, repetition or proximity to the Finish. It need not score points, and calling it out does not predict a split in the bunch. The Course hero marks every pass of it, coloured by the gradient along it, and labels it once, at its last pass. A measured climb lying inside a named climb is called by that climb's name, which changes nothing about which sections there are.
+A stretch of a Ride worth calling out for its gradient, surface, repetition or proximity to the Finish. It need not score points, and calling it out does not predict a split in the bunch. The Course hero marks every pass of it, coloured by the gradient along it, and labels it once, at its last pass. A measured climb lying inside a named climb is called by that climb's name, and on a climb segment's page the climbing is called by the segment's; neither changes which sections there are.
 _Avoid_: decisive section, attack point
 
 **Finish**:

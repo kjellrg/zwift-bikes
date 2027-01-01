@@ -377,7 +377,7 @@ function factRowLines(statement: RideStatement, notes: (string | undefined)[]): 
   const { surface } = statement
   return [
     ...statement.facts.map(fact => `- ${fact.value} ${fact.label}`),
-    ...(surface ? [surface.allTarmac ? '- All tarmac' : `- Surface: ${surface.key.map(entry => entry.text).join(', ')}`] : []),
+    ...(surface ? [surface.key.length === 1 ? `- ${surface.key[0]!.text}` : `- Surface: ${surface.key.map(entry => entry.text).join(', ')}`] : []),
     '',
     ...facts(notes).flatMap(note => [note, ''])
   ]

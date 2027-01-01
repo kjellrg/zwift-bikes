@@ -27,6 +27,8 @@ const props = defineProps<{
   /** What the profile draws, for its accessible name. */
   name: string
   scoringSlugs?: string[]
+  /** The named climb the whole Ride lies inside (see `CourseFacts`). */
+  enclosingClimb?: string
   /** What the Setup comparison times, on a page that has one. */
   comparison?: { ride: Ride, request: RecommendRequestState }
 }>()
@@ -35,7 +37,7 @@ const setup = inject(setupComparisonKey, null)
 /** The Briefings setting, which only a page with a comparison has. */
 const briefed = computed(() => props.comparison && setup?.showBriefing.value ? props.comparison : undefined)
 
-const course = computed(() => props.ride && courseFacts(props.ride))
+const course = computed(() => props.ride && { ...courseFacts(props.ride), enclosingClimb: props.enclosingClimb })
 const entries = computed(() => course.value ? keyEntries(course.value) : [])
 const drawn = computed(() => Boolean(props.ride?.profile()))
 </script>
