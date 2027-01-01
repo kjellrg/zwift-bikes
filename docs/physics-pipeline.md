@@ -63,7 +63,7 @@ flowchart TD
     subgraph S4["4 · Simulate the reachable window"]
         direction TB
         GEO["routeGeometry.ts<br/>geometryForRouteLaps<br/>lead-in + N laps"]
-        ORDER["simulatedOrdering.ts<br/>orderBySimulatedTime<br/>window = page + 45"]
+        ORDER["timedField.ts<br/>timedField<br/>window = page + 45"]
         RUN["simulator.ts · simulateRoute<br/>once per CdA/mass/Crr key"]
         GEO --> ORDER --> RUN
     end
@@ -611,7 +611,7 @@ and validation evidence is in [ttt-drafting.md](ttt-drafting.md):
   (`CLIMB_BLOCK_MIN_DURATION_SEC`, down from 210 s, which missed climbs teams
   visibly ride individually), with short sub-threshold gaps merged. The plan is
   part of the `RideDraft`, resolved **once per request** and shared by every
-  combo — a per-combo plan would poison `orderBySimulatedTime`'s physics-keyed
+  combo — a per-combo plan would poison the ride clock's physics-keyed
   dedupe cache. The cheap estimate mirrors the same physics through the draft's
   `estimate` twin: `tttGroupSpeedMps` is a 4-iteration fixed point (draft
   depends on speed, speed depends on draft), plus the same two-phase climb

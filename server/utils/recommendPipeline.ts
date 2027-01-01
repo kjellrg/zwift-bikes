@@ -1,14 +1,14 @@
 import type { H3Event } from 'h3'
 import type { GarageComparison } from '../../shared/types/garageComparison'
 import type { BikeCategory, ComboScore } from '../../shared/types/catalog'
-import type { ComboTiming, RecommendRide, SimulateComboOptions } from '../../shared/types/recommendRide'
+import type { RecommendRide } from '../../shared/types/recommendRide'
 import { capWheelsetsPerFrame, countWheelOptionsByFrame, rankCombos, searchCombos } from '../../shared/utils/scoring'
 import { getFrameById } from '../../shared/utils/catalog'
 import { classifyBikeFrame, collapseColourways, PURCHASABLE_HALO_FRAMES } from '../../shared/utils/classifyBikeFrame'
 import { MAX_UPGRADE_STAGE } from '../../shared/utils/upgradeStage'
 import { estimateFinishTimeSec, estimateSurfaceTimePenaltySec } from '../../shared/utils/finishTime'
-import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEachKind, FASTEST_OVERALL_ORDER_MARGIN, orderBySimulatedTime, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, SIMULATED_ORDER_MARGIN, tttFrontPullPowerW, tttLastWheelPowerW, WHEEL_OPTIONS_ORDER_MARGIN, wheelKind } from '../../shared/utils/physics'
-import type { RideDraft } from '../../shared/utils/physics'
+import { equipmentPhysics, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, tttFrontPullPowerW, tttLastWheelPowerW, wheelKind } from '../../shared/utils/physics'
+import type { WheelKind } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import type { CloseCount, ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import { compareWithGarage } from './garageComparison'
@@ -16,6 +16,7 @@ import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
 import { CLIMB_TRADE_GARAGE_SIMS, pickClimbTrade } from './climbTrade'
 import type { PhysicsMode, RankingRequest } from './rankRide'
+import { rideClock, timedField } from './timedField'
 import { addTimingMeta, markPhase } from './timing'
 import { upgradeFinishTimesSec } from './upgradeFinishTimes'
 
@@ -39,28 +40,6 @@ export type { RecommendRide, RidePhysics, SimulateComboOptions } from '../../sha
 
 /** How close to the fastest a frame finishes to be counted in the Close count. */
 export const CLOSE_COUNT_WITHIN_SEC = 2
-/**
- * How far past that limit a row below the page may be and still have its wheel
- * confirmed before it is counted out: its wheel is only the estimate's pick.
- *
- * This and `CLOSE_COUNT_TAIL` were measured 2027-01-01 against paging to the
- * end of 670 rankings (every route on the default filters; every segment on
- * those and on all categories with unverified and Halo equipment; 75 kg,
- * 175 cm, 225 W, sprints also at 600 W). Confirming nothing left 20 counts
- * given as exact that were short, by up to 5; half a second leaves 3, by 1 to 3
- * (Harrogate Circuit, 9 for 12), for 7% more simulations on a route. Two
- * seconds leaves none for 26% more, which a first page is not worth: a short
- * count is still true of the frames it counts.
- */
-const CLOSE_COUNT_CONFIRM_SEC = 0.5
-/**
- * How many rows at the end of the simulated window, in the estimate's order,
- * are looked at to tell whether frames past it may be within the limit too.
- * In the same measurement 9 and 22 left exact counts one or two short
- * (Breakaway Brae, unverified equipment) that 23 did not.
- */
-const CLOSE_COUNT_TAIL = 23
-
 /** The "a bike your filters are hiding is faster" disclosure. */
 export interface FastestOverall {
   frameId: number
@@ -137,7 +116,7 @@ export async function runRecommendPipeline(
   // made of, so the count goes out with the timing (see server/utils/timing.ts):
   // the `simulate` phase says how long, this says how many, and the two
   // together say whether a slow response was a long route or a deep candidate
-  // pool. It moves with `SIMULATED_ORDER_MARGIN` and the disclosure blocks
+  // pool. It moves with the Timed field's margins and the disclosure blocks
   // below, not with the page size, which is exactly the thing that is easy to
   // change without noticing. Note a ride is free to spend more than one
   // integration per combo - the segment endpoint spends two - which is why
@@ -217,38 +196,19 @@ export async function runRecommendPipeline(
   const { timeCombo } = ride.prepare(countedSimulate, hasRiderProfile && physicsMode !== 'legacy' ? rider : undefined)
   // Everything timed on this ride is timed under one draft, resolved ONCE on
   // the ride's own geometry and shared by every combo - a per-combo draft
-  // would poison `orderBySimulatedTime`'s physics-keyed dedupe cache (see
+  // would poison the clock's physics-keyed timings (see
   // `resolveDraft`). Resolved whenever there is a rider, legacy mode included:
   // the estimate's two-phase climb split reads the plan there without running
   // the simulator, and `prepare` gets no rider in legacy mode, which is why
   // the draft is the pipeline's to resolve rather than the ride's.
   const draft = hasRiderProfile ? resolveDraft(setting, ride.planGeometry(), rider) : undefined
   // `timeCombo` exists only when `prepare` was given the rider, so a draft
-  // always accompanies it. Folding the two lets every timing below say only which
-  // draft it rides under - the request's, or that draft's own `solo`.
-  //
-  // Every timing under the request's own draft keeps its Climb times, by
-  // physics key - the same key `orderBySimulatedTime` dedupes by, so a
-  // setup with the same physics that it never simulated still finds them - and the Climb trade
-  // below reads them out of the very simulations that timed the rows rather
-  // than timing anything again.
-  const timings = new Map<string, ComboTiming>()
-  const timeSec = timeCombo && draft
-    ? (combo: Pick<SimulateComboOptions, 'frame' | 'wheelset'>, under: RideDraft = draft) => {
-        const timing = timeCombo({ frame: combo.frame, wheelset: combo.wheelset, draft: under })
-        if (under === draft) timings.set(comboPhysicsKey(combo), timing)
-        return timing.finishSec
-      }
+  // always accompanies it. The clock keeps each timing's Climb times, and the
+  // Climb trade below reads them out of the very simulations that timed the
+  // rows rather than timing anything again.
+  const clock = timeCombo && draft
+    ? rideClock(combo => timeCombo({ frame: combo.frame, wheelset: combo.wheelset, draft }))
     : undefined
-  const isTimed = (combo: Pick<SimulateComboOptions, 'frame' | 'wheelset'>) => timings.has(comboPhysicsKey(combo))
-  // A combo's timing under the request's draft, timed now only if nothing
-  // with its physics was timed yet.
-  const timingOf = (combo: Pick<SimulateComboOptions, 'frame' | 'wheelset'>): ComboTiming => {
-    const known = timings.get(comboPhysicsKey(combo))
-    if (known) return known
-    timeSec!(combo)
-    return timings.get(comboPhysicsKey(combo))!
-  }
   await markPhase(event, 'geometry')
 
   const estimateSec = (combo: ComboScore) => estimateFinishTimeSec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps, draft?.estimate)
@@ -256,122 +216,47 @@ export async function runRecommendPipeline(
   if (hasRiderProfile) orderedCombos = orderByEstimate(rankedCombos, estimateSec)
   await markPhase(event, 'estimate')
 
-  // `capWheelsetsPerFrame` must never run before `search` gets to look at
-  // the full pool - see its doc comment - so it's skipped entirely while
-  // searching, in favor of showing every real match, ordered frame-name
-  // matches first (see `searchCombos`).
   const rankValue = (combo: ComboScore): number => (hasRiderProfile ? combo.finishTimeSec! : combo.score)
-  // How deep the simulator re-orders the pool below. The pool behind a
-  // frame's Wheel alternatives is one frame against every wheel that fits
-  // it, so it reaches the simulator very nearly in order - see the two
-  // margins.
-  const simulatedWindow = offset + limit + (wheelsForFrame === undefined ? SIMULATED_ORDER_MARGIN : WHEEL_OPTIONS_ORDER_MARGIN)
-  let filteredRankedCombos = search
-    ? searchCombos(orderedCombos, search)
-    // For Wheel alternatives the per-frame cap becomes the simulated window -
-    // never the page, which would leave the window nothing past the page to
-    // find (#261). It is still `capWheelsetsPerFrame` that runs, because
-    // collapsing wheelsets that produce an identical time - colourways of one
-    // physical wheel - is exactly as right in the wheel list as it is in the
-    // ranking.
-    : capWheelsetsPerFrame(orderedCombos, rankValue, wheelsForFrame === undefined ? maxWheelsetsPerFrame : simulatedWindow)
-  await markPhase(event, 'filter')
-
   // The cheap estimate got the pool into roughly the right order, but it is
   // NOT the signal these endpoints display: in `dynamic` mode every time a
   // rider sees comes from the simulator, and the two models disagree about
-  // more than a constant offset (see `orderBySimulatedTime`). Paginating the
-  // estimate's order while displaying simulated times let a combo the
-  // simulator ranks 2nd sit on page two, turning up under "Show more matches"
-  // faster than bikes listed above it. So the window a rider can actually
-  // reach is re-ordered by real simulated time before it is paginated - and
-  // the page's own simulations come out of that same pass. `compare` mode
-  // keeps the estimate's ordering, since showing where the two models differ
-  // is its whole purpose.
-  const simulatedSec = new Map<typeof orderedCombos[number], number>()
-  // Read before the window is re-ordered - see `CLOSE_COUNT_TAIL`.
-  const windowTail = filteredRankedCombos.slice(Math.max(0, simulatedWindow - CLOSE_COUNT_TAIL), simulatedWindow)
-  if (timeSec && physicsMode === 'dynamic') {
-    const ordering = orderBySimulatedTime(filteredRankedCombos, simulatedWindow, combo => timeSec(combo))
-    filteredRankedCombos = ordering.ordered
-    for (const [combo, seconds] of ordering.simulatedSec) simulatedSec.set(combo, seconds)
-  }
+  // more than a constant offset, so a Timed field orders the setups by it.
+  // `compare` mode keeps the estimate's ordering, since showing where the two
+  // models differ is its whole purpose.
+  const field = clock && physicsMode === 'dynamic'
+    ? timedField(clock, orderedCombos,
+        search ? { search } : wheelsForFrame === undefined ? { rowsPerFrame: maxWheelsetsPerFrame } : 'setups')
+    : undefined
+  // The order where nothing is simulated for it. `capWheelsetsPerFrame` must
+  // never run before `search` gets to look at the full pool - see its doc
+  // comment - so it's skipped entirely while searching, in favor of showing
+  // every real match, ordered frame-name matches first (see `searchCombos`).
+  const estimateOrdered = field
+    ? []
+    : search
+      ? searchCombos(orderedCombos, search)
+      : capWheelsetsPerFrame(orderedCombos, rankValue, wheelsForFrame === undefined ? maxWheelsetsPerFrame : Infinity)
+  await markPhase(event, 'filter')
+
+  // Timed fields write each row's simulated time over its estimate.
+  const pageCombos = field
+    ? field.rows(offset, limit).map(row => row.combo)
+    : estimateOrdered.slice(offset, offset + limit)
   await markPhase(event, 'simulate')
-
-  const pageCombos = filteredRankedCombos.slice(offset, offset + limit)
-
-  // Wheel alternatives always include the frame's fastest disc and fastest
-  // regular wheels (see `CONTEXT.md`), found the way the Wheel close call
-  // finds them, so any wheel that sentence names is on the row it opens. A
-  // kind missing from the first page takes the place of the slowest row that
-  // is not itself a kind's fastest; the fastest row - the one the Equipment
-  // drawer draws its curve for - is never the one given up.
-  if (timeSec && physicsMode === 'dynamic' && wheelsForFrame !== undefined && offset === 0 && pageCombos.length > 1) {
-    const fastestOfKind = [...fastestWheelOfEachKind({
-      pool: orderedCombos,
-      frameId: wheelsForFrame,
-      valueOf: rankValue,
-      simulate: combo => timeSec(combo),
-      alreadySimulated: simulatedSec
-    }).values()]
-    const isKindFastest = (combo: ComboScore) => fastestOfKind.some(fastest => fastest.combo === combo)
-    for (const { combo, seconds } of fastestOfKind) {
-      if (pageCombos.includes(combo)) continue
-      const replaceable = pageCombos.findLastIndex(row => !isKindFastest(row))
-      if (replaceable < 1) continue
-      simulatedSec.set(combo, seconds)
-      pageCombos[replaceable] = combo
-    }
-  }
 
   if (hasRiderProfile) {
     for (const combo of pageCombos) {
-      // Already computed in the full-pool ranking pass above - reuse it
-      // instead of recalculating the same closed-form estimate twice.
-      const legacyFinishTimeSec = combo.finishTimeSec!
       combo.surfaceTimePenaltySec = estimateSurfaceTimePenaltySec(route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, laps)
-      if (physicsMode === 'legacy' || !timeSec) {
-        combo.finishTimeSec = legacyFinishTimeSec
-      } else {
-        combo.finishTimeSec = simulatedSec.get(combo) ?? timeSec(combo)
-        if (physicsMode === 'compare') (combo as typeof combo & { legacyFinishTimeSec?: number }).legacyFinishTimeSec = legacyFinishTimeSec
+      // The estimate it already carries is the time in legacy mode.
+      if (physicsMode === 'compare' && clock) {
+        (combo as typeof combo & { legacyFinishTimeSec?: number }).legacyFinishTimeSec = combo.finishTimeSec
+        combo.finishTimeSec = clock.retime(combo).finishSec
       }
     }
   }
 
-  // The wheel representing a frame on a one-row-per-frame page was chosen by
-  // `capWheelsetsPerFrame` from the ESTIMATE's order, before anything was
-  // simulated - and the estimate names the frame's fastest wheel only about
-  // 70% of the time (see `WHEEL_PICK_CONFIRM_DEPTH` for the measurement). So
-  // the rows that are actually displayed get that choice checked against the
-  // simulator, which is the model these endpoints' times come from: without it
-  // a card can name a slower wheel than the `wheelsForFrame` list it opens
-  // ranks first, and the page contradicts itself.
-  //
-  // Confined to `maxWheelsetsPerFrame=1` because that is the only shape where
-  // a frame HAS a single representative - at a wider cap the swap could
-  // collide with a sibling row of the same frame. Skipped while searching too:
-  // a search lists individual wheel matches, so swapping a row's wheel could
-  // silently replace the very match that was typed.
-  if (hasRiderProfile && timeSec && physicsMode === 'dynamic' && !search
-    && wheelsForFrame === undefined && maxWheelsetsPerFrame === 1) {
-    const picks = confirmWheelPicks({
-      page: pageCombos,
-      pool: orderedCombos,
-      currentSec: row => row.finishTimeSec!,
-      valueOf: rankValue,
-      simulate: candidate => timeSec(candidate),
-      alreadySimulated: simulatedSec
-    })
-    for (const [index, pick] of picks.entries()) {
-      if (pick.row === pageCombos[index]) continue
-      pick.row.finishTimeSec = pick.seconds
-      pick.row.surfaceTimePenaltySec = estimateSurfaceTimePenaltySec(route, pick.row.frame, pick.row.wheelset, weightKg, heightCm, powerW, laps)
-      pageCombos[index] = pick.row
-    }
-  }
-
-  if (hasRiderProfile) {
+  // A Timed field's rows arrive in finish order.
+  if (hasRiderProfile && !field) {
     if (physicsMode === 'compare') pageCombos.sort((a, b) => ((a as typeof a & { legacyFinishTimeSec?: number }).legacyFinishTimeSec ?? Infinity) - ((b as typeof b & { legacyFinishTimeSec?: number }).legacyFinishTimeSec ?? Infinity))
     else pageCombos.sort((a, b) => (a.finishTimeSec ?? Infinity) - (b.finishTimeSec ?? Infinity))
   }
@@ -396,10 +281,10 @@ export async function runRecommendPipeline(
   // curves nobody opened. Same rider, laps, draft and wheels as everything
   // else in this response, so the curve and the time it is drawn beside come
   // out of one pipeline.
-  if (hasRiderProfile && timeSec && physicsMode === 'dynamic' && wheelsForFrame !== undefined && offset === 0) {
+  if (clock && physicsMode === 'dynamic' && wheelsForFrame !== undefined && offset === 0) {
     const drawerCombo = pageCombos[0]
     if (drawerCombo) {
-      drawerCombo.upgradeFinishTimesSec = upgradeFinishTimesSec(drawerCombo, staged => timeSec({ frame: staged, wheelset: drawerCombo.wheelset }))
+      drawerCombo.upgradeFinishTimesSec = upgradeFinishTimesSec(drawerCombo, staged => clock.retime({ frame: staged, wheelset: drawerCombo.wheelset }).finishSec)
     }
   }
 
@@ -414,8 +299,8 @@ export async function runRecommendPipeline(
     const topCombo = pageCombos[0]
     let soloFinishTimeSec: number | undefined
     let tttSavedSec: number | undefined
-    if (timeSec && physicsMode === 'dynamic' && offset === 0 && wheelsForFrame === undefined && topCombo && typeof topCombo.finishTimeSec === 'number') {
-      soloFinishTimeSec = timeSec(topCombo, draft.solo)
+    if (timeCombo && physicsMode === 'dynamic' && offset === 0 && wheelsForFrame === undefined && topCombo && typeof topCombo.finishTimeSec === 'number') {
+      soloFinishTimeSec = timeCombo({ frame: topCombo.frame, wheelset: topCombo.wheelset, draft: draft.solo }).finishSec
       tttSavedSec = soloFinishTimeSec - topCombo.finishTimeSec
     }
     ttt = {
@@ -436,8 +321,8 @@ export async function runRecommendPipeline(
     const topCombo = pageCombos[0]
     let soloFinishTimeSec: number | undefined
     let raceSavedSec: number | undefined
-    if (timeSec && physicsMode === 'dynamic' && offset === 0 && wheelsForFrame === undefined && topCombo && typeof topCombo.finishTimeSec === 'number') {
-      soloFinishTimeSec = timeSec(topCombo, draft.solo)
+    if (timeCombo && physicsMode === 'dynamic' && offset === 0 && wheelsForFrame === undefined && topCombo && typeof topCombo.finishTimeSec === 'number') {
+      soloFinishTimeSec = timeCombo({ frame: topCombo.frame, wheelset: topCombo.wheelset, draft: draft.solo }).finishSec
       raceSavedSec = soloFinishTimeSec - topCombo.finishTimeSec
     }
     race = {
@@ -452,27 +337,23 @@ export async function runRecommendPipeline(
   // First page of an unsearched, simulated ranking only - the one render
   // that shows either line.
   const rank1 = pageCombos[0]
-  const answersRank1 = Boolean(timeSec && physicsMode === 'dynamic' && offset === 0 && !search && wheelsForFrame === undefined
+  const answersRank1 = Boolean(field && offset === 0 && !search && wheelsForFrame === undefined
     && rank1 && typeof rank1.finishTimeSec === 'number')
 
   // The Wheel close call: rank 1's own wheels against the fastest of the
   // other kind on its frame, found the way the frame's Wheel alternatives
   // find it (0 to 2 more integrations). Left out when the other wheels are
-  // quicker - rank 1's pick was confirmed only as deep as
-  // `WHEEL_PICK_CONFIRM_DEPTH`, and a sentence calling a faster wheel the
+  // quicker - rank 1's pick is not confirmed against every wheel, and a sentence calling a faster wheel the
   // slower one would contradict the row it sits beside.
   let wheelChoice: WheelChoice | undefined
   let otherKindOnRank1: ComboScore | undefined
   if (answersRank1 && rank1!.wheelset && !rank1!.frame.hasFixedWheels) {
     const own = rank1!.wheelset
     const ownKind = wheelKind(own)
-    const other = fastestWheelOfEachKind({
-      pool: orderedCombos,
-      frameId: rank1!.frame.id,
-      valueOf: rankValue,
-      simulate: combo => timingOf(combo).finishSec,
-      alreadySimulated: simulatedSec
-    }).get(ownKind === 'disc' ? 'regular' : 'disc')
+    const wheels = field!.only(combo => combo.frame.id === rank1!.frame.id, 'wheels')
+    const fastestOf = (kind: WheelKind) => wheels.only(combo => Boolean(combo.wheelset) && wheelKind(combo.wheelset!) === kind).fastest()
+    const fastest = { disc: fastestOf('disc'), regular: fastestOf('regular') }
+    const other = fastest[ownKind === 'disc' ? 'regular' : 'disc']
     if (other?.combo.wheelset) {
       const gapSec = other.seconds - rank1!.finishTimeSec!
       const massDeltaKg = equipmentPhysics(rank1!.frame, own).bikeMassKg - equipmentPhysics(rank1!.frame, other.combo.wheelset).bikeMassKg
@@ -504,10 +385,10 @@ export async function runRecommendPipeline(
       const seenFrames = new Set<number>()
       let extraSims = 0
       // The page's rows first: their wheels were confirmed by the simulator.
-      for (const combo of [...pageCombos, ...filteredRankedCombos]) {
+      for (const combo of [...pageCombos, ...field!.inOrder()]) {
         if (!garageFrameIds.has(combo.frame.id) || seenFrames.has(combo.frame.id)) continue
         seenFrames.add(combo.frame.id)
-        if (!isTimed(combo)) {
+        if (!clock!.isTimed(combo)) {
           if (extraSims >= CLIMB_TRADE_GARAGE_SIMS) continue
           extraSims++
         }
@@ -518,7 +399,7 @@ export async function runRecommendPipeline(
     }
     if (otherKindOnRank1) candidates.push(otherKindOnRank1)
     const rank1Setup = { frameId: rank1!.frame.id, wheelKey: rank1!.frame.hasFixedWheels ? undefined : rank1!.wheelset?.key }
-    climbTrade = pickClimbTrade(ride.climbs, { ...timingOf(rank1!), ...rank1Setup }, candidates
+    climbTrade = pickClimbTrade(ride.climbs, { ...clock!.timingOf(rank1!), ...rank1Setup }, candidates
       .filter(combo => combo !== rank1)
       .map(combo => ({
         frameName: combo.frame.name,
@@ -526,7 +407,7 @@ export async function runRecommendPipeline(
         sameFrame: combo.frame.id === rank1!.frame.id,
         frameId: combo.frame.id,
         wheelKey: combo.frame.hasFixedWheels ? undefined : combo.wheelset?.key,
-        timing: timingOf(combo)
+        timing: clock!.timingOf(combo)
       })))
   }
 
@@ -549,7 +430,7 @@ export async function runRecommendPipeline(
   //
   // Gated to the first page of an unsearched request with a rider profile -
   // the only render that shows the line - because it costs a second ranking
-  // pass and its own simulation window (see `SIMULATED_ORDER_MARGIN`). NOT
+  // pass and its own simulations. NOT
   // gated on the page having a rank 1: a category or Halo filter that leaves
   // nothing to rank is the case where the rider is told least and needs the
   // reveal most, and there the second pass is the only ranking work done.
@@ -558,24 +439,20 @@ export async function runRecommendPipeline(
   if ((category || !includeHalo) && hasRiderProfile && offset === 0 && !search && wheelsForFrame === undefined) {
     const hiddenFrames = allFrames.filter(f => (category && f.category !== category) || isHiddenHalo(f))
     if (hiddenFrames.length) {
-      let candidates = orderByEstimate(rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length), estimateSec)
+      const candidates = orderByEstimate(rankCombos(route, hiddenFrames, wheelsets, hiddenFrames.length * wheelsets.length), estimateSec)
+      let overallTop: ComboScore | undefined = candidates[0]
       let overallTopSec = candidates[0]?.finishTimeSec
       // Same estimate-then-simulate discipline as the main path: the estimate
       // gets the pool roughly ordered, but the number displayed next to the
       // page's own simulated times has to come from the simulator too, or the
       // gap would be comparing two different models. It goes through the same
-      // `timeCombo` the ranked results use, so the two times are directly
+      // clock the ranked results use, so the two times are directly
       // comparable.
-      if (timeSec && physicsMode === 'dynamic') {
-        const ordering = orderBySimulatedTime(
-          candidates,
-          1 + FASTEST_OVERALL_ORDER_MARGIN,
-          combo => timeSec(combo)
-        )
-        candidates = ordering.ordered
-        overallTopSec = candidates[0] ? ordering.simulatedSec.get(candidates[0]) : undefined
+      if (clock && physicsMode === 'dynamic') {
+        const quickest = timedField(clock, candidates, 'setups').fastest(pageTopSec)
+        overallTop = quickest?.combo
+        overallTopSec = quickest?.seconds
       }
-      const overallTop = candidates[0]
       // With a rank 1 on the page, only a winner that actually beats it is
       // worth disclosing; with none, any hidden bike answers the question the
       // empty page cannot.
@@ -618,7 +495,7 @@ export async function runRecommendPipeline(
         ownedStages,
         ownedWheelKeys,
         estimate: estimateSec,
-        simulate: timeSec && (combo => timingOf(combo).finishSec)
+        clock
       })
     } catch (err) {
       // A Garage setup the rider cannot get up the climb must not cost them
@@ -629,38 +506,11 @@ export async function runRecommendPipeline(
 
   // The Close count: how many frames finish within a couple of seconds of the
   // page's fastest. Counted last, so that its few extra simulations are seen
-  // by nothing above. Rows below the page keep the time the ordering gave
-  // them: the count moves no row and changes no time.
+  // by nothing above.
   let closeCount: CloseCount | undefined
   if (answersRank1 && limit > 1 && maxWheelsetsPerFrame === 1) {
-    const fastestSec = rank1!.finishTimeSec!
-    // Rounded to hundredths as a row's gap is, so a row reading +2.00 s is in.
-    const isWithin = (seconds: number, limitSec = CLOSE_COUNT_WITHIN_SEC) =>
-      Math.round((seconds - fastestSec) * 100) <= limitSec * 100
-    const below = filteredRankedCombos.slice(limit, simulatedWindow)
-    const justOutside = below.filter(combo => !isWithin(simulatedSec.get(combo)!)
-      && isWithin(simulatedSec.get(combo)!, CLOSE_COUNT_WITHIN_SEC + CLOSE_COUNT_CONFIRM_SEC))
     try {
-      const confirmed = confirmWheelPicks({
-        page: justOutside,
-        pool: orderedCombos,
-        currentSec: row => simulatedSec.get(row)!,
-        valueOf: rankValue,
-        simulate: candidate => timeSec!(candidate),
-        alreadySimulated: simulatedSec
-      })
-      const timed = [
-        ...pageCombos.map(combo => ({ combo, seconds: combo.finishTimeSec! })),
-        ...below.filter(combo => !justOutside.includes(combo)).map(combo => ({ combo, seconds: simulatedSec.get(combo)! })),
-        ...confirmed.map(pick => ({ combo: pick.row, seconds: pick.seconds }))
-      ]
-      // One row is one frame here, whichever wheels it was confirmed on.
-      const within = new Set(timed.filter(row => isWithin(row.seconds)).map(row => row.combo.frame.id))
-      closeCount = {
-        withinSec: CLOSE_COUNT_WITHIN_SEC,
-        frames: within.size,
-        more: filteredRankedCombos.length > simulatedWindow && windowTail.some(combo => within.has(combo.frame.id))
-      }
+      closeCount = { withinSec: CLOSE_COUNT_WITHIN_SEC, ...field!.framesWithin(CLOSE_COUNT_WITHIN_SEC, rank1!.finishTimeSec!) }
     } catch (err) {
       // Wheels the rider cannot get up the climb on must not cost them the
       // Ranking: it is only the count that goes.
@@ -699,7 +549,7 @@ export async function runRecommendPipeline(
       offset,
       limit,
       returned: pageCombos.length,
-      hasMore: filteredRankedCombos.length > offset + pageCombos.length
+      hasMore: (field?.size ?? estimateOrdered.length) > offset + pageCombos.length
     }
   }
 }

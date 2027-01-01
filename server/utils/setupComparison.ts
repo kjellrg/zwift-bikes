@@ -4,18 +4,16 @@ import { measuredEdges } from '../../shared/utils/courseElevation'
 import { keySections } from '../../shared/utils/courseKeySections'
 import { estimateFinishTimeSec } from '../../shared/utils/finishTime'
 import { resolveDraft, simulateRoute, wheelKind } from '../../shared/utils/physics'
-import { orderBySimulatedTime, SIMULATED_ORDER_MARGIN } from '../../shared/utils/physics/simulatedOrdering'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
-import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { rideForRoute } from '../../shared/utils/recommendRide'
-import { isWheelsetCompatible, matchesSearch, rankCombos, searchCombos } from '../../shared/utils/scoring'
+import { isWheelsetCompatible, matchesSearch, rankCombos } from '../../shared/utils/scoring'
 import { effortWindow, splitBoundaries, splitGaps } from '../../shared/utils/setupGap'
 import { targetEfforts } from '../../shared/utils/targetEfforts'
 import type { CompareRouteQuery } from './apiQuerySchemas'
-import { fastestSetup } from './garageComparison'
 import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
 import { rankingRequestFromQuery } from './rankRide'
+import { rideClock, timedField } from './timedField'
 
 const CHART_POINTS = 150
 const ZOOM_POINTS = 60
@@ -109,11 +107,8 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
   } else {
     const estimate = (combo: ComboScore) => estimateFinishTimeSec(ride.route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, ride.laps, draft.estimate)
     const estimated = orderByEstimate(pool, estimate)
-    const finishSec = (combo: ComboScore) => time(combo, []).finishSec
-    // A searched Ranking keeps every match, so its rank 1 is found without the one-wheel-per-frame cap.
-    a = search
-      ? orderBySimulatedTime(searchCombos(estimated, search), RECOMMEND_MAX_LIMIT + SIMULATED_ORDER_MARGIN, finishSec).ordered[0]!
-      : fastestSetup(estimated, finishSec)!.combo
+    const clock = rideClock(combo => ({ finishSec: time(combo, []).finishSec, climbSec: [] }))
+    a = timedField(clock, estimated, search ? { search } : { rowsPerFrame: 1 }).fastest()!.combo
     const fastest = query.fastest === undefined ? undefined : resolve(query.fastest)
     if (!fastest || !frames.includes(fastest.frame)) {
       return {

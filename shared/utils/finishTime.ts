@@ -127,7 +127,7 @@ export type EstimateDraft
  *
  * `draft` mirrors what `simulateRoute` does for the same mode, so the cheap
  * estimate (the full-pool ranking key) keeps tracking the simulator (the
- * displayed times) and the `orderBySimulatedTime` window still catches every
+ * displayed times) and the Timed field's window still catches every
  * real contender:
  *
  * - `{ mode: 'ttt', riders }` makes every speed solve a `tttGroupSpeedMps`
@@ -186,7 +186,7 @@ export function estimateFinishTimeSec(
     // own gain) split between the climb phase and everything else. The
     // lead-in's own Crr is folded into the lap blend here: the two-phase
     // split already loses which metres are lead-in, and the TTT ordering
-    // window (`SIMULATED_ORDER_MARGIN`) absorbs the few seconds of drift.
+    // window (the Timed field's margins) absorbs the few seconds of drift.
     const modeledAscentM = grade * lapDistanceM + leadInElevationM
     const climbDistanceM = Math.min(tttClimb.distanceM, totalDistanceM)
     const climbGrade = tttClimb.elevationM / climbDistanceM

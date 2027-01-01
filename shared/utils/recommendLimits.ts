@@ -20,7 +20,7 @@
 export const RECOMMEND_MAX_LIMIT = 9
 
 /**
- * Offset feeds `offset + limit + SIMULATED_ORDER_MARGIN` simulations, so its
+ * Offset feeds `offset + limit` plus the Timed field's margin in simulations, so its
  * upper bound IS the per-request CPU bound: at the old max of 1000 a single
  * crafted request measurably rode the full 30s `cpu_ms` kill limit
  * (~$0.02/M CPU-ms, 30/min per IP allowed). 100 keeps ~11 "Show more" pages

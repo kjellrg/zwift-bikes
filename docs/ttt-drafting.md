@@ -120,7 +120,7 @@ Blocks are detected on the route's own geometry, merged across short
 above-threshold gaps, and ridden at that power via the simulator's
 `powerSegmentsW`. The plan is built
 **once per request** and shared across every combo — a per-combo plan would
-poison `orderBySimulatedTime`'s physics-keyed dedupe cache.
+poison the ride clock's physics-keyed dedupe cache.
 
 ## 5. Why it can be trusted
 
