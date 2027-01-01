@@ -97,7 +97,7 @@ export interface RaceTile {
    */
   reason?: string
   courses: RaceCourseLine[]
-  /** `19.6 km`, or `26.6–35.4 km` where the groups differ - absent unless every course's distance is known. */
+  /** A whole race's `19.6 km`, or `26.6–35.4 km` where its groups differ - absent unless every course's distance is known, and on a group's own tile. */
   distance?: string
   powerups?: string
   shape?: Silhouette
@@ -107,9 +107,9 @@ export interface RaceTile {
 function distanceLabel(courses: RaceCourseLine[]): string | undefined {
   const distances = courses.flatMap(course => course.distanceKm ?? [])
   if (!distances.length || distances.length < courses.length) return undefined
-  const shortest = formatDistance(Math.min(...distances))
+  const shortest = Math.min(...distances)
   const longest = formatDistance(Math.max(...distances))
-  return shortest === longest ? longest : `${shortest.replace(' km', '')}–${longest}`
+  return formatDistance(shortest) === longest ? longest : `${shortest.toFixed(1)}–${longest}`
 }
 
 /** What a tile says of a whole race, whatever it is titled. */
@@ -167,15 +167,14 @@ export function groupTiles(race: EventRaceWithRoute, seasonSlug: string, name = 
   return race.categories.map((group, index) => {
     const label = formatCategoryGroup(group)
     const laps = saysLaps ? `${group.laps} lap${group.laps === 1 ? '' : 's'}` : undefined
-    const courses = raceCourseLines({ ...race, categories: [group] })
     return {
       key: `${race.slug}/${index}`,
       title: label,
       name: `${name}, ${label}`,
       ...(isRacePublishable(race) ? { to: racePageLink(seasonSlug, race.slug, index) } : {}),
       ...(!group.routeSlug ? { reason: noRacePageReason({ ...race, categories: [group] }) } : {}),
-      courses: courses.map(line => ({ ...line, figures: [laps, line.figures].filter(Boolean).join(' · ') || undefined })),
-      distance: distanceLabel(courses),
+      courses: raceCourseLines({ ...race, categories: [group] })
+        .map(line => ({ ...line, figures: [laps, line.figures].filter(Boolean).join(' · ') || undefined })),
       powerups: powerupsLabel(groupPowerups(race, group)),
       shape: group.silhouette
     }

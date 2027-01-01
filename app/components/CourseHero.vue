@@ -4,10 +4,10 @@ import { outlineRuns, type OutlinePoint } from '#shared/utils/silhouette'
 
 /**
  * The Course hero (see `CONTEXT.md`): the Ride's elevation profile drawn
- * large under "The course" on a ranking page, in the neutral ink, with its surfaces
- * on a strip beneath and its named climbs as bands, its sprints as marks and
- * - on a race - its scoring segments starred. Hovering or touching it reads
- * the kilometre, elevation, grade and surface at that point.
+ * large under "The course" on a ranking page, in the neutral ink, with its
+ * surfaces on a strip beneath and its named climbs as bands, its sprints as
+ * marks and - on a race - its scoring segments starred. Hovering or touching
+ * it reads the kilometre, elevation, grade and surface at that point.
  *
  * It is the live resolved Ride's profile (`RecommendRide.profile`), drawn
  * from the very geometry the finish time is simulated over, for the lap

@@ -3,14 +3,14 @@ import { NuxtLink } from '#components'
 
 /**
  * The way between a Stage's short and long race (see `CONTEXT.md`) from one
- * of their pages: two equal segments beside the title, the current race
+ * of their pages: two equal halves beside the title, the current race
  * filled, each with its course's shape and distance. Navigation, not a
  * selection - each race is its own page - and small on purpose, so the answer
  * stays on the first screen. The events pages draw the same pair large, as
  * `RaceTiles`.
  *
- * A race with no page is a segment that is not a link, with the reason in a
- * line under the switch.
+ * A race with no page is a half that is not a link, with the reason in a line
+ * under the switch.
  */
 const props = defineProps<{
   tiles: RaceTile[]
@@ -22,7 +22,7 @@ const props = defineProps<{
 
 const unranked = computed(() => props.tiles.filter(tile => !tile.to))
 
-/** What a segment's name adds to its visible text, which comes first in it (WCAG 2.5.3): the race and its route. */
+/** What a half's name adds to its visible text, which comes first in it (WCAG 2.5.3): the race and its route. */
 const unseenName = (tile: RaceTile) => {
   const places = [...new Set(tile.courses.map(course => course.place))].join(' and ')
   return [tile.name, places].filter(Boolean).join(': ')

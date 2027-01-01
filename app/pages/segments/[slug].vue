@@ -161,8 +161,8 @@ if (statement.value) {
       :name="statement.heading.name"
     >
       <!-- The page's own selection, with the title and above the answer:
-           deliberately not with the equipment
-           chips, whose contract is stored rider preferences. -->
+           deliberately not with the equipment chips, whose contract is stored
+           rider preferences. -->
       <div class="mt-4 flex flex-wrap items-center gap-3">
         <label
           for="segment-ridden-as"

@@ -189,6 +189,9 @@ export async function expectCourseUnderAnswer(page: Page) {
   const course = page.locator('section[aria-labelledby="ride-course-heading"]')
   await expect(course.getByRole('heading', { level: 2, name: 'The course' })).toBeVisible()
   await expect(course.getByRole('list', { name: 'Ride facts' })).toBeVisible()
+  await expect(course.locator('#course-hero')).toBeVisible()
+  // No Ranking is awaited for the course, so no refresh marks it busy.
+  await expect(page.locator('[aria-busy] #ride-course-heading')).toHaveCount(0)
   const box = async (selector: string) => (await page.locator(selector).boundingBox())!
   const pick = await box('section:has(#ride-recommendation-heading)')
   const card = await box('aside:has(#rider-card-heading)')

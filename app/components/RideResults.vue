@@ -89,149 +89,152 @@ const evidence = computed(() => rankingEvidence({
   />
 
   <!-- The answer band: the Recommendation first in source order and first on
-       a phone, the Rider card beside it on a desktop. `aria-busy` covers the
-       table too, which is what a refresh replaces. -->
+       a phone, the Rider card beside it on a desktop. `aria-busy` is on what
+       a refresh replaces - this band, the answer paragraph and the ranking -
+       and not on an element around the course, which waits for no Ranking.
+       `ride-results` is the band's id, and its busy state stands for all
+       three. -->
   <div
     id="ride-results"
     :aria-busy="isFirstLoad || isRefreshing"
+    class="mt-3 grid grid-cols-1 gap-5 border-t border-default pt-3 sm:mt-9 sm:gap-7 sm:pt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12"
   >
-    <div class="mt-3 grid grid-cols-1 gap-5 border-t border-default pt-3 sm:mt-9 sm:gap-7 sm:pt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-      <div class="min-w-0">
-        <RideRecommendationSkeleton v-if="isFirstLoad" />
-        <div
-          v-else
-          class="transition-opacity"
-          :class="{ 'opacity-60': isRefreshing }"
+    <div class="min-w-0">
+      <RideRecommendationSkeleton v-if="isFirstLoad" />
+      <div
+        v-else
+        class="transition-opacity"
+        :class="{ 'opacity-60': isRefreshing }"
+      >
+        <!-- The Applied Ranking carries the APPLIED course and lap count,
+             not whatever the page's own selector is showing: the km/h
+             beside the time divides a distance by a time, and the two must
+             describe one ride. -->
+        <RideRecommendation
+          v-if="topCombo"
+          :combo="topCombo"
+          :ranking="appliedRanking"
+          :limited-data-note="evidence.limitedDataNote"
+          :facts="evidence.facts"
         >
-          <!-- The Applied Ranking carries the APPLIED course and lap count,
-               not whatever the page's own selector is showing: the km/h
-               beside the time divides a distance by a time, and the two must
-               describe one ride. -->
-          <RideRecommendation
-            v-if="topCombo"
-            :combo="topCombo"
-            :ranking="appliedRanking"
-            :limited-data-note="evidence.limitedDataNote"
-            :facts="evidence.facts"
-          >
-            <template #answer-notes>
-              <!-- `pointer-events-auto`: the reveal is a filter change, not a
-                   stale result, and stays usable through a refresh. -->
-              <FastestOverallNote
-                v-if="fastestOverall"
-                :fastest-overall="fastestOverall"
-                :rank-one-time-sec="topCombo.finishTimeSec"
-                class="pointer-events-auto"
-                @show-all="setBikeCategory('all')"
-                @include-halo="setIncludeHaloBikes(true)"
-              />
-              <ClimbTradeNote
-                v-if="climbTrade"
-                :trade="climbTrade"
-              />
-            </template>
-          </RideRecommendation>
-          <section
-            v-else
-            aria-label="Recommended setup"
-          >
-            <p class="text-lg text-toned">
-              No bikes match your filters.
-              <template v-if="appliedRestrictions.search">
-                Clear the search or widen the filters above the ranking to see it again.
-              </template>
-              <template v-else>
-                Widen the filters above the ranking to see it again.
-              </template>
-            </p>
+          <template #answer-notes>
+            <!-- `pointer-events-auto`: the reveal is a filter change, not a
+                 stale result, and stays usable through a refresh. -->
             <FastestOverallNote
               v-if="fastestOverall"
               :fastest-overall="fastestOverall"
+              :rank-one-time-sec="topCombo.finishTimeSec"
               class="pointer-events-auto"
               @show-all="setBikeCategory('all')"
               @include-halo="setIncludeHaloBikes(true)"
             />
-            <ul
-              v-if="evidence.notes.length"
-              class="mt-3 space-y-1 text-sm text-muted"
+            <ClimbTradeNote
+              v-if="climbTrade"
+              :trade="climbTrade"
+            />
+          </template>
+        </RideRecommendation>
+        <section
+          v-else
+          aria-label="Recommended setup"
+        >
+          <p class="text-lg text-toned">
+            No bikes match your filters.
+            <template v-if="appliedRestrictions.search">
+              Clear the search or widen the filters above the ranking to see it again.
+            </template>
+            <template v-else>
+              Widen the filters above the ranking to see it again.
+            </template>
+          </p>
+          <FastestOverallNote
+            v-if="fastestOverall"
+            :fastest-overall="fastestOverall"
+            class="pointer-events-auto"
+            @show-all="setBikeCategory('all')"
+            @include-halo="setIncludeHaloBikes(true)"
+          />
+          <ul
+            v-if="evidence.notes.length"
+            class="mt-3 space-y-1 text-sm text-muted"
+          >
+            <li
+              v-for="note in evidence.notes"
+              :key="note"
             >
-              <li
-                v-for="note in evidence.notes"
-                :key="note"
-              >
-                {{ note }}
-              </li>
-            </ul>
-          </section>
-        </div>
+              {{ note }}
+            </li>
+          </ul>
+        </section>
       </div>
-      <slot name="rider" />
     </div>
+    <slot name="rider" />
+  </div>
 
-    <!-- The course and then the Briefing, both below the answer band, so
-         neither pushes the time off a phone's first screen. Nothing here
-         waits for the Ranking: the course is the Ride's. -->
-    <section
-      v-if="$slots.course"
-      aria-labelledby="ride-course-heading"
-      class="mt-8 border-t border-default pt-5"
+  <!-- The course and then the Briefing, both below the answer band, so
+       neither pushes the time off a phone's first screen. Nothing here
+       waits for the Ranking: the course is the Ride's. -->
+  <section
+    v-if="$slots.course"
+    aria-labelledby="ride-course-heading"
+    class="mt-8 border-t border-default pt-5"
+  >
+    <h2
+      id="ride-course-heading"
+      class="text-lg font-semibold font-heading text-highlighted"
     >
-      <h2
-        id="ride-course-heading"
-        class="text-lg font-semibold font-heading text-highlighted"
-      >
-        The course
-      </h2>
-      <slot name="course" />
-    </section>
-    <slot name="briefing" />
+      The course
+    </h2>
+    <slot name="course" />
+  </section>
+  <slot name="briefing" />
 
-    <!-- The answer the page's title asks for, in plain words, directly
-         under the answer band - the words a crawler quotes are the words a
-         rider reads first. Its Ride rules lead, where the Ride has any.
-         Set as a caption, not a section of its own: it restates the answer
-         band above it in a sentence, and at full size it read as the same
-         answer given twice. -->
-    <section
-      v-if="answer"
-      aria-labelledby="ride-answer-heading"
-      class="mt-8 max-w-[72ch]"
+  <!-- The answer the page's title asks for, in plain words, after the
+       course and the Briefing: these are the words a crawler quotes. Its
+       Ride rules lead, where the Ride has any. Set as a caption, not a
+       section of its own: it restates the answer band in a sentence, and at
+       full size it read as the same answer given twice. -->
+  <section
+    v-if="answer"
+    aria-labelledby="ride-answer-heading"
+    :aria-busy="isFirstLoad || isRefreshing"
+    class="mt-8 max-w-[72ch]"
+  >
+    <h2
+      id="ride-answer-heading"
+      class="text-md font-medium text-toned"
     >
-      <h2
-        id="ride-answer-heading"
-        class="text-md font-medium text-toned"
-      >
-        {{ faqQuestion }}
-      </h2>
-      <p class="mt-1 text-sm text-muted">
-        {{ answer.summary }}
-      </p>
-      <p
-        id="ride-answer-assumptions"
-        class="mt-1 text-xs text-muted"
-      >
-        {{ answer.assumptions }}
-      </p>
-    </section>
+      {{ faqQuestion }}
+    </h2>
+    <p class="mt-1 text-sm text-muted">
+      {{ answer.summary }}
+    </p>
+    <p
+      id="ride-answer-assumptions"
+      class="mt-1 text-xs text-muted"
+    >
+      {{ answer.assumptions }}
+    </p>
+  </section>
 
-    <div
-      v-if="!isFirstLoad"
-      class="mt-11 transition-opacity"
-      :class="{ 'opacity-60': isRefreshing }"
-    >
-      <RideRanking
-        v-model:search="bikeSearch"
-        v-model:selected="comparisonKeys"
-        :ranking="appliedRanking"
-        :has-more="hasMore"
-        :can-show-more="canShowMore"
-        :applied-search="appliedRestrictions.search"
-        :loading-more="loadingMore"
-        :expansion-failed="expansionFailed"
-        :hide-tt-category="hideTtCategory"
-        @show-more="showMore"
-      />
-      <slot name="report-link" />
-    </div>
+  <div
+    v-if="!isFirstLoad"
+    :aria-busy="isRefreshing"
+    class="mt-11 transition-opacity"
+    :class="{ 'opacity-60': isRefreshing }"
+  >
+    <RideRanking
+      v-model:search="bikeSearch"
+      v-model:selected="comparisonKeys"
+      :ranking="appliedRanking"
+      :has-more="hasMore"
+      :can-show-more="canShowMore"
+      :applied-search="appliedRestrictions.search"
+      :loading-more="loadingMore"
+      :expansion-failed="expansionFailed"
+      :hide-tt-category="hideTtCategory"
+      @show-more="showMore"
+    />
+    <slot name="report-link" />
   </div>
 </template>

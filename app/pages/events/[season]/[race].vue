@@ -66,6 +66,7 @@ const { ready: courseReady, course: routeInfo } = useCourse(() => ride.value?.co
 // draws it and the Ride statement's Fact row and scoring rows read it.
 const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
 const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
+
 /**
  * Whether this Race has been run is decided on the day the page is rendered
  * on and then on the rider's own clock - see `useToday`. A run race keeps its
@@ -78,10 +79,11 @@ const today = useToday()
 /**
  * The race's choices in the heading: its Stage's short and long race as a
  * switch beside the title, where it has both, and its Category groups as
- * tiles under it, where there is more than one. The drawings and worlds are the season endpoint's, the same rows the
- * season page draws, cut to these races so the payload carries two races at
- * most and not a calendar. The calendar module's own entries stand in while
- * that is pending or has failed, so the choice never depends on a fetch.
+ * tiles under it, where there is more than one. The drawings and worlds are
+ * the season endpoint's, the same rows the season page draws, cut to these
+ * races so the payload carries two races at most and not a calendar. The
+ * calendar module's own entries stand in while that is pending or has failed,
+ * so the choice never depends on a fetch.
  */
 const calendarStage = stageRaces(getRoundForRace(season, race)?.races ?? [], race)
 const hasOtherRace = calendarStage.length > 1
@@ -269,8 +271,6 @@ if (shareCard) {
            under the heading, above the notice that points at them. -->
       <RaceCourse
         :statement="statement"
-        :ride="liveRide"
-        :facts="briefingFacts"
         :ttt-plan="tttPlan"
       />
       <RecommendDataNotice class="mt-6" />

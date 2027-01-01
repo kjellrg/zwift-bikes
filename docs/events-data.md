@@ -61,7 +61,7 @@ Tour de Zwift runs two races in every week-long stage, a short one and a long on
 
 The cost is that the URLs (`stage-1-short`, `stage-1-long`) are public, so folding the two back into one race later would need redirects.
 
-A pair is two races with the same `round` and `week`, one with `"length": "short"` and one with `"length": "long"`, over the same dates. Nothing else links them. `stageRaces` and `groupByStage` in `shared/utils/events.ts` read it back, and the short race comes first wherever only one can (the next race, the homepage teaser). The hub and the season page draw the pair as one `RaceTileCard`, and both race pages show the same two tiles (`RaceTiles`) under the heading. If only one of the two can be ranked, the other keeps its tile, with no link and the reason why.
+A pair is two races with the same `round` and `week`, one with `"length": "short"` and one with `"length": "long"`, over the same dates. Nothing else links them. `stageRaces` and `groupByStage` in `shared/utils/events.ts` read it back, and the short race comes first wherever only one can (the next race, the homepage teaser). The hub and the season page draw the pair as one `RaceTileCard`, and both race pages link the two through a compact switch (`StageSwitch`) beside the title, under it on a phone, each half showing its course's shape and distance. If only one of the two can be ranked, the other's half has no link, says "No ranking yet", and the reason why stands under the switch.
 
 Leave `length` out for a race that is alone in its week, as in ZRL and ZRacing.
 

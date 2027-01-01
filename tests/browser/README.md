@@ -41,7 +41,7 @@ seeds storage itself. Waits are for real signals (hydration, a recommend
 response, the results region leaving `aria-busy`), never sleeps: every spec
 imports them from `support.ts`, which owns the waits and the one helper that
 seeds a rider profile before a page reads it - locators stay in the spec that
-uses them. A response is stubbed only where the failure itself is what is
+uses them, except in the layout assertions every ranking page shares. A response is stubbed only where the failure itself is what is
 under test - one recommend journey, the failed refreshes in
 `applied-ranking.spec.ts` and `wheel-alternatives.spec.ts` (a ranking that
 cannot be brought up to date is the whole subject of both), the aborted

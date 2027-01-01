@@ -5,9 +5,9 @@ import { expectNoHorizontalOverflow, hydrated, visitPage } from './support'
  * A Stage with a short and a long race (see `CONTEXT.md`), over the real Tour
  * de Zwift 2027 calendar: the two are drawn side by side as one choice, each
  * is its own page, and a race page leads to the other through the switch
- * beside its title. The browser's clock is
- * pinned; the server's day does not matter here, since both races are still
- * to come on it and the page follows the rider's clock after load.
+ * beside its title. The browser's clock is pinned; the server's day does not
+ * matter here, since both races are still to come on it and the page follows
+ * the rider's clock after load.
  */
 const TOUR = '/events/tour-de-zwift-2027'
 
