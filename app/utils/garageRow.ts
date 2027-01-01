@@ -2,7 +2,7 @@ import type { ComboScore } from '#shared/types/catalog'
 import type { GarageComparison } from '#shared/types/garageComparison'
 import { formatDuration } from '#shared/utils/duration'
 import { comboKey } from './comparison'
-import { amount, fullySupplied, isShown, rankedSetup, roundedSplit, stageText, suppliedFrame } from './garagePanel'
+import { amount, fullySupplied, isSameSetup, rankedSetup, roundedSplit, stageText, suppliedFrame } from './garagePanel'
 
 /** The Garage row: where the rider's own fastest setup stands in the Ranking table - see `CONTEXT.md`. */
 
@@ -40,7 +40,7 @@ export function garageRow({ comparison, combos, fastestTimeSec, search, garageOn
   // A negative gap is the comparison disagreeing with itself - see the panel.
   if (!sameAsBest && garage.gapSec < 0) return undefined
 
-  const marked = combos.find(combo => isShown(rankedSetup(combo), setup))
+  const marked = combos.find(combo => isSameSetup(rankedSetup(combo), setup))
   if (marked?.finishTimeSec !== undefined) {
     // An organiser's complete setup is nothing of the rider's to point out.
     return fullySupplied(setup) ? undefined : { kind: 'marked', key: comboKey(marked), gapSec: marked.finishTimeSec - fastestTimeSec }

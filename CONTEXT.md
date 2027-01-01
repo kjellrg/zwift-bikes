@@ -188,11 +188,11 @@ Every eligible setup for a Ride, ordered by the finish time the Applied rider ge
 _Avoid_: results list, alternatives list, the field, matches
 
 **Close count**:
-How many frames of the Ranking finish within two seconds of its fastest, the fastest included. It is said above the table, because a column of small gaps does not say how many there are. It counts frames, not rows on screen, so loading more rows never changes it; where every frame that was timed is that close and others were not timed, it is given as "more than". There is none for a Directed search, an Assigned bike or a single row.
+How many frames of the Ranking finish within two seconds of its fastest, the fastest included. It is said above the table, because a column of small gaps does not say how many there are. It counts frames, not rows on screen, so loading more rows never changes it; only the frames near the front of the estimate's order are timed, and where that order's tail is still that close there may be more, so it is given as "at least". There is none for a Directed search, an Assigned bike or a single row.
 _Avoid_: tie count, near-ties, cluster, field size
 
 **Garage row**:
-The rider's fastest setup from their Garage, shown in the Ranking table: the row it is already on is marked, and where it is on none of the rows on screen it has one of its own after them, with no rank and no controls. It is the Garage comparison's setup, on the table's own scale and measured from rank 1; the Garage panel explains the gap. There is none during a Directed search or under "My garage only", where the table is not the whole field to place it in.
+The rider's fastest setup from their Garage, shown in the Ranking table: the row it is already on is marked, and where it is on none of the rows on screen it has one of its own after them, with no rank and no controls. It is the Garage comparison's setup, on the table's own scale and measured from rank 1; the Garage panel explains the gap. There is none during a Directed search or under "My garage only", where the table does not hold every eligible setup to place it among.
 _Avoid_: pinned row, Yours row, own bike row, comparison row
 
 **Colourway**:

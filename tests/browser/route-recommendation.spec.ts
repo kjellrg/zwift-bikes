@@ -289,7 +289,7 @@ test.describe('route recommendation', () => {
     expect(await lines.allInnerTexts()).toEqual(linesBefore)
   })
 
-  test('says how close the field is and what the rows share, naming only the wheels that differ', async ({ page }) => {
+  test('says how many frames are close and what the rows share, naming only the wheels that differ', async ({ page }) => {
     const { data } = await (async () => {
       const listing = page.waitForResponse(isListingResponse)
       await page.addInitScript(() => localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 })))

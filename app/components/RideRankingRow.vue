@@ -2,7 +2,7 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import type { AppliedRanking } from '../utils/recommendRequest'
 import { comboPhysicsDelta, formatSignedDelta, otherPaintsLine } from '../utils/rankingResults'
-import { gapAxisTickLabel } from '../utils/gapAxis'
+import { gapAxisValueText } from '../utils/gapAxis'
 
 /**
  * One setup in the Ranking table, rank 1 included: a collapsed row of the
@@ -29,7 +29,7 @@ const props = defineProps<{
   /** Whether the comparison is full and this row is not in it - the pick is then disabled rather than evicting one. */
   compareDisabled: boolean
   /** The gap's place on the table's seconds axis, 0..1 of its scale - see `RideRanking`. */
-  bar: number
+  position: number
   /** The axis's scale in seconds, for the meter's spoken value. */
   axisMax: number
   /** The gap is past the axis's scale, so the marker is pinned to its right edge and drawn open. */
@@ -80,12 +80,11 @@ const gapText = computed(() => {
   if (gapSec.value === undefined) return '-'
   return isFastest.value ? 'fastest' : formatGapText(gapSec.value)
 })
-const axisText = computed(() => {
-  if (props.rank === 1 || isFastest.value || gapSec.value === undefined) return 'fastest'
-  return props.beyond
-    ? `beyond the ${gapAxisTickLabel(props.axisMax)} scale`
-    : `${formatGapText(gapSec.value).replace('+', '')} behind, on a ${gapAxisTickLabel(props.axisMax)} scale`
-})
+const axisText = computed(() => gapAxisValueText(
+  props.rank === 1 || gapSec.value === undefined ? 'fastest' : gapText.value,
+  props.axisMax,
+  props.beyond
+))
 
 /** A click on the row opens it, unless it landed on one of the row's own controls. */
 function onRowClick(event: MouseEvent) {
@@ -104,28 +103,30 @@ function onRowClick(event: MouseEvent) {
       role="row"
       class="cursor-pointer align-top transition-colors hover:bg-elevated"
       :class="[
-        open || yours ? 'bg-elevated' : '',
+        open || yours ? 'bg-elevated [--row-ground:var(--ui-bg-elevated)]' : 'hover:[--row-ground:var(--ui-bg-elevated)]',
         yours && !allColumns && 'max-md:-mx-2 max-md:px-2',
-        !allColumns && 'max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:gap-x-2 max-md:py-3'
+        !allColumns && 'max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:grid-rows-[auto_1fr] max-md:gap-x-2 max-md:py-3'
       ]"
       @click="onRowClick"
     >
       <td
         role="cell"
-        class="w-11 px-2.5 pt-4 text-right text-sm"
-        :class="[rank === 1 ? 'font-semibold text-primary' : 'text-muted', !allColumns && 'max-md:row-span-2 max-md:p-0 max-md:pt-1 max-md:text-left']"
+        class="w-11 px-2.5 pt-3 text-right text-sm leading-6"
+        :class="[rank === 1 ? 'font-semibold text-primary' : 'text-muted', !allColumns && 'max-md:row-span-2 max-md:p-0 max-md:text-left']"
       >
+        {{ rankMarker(rank) }}
+        <!-- Under the number, which stays level with the frame's name. -->
         <UIcon
           v-if="yours"
           name="i-lucide-warehouse"
-          class="mb-0.5 block size-4 text-highlighted ml-auto max-md:ml-0"
+          class="block size-4 text-highlighted ml-auto"
+          :class="!allColumns && 'max-md:ml-0'"
           aria-hidden="true"
         />
-        {{ rankMarker(rank) }}
       </td>
       <td
         role="cell"
-        class="min-w-0 px-2.5 py-3"
+        class="min-w-0 px-2.5 py-3 leading-6"
         :class="!allColumns && 'max-md:row-span-2 max-md:p-0'"
       >
         <button
@@ -160,7 +161,7 @@ function onRowClick(event: MouseEvent) {
       </td>
       <td
         role="cell"
-        class="whitespace-nowrap px-2.5 pt-3.5 text-right font-semibold text-highlighted"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 font-semibold text-highlighted"
         :class="!allColumns && 'max-md:col-start-3 max-md:row-start-1 max-md:p-0'"
       >
         {{ gapText }}
@@ -171,7 +172,7 @@ function onRowClick(event: MouseEvent) {
         :class="allColumns ? 'w-[18%]' : 'w-[32%] max-md:hidden'"
       >
         <GapAxisMeter
-          :position="bar"
+          :position="position"
           :beyond="beyond"
           :value-text="axisText"
           :tone="rank === 1 ? 'primary' : yours ? 'ink' : undefined"
@@ -179,7 +180,7 @@ function onRowClick(event: MouseEvent) {
       </td>
       <td
         role="cell"
-        class="whitespace-nowrap px-2.5 pt-3.5 text-right text-muted"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 text-muted"
         :class="!allColumns && 'max-md:col-start-3 max-md:row-start-2 max-md:p-0'"
       >
         {{ combo.finishTimeSec !== undefined ? formatDuration(combo.finishTimeSec) : `score ${combo.score}` }}
@@ -187,37 +188,37 @@ function onRowClick(event: MouseEvent) {
       <template v-if="allColumns">
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm text-muted"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-muted"
         >
           <span class="text-toned">{{ combo.frame.scores.aero }}</span> / <span class="text-toned">{{ combo.frame.scores.climb }}</span>
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm text-muted"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-muted"
         >
           {{ style ?? '-' }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-right text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-right text-sm leading-6 text-toned"
         >
           {{ delta ? `${formatSignedDelta(delta.cdaDeltaM2, 4)} m²` : '-' }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-right text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-right text-sm leading-6 text-toned"
         >
           {{ delta ? `${formatSignedDelta(delta.bikeMassDeltaKg, 2)} kg` : '-' }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-toned"
         >
           {{ wheelType }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6"
           :class="botTested ? 'text-success' : 'text-warning'"
         >
           {{ dataSource }}
@@ -225,8 +226,8 @@ function onRowClick(event: MouseEvent) {
       </template>
       <td
         role="cell"
-        class="w-10 px-1.5 pt-3"
-        :class="!allColumns && 'max-md:col-start-4 max-md:row-start-1 max-md:-mt-1 max-md:p-0'"
+        class="w-10 px-1.5 pt-2"
+        :class="!allColumns && 'max-md:col-start-4 max-md:row-start-1 max-md:-my-1 max-md:p-0'"
       >
         <button
           type="button"

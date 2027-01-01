@@ -2,7 +2,7 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 import { assignedBikeRankingLine, type AppliedRanking } from '../utils/recommendRequest'
-import { gapAxisMax, gapAxisPosition, gapAxisTickLabel } from '../utils/gapAxis'
+import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisValueText } from '../utils/gapAxis'
 import { garageRow } from '../utils/garageRow'
 import { rankingLines } from '../utils/rankingLines'
 
@@ -75,11 +75,9 @@ function axisFor(combo: ComboScore): { position: number, beyond: boolean } {
   return gapAxisPosition(combo.finishTimeSec - props.ranking.fastestTimeSec, axisMax.value)
 }
 const garageAxis = computed(() => gapAxisPosition(garage.value?.gapSec ?? 0, axisMax.value))
-const garageAxisText = computed(() => {
-  if (garage.value?.kind !== 'extra') return ''
-  const scale = gapAxisTickLabel(axisMax.value)
-  return `${garage.value.gap.replace('+', '')} behind, on a ${scale} scale`
-})
+const garageAxisText = computed(() => garage.value?.kind === 'extra'
+  ? gapAxisValueText(garage.value.gap, axisMax.value)
+  : '')
 
 const lines = computed(() => {
   const { combos, fastestTimeSec, closeCount, restrictions } = props.ranking
@@ -232,7 +230,7 @@ const headingId = useId()
            a table its semantics in some browsers (Safari's among them), so
            every part states its role; and the header row is visually hidden
            rather than removed, so each cell keeps a column name to be read
-           with. The two headers over columns a phone drops go with them. -->
+           with. The axis header goes with the column a phone drops. -->
       <table
         role="table"
         class="w-full border-collapse text-md"
@@ -259,7 +257,7 @@ const headingId = useId()
               scope="col"
               class="px-2.5 pb-2 font-medium"
             >
-              Frame
+              {{ allColumns ? 'Frame and wheels' : 'Frame' }}
             </th>
             <th
               role="columnheader"
@@ -354,7 +352,7 @@ const headingId = useId()
           :open="openKey === comboKey(combo)"
           :compared="selected.includes(comboKey(combo))"
           :compare-disabled="compareFull && !selected.includes(comboKey(combo))"
-          :bar="axisFor(combo).position"
+          :position="axisFor(combo).position"
           :beyond="axisFor(combo).beyond"
           :axis-max="axisMax"
           :all-columns="allColumns"
@@ -367,7 +365,6 @@ const headingId = useId()
           v-if="garage?.kind === 'extra'"
           :row="garage"
           :position="garageAxis.position"
-          :beyond="garageAxis.beyond"
           :value-text="garageAxisText"
           :all-columns="allColumns"
         />

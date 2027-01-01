@@ -3,7 +3,7 @@ import type { CloseCount } from '#shared/types/rideNotes'
 import { formatGapSeconds } from '#shared/utils/duration'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 
-/** The two lines under the Ranking table's heading: how close the field is, and what its rows have in common. */
+/** The two lines under the Ranking table's heading: how many frames are close to the fastest, and what the rows have in common. */
 
 export interface RankingLinesInput {
   /** The rows on screen, rank 1 first. */
@@ -39,12 +39,18 @@ function closeLine({ combos, hasMore, fastestTimeSec, closeCount, search, assign
   if (!closeCount || fastestTimeSec === undefined) return undefined
   const { frames, withinSec, more } = closeCount
   const within = `within ${withinSec} seconds`
-  if (more) return `More than ${Math.floor(frames / 10) * 10} frames finish ${within} of the fastest.`
+  if (more) {
+    // Rounded down, as the count is only what was timed - see `CloseCount`.
+    const atLeast = frames < 10 ? frames : Math.floor(frames / 10) * 10
+    return atLeast < 2 ? undefined : `At least ${atLeast} frames finish ${within} of the fastest.`
+  }
   if (frames < 2) {
     const second = combos[1]!.finishTimeSec
-    return second === undefined
-      ? undefined
-      : `No other frame finishes ${within} of the fastest. The second is ${formatGapSeconds(second - fastestTimeSec)} behind.`
+    if (second === undefined) return undefined
+    const gap = second - fastestTimeSec
+    // A gap that one decimal would print as the limit itself takes two.
+    const behind = Number(gap.toFixed(1)) <= withinSec ? `${gap.toFixed(2)} s` : formatGapSeconds(gap)
+    return `No other frame finishes ${within} of the fastest. The second is ${behind} behind.`
   }
   // "All" only of a ranking that arrived whole, so that Show more never
   // changes the sentence: one with rows past the first page says "The".
@@ -85,15 +91,15 @@ function stageSentence({ garageOnly, owns, unownedStage }: RankingLinesInput): s
 export function rankingLines(input: RankingLinesInput): RankingLines {
   const { combos, search, assigned, allColumns, fastestTimeSec } = input
   const shared = search || assigned || allColumns ? undefined : sharedWheel(combos)
-  // A frame with built-in wheels has no others to open a row for.
-  const fixedOnly = combos.length > 0 && combos.every(combo => combo.frame.hasFixedWheels)
+  // Built-in wheels, or a Garage with one pair, leave a row no others to show.
+  const otherWheels = combos.some(combo => (combo.wheelOptions ?? 1) > 1)
   const about = [
     shared && wheelSentence(shared, input),
     !assigned && fastestTimeSec !== undefined && stageSentence(input),
-    shared
-      ? 'Open a row for other wheels.'
-      : fixedOnly
-        ? 'Open a row for its upgrades and the numbers behind it.'
+    !otherWheels
+      ? 'Open a row for its upgrades and the numbers behind it.'
+      : shared
+        ? 'Open a row for other wheels.'
         : 'Open a row for other wheels, upgrades and the numbers behind it.'
   ].filter(Boolean).join(' ')
   return { close: closeLine(input), about, sharedWheel: shared }

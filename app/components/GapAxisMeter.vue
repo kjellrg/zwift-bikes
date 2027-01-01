@@ -41,8 +41,8 @@ defineProps<{
       aria-hidden="true"
     />
     <span
-      class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-(--ui-bg)"
-      :class="beyond ? 'border-2 border-ink-toned bg-default' : tone === 'primary' ? 'bg-primary' : tone === 'ink' ? 'bg-ink' : 'bg-ink-toned'"
+      class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-(--row-ground,var(--ui-bg))"
+      :class="beyond ? 'border-2 border-ink-toned bg-(--row-ground,var(--ui-bg))' : tone === 'primary' ? 'bg-primary' : tone === 'ink' ? 'bg-ink' : 'bg-ink-toned'"
       :style="{ left: `${(position * 100).toFixed(1)}%` }"
     />
   </div>

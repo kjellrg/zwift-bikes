@@ -30,3 +30,10 @@ export function gapAxisPosition(gapSec: number, max: number): { position: number
   if (!(max > 0) || gapSec <= 0) return { position: 0, beyond: false }
   return { position: Math.min(1, gapSec / max), beyond: gapSec > max }
 }
+
+/** A row's place on the axis in words, from its printed gap (`+0.32 s`, or `fastest`). */
+export function gapAxisValueText(gap: string, max: number, beyond = false): string {
+  if (gap === 'fastest') return gap
+  const scale = gapAxisTickLabel(max)
+  return beyond ? `beyond the ${scale} scale` : `${gap.replace('+', '')} behind, on a ${scale} scale`
+}

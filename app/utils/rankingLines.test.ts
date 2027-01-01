@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { ComboScore } from '#shared/types/catalog'
 import { rankingLines, type RankingLinesInput } from './rankingLines'
 
-const row = (gapSec: number, wheels: string | null = 'Disc', fixed = false) => ({
-  frame: { hasFixedWheels: fixed },
+const row = (gapSec: number, wheels: string | null = 'Disc', wheelOptions = 63) => ({
+  frame: {},
+  wheelOptions,
   wheelset: wheels === null ? undefined : { name: wheels },
   finishTimeSec: 1000 + gapSec
 }) as unknown as ComboScore
@@ -37,14 +38,23 @@ describe('the Close count line', () => {
     expect(lines({ combos: rows(12), hasMore: false, closeCount }).close).toBe(before)
   })
 
-  it('rounds an open count down to a ten', () => {
-    expect(lines({ closeCount: { withinSec: 2, frames: 54, more: true } }).close)
-      .toBe('More than 50 frames finish within 2 seconds of the fastest.')
+  it.each([[54, 50], [10, 10], [9, 9], [2, 2]])('says "at least" of an open count of %i', (frames, shown) => {
+    expect(lines({ closeCount: { withinSec: 2, frames, more: true } }).close)
+      .toBe(`At least ${shown} frames finish within 2 seconds of the fastest.`)
+  })
+
+  it('has no line where all an open count says is that the fastest is close to itself', () => {
+    expect(lines({ closeCount: { withinSec: 2, frames: 1, more: true } }).close).toBeUndefined()
   })
 
   it('says how far back the second is where no other frame is close', () => {
     expect(lines({ combos: [row(0), row(16.97)], closeCount: { withinSec: 2, frames: 1, more: false } }).close)
       .toBe('No other frame finishes within 2 seconds of the fastest. The second is 17 s behind.')
+  })
+
+  it.each([[2.01, '2.01 s'], [2.04, '2.04 s'], [2.06, '2.1 s']])('never prints a second %s s back as 2.0', (gap, printed) => {
+    expect(lines({ combos: [row(0), row(gap)], closeCount: { withinSec: 2, frames: 1, more: false } }).close)
+      .toContain(`The second is ${printed} behind.`)
   })
 
   it('is absent for an Assigned bike, a single row, no rows and no count', () => {
@@ -112,8 +122,11 @@ describe('the stage sentence', () => {
     expect(lines({ assigned: true }).about).not.toContain('timed')
   })
 
-  it('does not offer other wheels where every frame has its own built in', () => {
-    expect(lines({ assigned: true, combos: [row(0, null, true)] }).about)
+  it('offers other wheels only where some row has them', () => {
+    expect(lines({ assigned: true, combos: [row(0, null, 1)] }).about)
       .toBe('Open a row for its upgrades and the numbers behind it.')
+    expect(lines({ combos: [row(0, 'Disc', 1), row(1, 'Disc', 1)] }).about)
+      .toMatch(/stage 5\. Open a row for its upgrades and the numbers behind it\.$/)
+    expect(lines({ combos: [row(0, 'Disc', 1), row(1)] }).about).toContain('Open a row for other wheels.')
   })
 })

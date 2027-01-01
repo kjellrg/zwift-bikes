@@ -138,7 +138,8 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
   watch(bikeSearch, (value) => {
     clearTimeout(bikeSearchDebounceTimer)
     bikeSearchDebounceTimer = setTimeout(() => {
-      bikeSearchDebounced.value = value
+      // Trimmed as the server trims it, so spaces alone are no search here either.
+      bikeSearchDebounced.value = value.trim()
     }, SEARCH_DEBOUNCE_MS)
   })
   onScopeDispose(() => clearTimeout(bikeSearchDebounceTimer))

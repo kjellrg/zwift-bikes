@@ -154,7 +154,7 @@ export function useSharedView<Value extends string = string>(
       // later - two requests for one view. The debounce timer still fires
       // and finds the same value, which moves nothing.
       request.bikeSearch.value = view.bike
-      request.bikeSearchDebounced.value = view.bike
+      request.bikeSearchDebounced.value = view.bike.trim()
     }
     if (view.category !== undefined && !filtersLocked) bikeCategory.value = view.category
     // Asked after the selection above, which on a segment page is the format.

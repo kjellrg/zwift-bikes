@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { gapAxisMax, gapAxisPosition, gapAxisTickLabel } from './gapAxis'
+import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisValueText } from './gapAxis'
 
 describe('gapAxisMax', () => {
   it('rounds the largest gap up to a nice step', () => {
@@ -45,5 +45,13 @@ describe('gapAxisPosition', () => {
   it('puts the leader at zero', () => {
     expect(gapAxisPosition(0, 20)).toEqual({ position: 0, beyond: false })
     expect(gapAxisPosition(-1, 20)).toEqual({ position: 0, beyond: false })
+  })
+})
+
+describe('gapAxisValueText', () => {
+  it('says the gap against the scale, or that there is none', () => {
+    expect(gapAxisValueText('+0.32 s', 10)).toBe('0.32 s behind, on a 10 s scale')
+    expect(gapAxisValueText('+2:10', 90, true)).toBe('beyond the 90 s scale')
+    expect(gapAxisValueText('fastest', 10)).toBe('fastest')
   })
 })

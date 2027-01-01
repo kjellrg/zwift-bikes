@@ -10,7 +10,6 @@ defineProps<{
   row: Extract<GarageRow, { kind: 'extra' }>
   /** The gap's place on the table's axis, as a ranked row's is. */
   position: number
-  beyond: boolean
   valueText: string
   allColumns: boolean
 }>()
@@ -24,8 +23,8 @@ defineProps<{
   >
     <tr
       role="row"
-      class="bg-elevated align-top"
-      :class="!allColumns && 'max-md:-mx-2 max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:gap-x-2 max-md:px-2 max-md:py-3'"
+      class="bg-elevated align-top [--row-ground:var(--ui-bg-elevated)]"
+      :class="!allColumns && 'max-md:-mx-2 max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:grid-rows-[auto_1fr] max-md:gap-x-2 max-md:px-2 max-md:py-3'"
     >
       <td
         role="cell"
@@ -34,14 +33,14 @@ defineProps<{
       >
         <UIcon
           name="i-lucide-warehouse"
-          class="size-4 text-highlighted"
+          class="block size-4 text-highlighted ml-auto"
+          :class="!allColumns && 'max-md:ml-0'"
           aria-hidden="true"
         />
-        <span class="sr-only">Your garage</span>
       </td>
       <td
         role="cell"
-        class="min-w-0 px-2.5 py-3"
+        class="min-w-0 px-2.5 py-3 leading-6"
         :class="!allColumns && 'max-md:row-span-2 max-md:p-0'"
       >
         <p class="font-semibold text-highlighted break-words">
@@ -56,7 +55,7 @@ defineProps<{
       </td>
       <td
         role="cell"
-        class="whitespace-nowrap px-2.5 pt-3.5 text-right font-semibold text-highlighted"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 font-semibold text-highlighted"
         :class="!allColumns && 'max-md:col-start-3 max-md:row-start-1 max-md:p-0'"
       >
         {{ row.gap }}
@@ -68,14 +67,13 @@ defineProps<{
       >
         <GapAxisMeter
           :position="position"
-          :beyond="beyond"
           :value-text="valueText"
           tone="ink"
         />
       </td>
       <td
         role="cell"
-        class="whitespace-nowrap px-2.5 pt-3.5 text-right text-muted"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 text-muted"
         :class="!allColumns && 'max-md:col-start-3 max-md:row-start-2 max-md:p-0'"
       >
         {{ row.time }}

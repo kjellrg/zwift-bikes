@@ -58,6 +58,9 @@ export interface WheelChoice {
 export interface CloseCount {
   withinSec: number
   frames: number
-  /** Every frame timed was within it and some were not timed, so the true number is higher. */
+  /**
+   * There may be more than `frames`: not every frame was timed, and the ones
+   * the estimate put last among those that were still had some within it.
+   */
   more: boolean
 }

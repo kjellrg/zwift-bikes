@@ -244,11 +244,25 @@ describe('runRecommendPipeline', () => {
       }
     })
 
-    it('says there are more where every frame it timed is close and some were not timed', async () => {
-      // A rider light on power over a short sprint, where the field is inside a second.
+    it('says there may be more where the tail of the timed window is still close', async () => {
+      // A short sprint, where nearly every frame is inside a second.
       const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), segmentRide([]))
       expect(result.closeCount).toMatchObject({ more: true })
       expect(result.closeCount!.frames).toBeGreaterThan(50)
+    })
+
+    it('does not take one far frame at the end of the window for the end of the close ones', async () => {
+      // A short climb where frames the window never timed are within two seconds, behind timed ones that are not.
+      const reverse = routeWithMetaForSegment(fixtureSegment('titans-grove-kom-rev'))
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), loggedRide(rideForSegment(reverse, false), []))
+      expect(result.closeCount).toMatchObject({ more: true })
+    })
+
+    it('confirms the wheels of a row well past the limit before counting it out', async () => {
+      // Rough surfaces, where the estimate's wheel can be a second and more off the frame's best.
+      const harrogate = fixtureRoute('harrogate-circuit')
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([], { route: harrogate }))
+      expect(result.closeCount).toEqual({ withinSec: 2, frames: 12, more: false })
     })
 
     it('counts the fastest alone on a long climb', async () => {
