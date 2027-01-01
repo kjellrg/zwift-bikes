@@ -285,28 +285,23 @@ test.describe('route recommendation', () => {
     const barsAfter = await bars()
     expect(barsAfter.slice(0, barsBefore.length)).toEqual(barsBefore)
     expect(await table(page).locator('thead').innerText()).toBe(scale)
-    // The Close count and the shared wheels are the first page's.
+    // The Close count is the first page's.
     expect(await lines.allInnerTexts()).toEqual(linesBefore)
   })
 
-  test('says how many frames are close and what the rows share, naming only the wheels that differ', async ({ page }) => {
+  test('says how many frames are close, and names the wheels on every row', async ({ page }) => {
     const { data } = await (async () => {
       const listing = page.waitForResponse(isListingResponse)
       await page.addInitScript(() => localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 })))
       await visit(page, '/routes/figure-8')
-      return { data: await (await listing).json() as { closeCount: { frames: number } } }
+      return { data: await (await listing).json() as { closeCount: { frames: number }, combos: { wheelset?: { name: string } }[] } }
     })()
     const section = page.locator('#ride-ranking')
     await expect(section).toContainText(`The ${data.closeCount.frames} fastest frames finish within 2 seconds of each other.`)
     await expect(section).toContainText('Frames you don\'t own are timed at stage 5, yours at their own stage. Open a row')
-    const shared = /quickest on (.+?) wheels/.exec(await section.locator('h2 ~ p').last().innerText())![1]!
-    for (const row of await setups(page).all()) {
-      await expect(row.locator('td').nth(1)).not.toContainText(shared)
+    for (const [index, combo] of data.combos.entries()) {
+      await expect(setups(page).nth(index).locator('td').nth(1)).toContainText(combo.wheelset?.name ?? 'Fixed disc wheels')
     }
-    // "All columns" shows every name again.
-    await page.getByRole('switch', { name: 'All columns' }).click()
-    await expect(setups(page).first().locator('td').nth(1)).toContainText(shared)
-    await expect(section).not.toContainText('quickest on')
   })
 
   test('lays a row out on a phone with the gap over the time, without overflow', async ({ page, isMobile }) => {

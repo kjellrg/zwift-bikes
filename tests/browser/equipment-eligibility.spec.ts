@@ -91,10 +91,10 @@ test.describe('equipment eligibility', () => {
     await visit(page, ROUTE)
     await expect(garageScope(page)).toContainText('All frames / your wheels')
     expect(new Set(await frameNames(page)).size).toBeGreaterThan(1)
-    // The one owned wheel is what the ranked frames are on, said once above the
-    // table: a row on it does not name it. "Unless their row names others",
-    // because a fixed-wheel frame stays eligible regardless of the garage.
-    await expect(page.locator('#ride-ranking')).toContainText(`Of your wheels, frames are quickest on ${ROAD_WHEEL} unless their row names others.`)
+    // The one owned wheel is what the ranked frames are on. Not asserted row
+    // by row: a fixed-wheel frame has no wheel to name and stays eligible
+    // regardless of the garage, which the unit mirror of this case pins.
+    await expect(rankedTable(page)).toContainText(ROAD_WHEEL)
 
     await seed(page, { myBikesOnly: true }, { frames: { [TARMAC.id]: 3 }, wheels: [ROAD_WHEEL] })
     await visit(page, ROUTE)

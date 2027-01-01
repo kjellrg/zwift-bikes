@@ -16,9 +16,8 @@ const lines = (overrides: Partial<RankingLinesInput> = {}) => rankingLines({
   closeCount: { withinSec: 2, frames: 3, more: false },
   search: '',
   assigned: false,
-  allColumns: false,
   garageOnly: false,
-  owns: { frames: false, wheels: false },
+  ownsFrames: false,
   unownedStage: 5,
   ...overrides
 })
@@ -69,52 +68,14 @@ describe('the Close count line', () => {
   })
 })
 
-describe('the shared wheels', () => {
-  it('speaks for them where every row is on them', () => {
-    const result = lines()
-    expect(result.sharedWheel).toBe('Disc')
-    expect(result.about).toBe('Every frame shown is quickest on Disc wheels. All are timed at upgrade stage 5. Open a row for other wheels.')
-  })
-
-  it('says so where some rows differ', () => {
-    expect(lines({ combos: [row(0), row(1), row(1, 'Other')] }).about)
-      .toMatch(/^Frames are quickest on Disc wheels unless their row names others\./)
-  })
-
-  it('reads them off the first page, so Show more does not change them', () => {
-    const later = Array.from({ length: 9 }, () => row(3, 'Other'))
-    expect(lines({ combos: [...rows(9), ...later] }).sharedWheel).toBe('Disc')
-  })
-
-  it('needs more than half of the rows, and two', () => {
-    expect(lines({ combos: [row(0), row(1, 'Other')] }).sharedWheel).toBeUndefined()
-    expect(lines({ combos: [row(0)] }).sharedWheel).toBeUndefined()
-    expect(lines({ combos: [row(0), row(1), row(1, null), row(1, null)] }).sharedWheel).toBeUndefined()
-  })
-
-  it('claims only the owned wheels under "My garage only", where any are owned', () => {
-    expect(lines({ garageOnly: true, owns: { frames: false, wheels: true } }).about)
-      .toMatch(/^Of your wheels, every frame shown is quickest on Disc\./)
-    // Garage fallback: no owned wheels ranks them all.
-    expect(lines({ garageOnly: true, owns: { frames: true, wheels: false } }).about)
-      .toMatch(/^Every frame shown is quickest on Disc wheels\./)
-  })
-
-  it.each([{ search: 'disc' }, { allColumns: true }, { assigned: true }])('is left out for %o', (overrides) => {
-    const result = lines(overrides)
-    expect(result.sharedWheel).toBeUndefined()
-    expect(result.about).toContain('Open a row for other wheels, upgrades and the numbers behind it.')
-  })
-})
-
 describe('the stage sentence', () => {
   it('follows the Garage and its fallback', () => {
     expect(lines().about).toContain('All are timed at upgrade stage 5.')
-    expect(lines({ owns: { frames: true, wheels: false }, unownedStage: 3 }).about)
+    expect(lines({ ownsFrames: true, unownedStage: 3 }).about)
       .toContain('Frames you don\'t own are timed at stage 3, yours at their own stage.')
-    expect(lines({ garageOnly: true, owns: { frames: true, wheels: true } }).about)
+    expect(lines({ garageOnly: true, ownsFrames: true }).about)
       .toContain('Your frames are timed at their own stage.')
-    expect(lines({ garageOnly: true, owns: { frames: false, wheels: true } }).about)
+    expect(lines({ garageOnly: true, ownsFrames: false }).about)
       .toContain('All are timed at upgrade stage 5.')
   })
 
@@ -127,6 +88,6 @@ describe('the stage sentence', () => {
       .toBe('Open a row for its upgrades and the numbers behind it.')
     expect(lines({ combos: [row(0, 'Disc', 1), row(1, 'Disc', 1)] }).about)
       .toMatch(/stage 5\. Open a row for its upgrades and the numbers behind it\.$/)
-    expect(lines({ combos: [row(0, 'Disc', 1), row(1)] }).about).toContain('Open a row for other wheels.')
+    expect(lines({ combos: [row(0, 'Disc', 1), row(1)] }).about).toContain('Open a row for other wheels, upgrades and the numbers behind it.')
   })
 })

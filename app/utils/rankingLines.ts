@@ -3,7 +3,7 @@ import type { CloseCount } from '#shared/types/rideNotes'
 import { formatGapSeconds } from '#shared/utils/duration'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 
-/** The two lines under the Ranking table's heading: how many frames are close to the fastest, and what the rows have in common. */
+/** The two lines under the Ranking table's heading: how many frames are close to the fastest, and what the times assume. */
 
 export interface RankingLinesInput {
   /** The rows on screen, rank 1 first. */
@@ -16,12 +16,10 @@ export interface RankingLinesInput {
   search: string
   /** Whether the Ride has an Assigned bike. */
   assigned: boolean
-  /** Whether the table shows every column. */
-  allColumns: boolean
   /** The applied "My garage only". */
   garageOnly: boolean
-  /** Whether the applied Garage holds a frame, and whether it holds wheels. */
-  owns: { frames: boolean, wheels: boolean }
+  /** Whether the applied Garage holds a frame. */
+  ownsFrames: boolean
   /** The applied Upgrade stage of frames outside the Garage. */
   unownedStage: number
 }
@@ -29,8 +27,6 @@ export interface RankingLinesInput {
 export interface RankingLines {
   close?: string
   about: string
-  /** The wheels `about` speaks for, which a row on them need not name. */
-  sharedWheel?: string
 }
 
 function closeLine({ combos, hasMore, fastestTimeSec, closeCount, search, assigned }: RankingLinesInput): string | undefined {
@@ -58,49 +54,20 @@ function closeLine({ combos, hasMore, fastestTimeSec, closeCount, search, assign
   return `${all ? 'All' : 'The'} ${frames} ${all ? '' : 'fastest '}frames finish ${within} of each other.`
 }
 
-/** The wheels more than half of the first page's rows are on, two rows at least. */
-function sharedWheel(combos: readonly ComboScore[]): string | undefined {
-  const first = combos.slice(0, RECOMMEND_MAX_LIMIT)
-  const rows = new Map<string, number>()
-  for (const { wheelset } of first) {
-    if (wheelset) rows.set(wheelset.name, (rows.get(wheelset.name) ?? 0) + 1)
-  }
-  return [...rows].find(([, count]) => count >= 2 && count * 2 > first.length)?.[0]
-}
-
-function wheelSentence(name: string, { combos, garageOnly, owns }: RankingLinesInput): string {
-  const every = combos.every(combo => combo.wheelset?.name === name)
-  // Garage fallback: with no owned wheels, "My garage only" ranks them all.
-  if (garageOnly && owns.wheels) {
-    return every
-      ? `Of your wheels, every frame shown is quickest on ${name}.`
-      : `Of your wheels, frames are quickest on ${name} unless their row names others.`
-  }
-  return every
-    ? `Every frame shown is quickest on ${name} wheels.`
-    : `Frames are quickest on ${name} wheels unless their row names others.`
-}
-
-/** Which Upgrade stage the times assume. Garage fallback again: with no owned frame, every frame is ranked. */
-function stageSentence({ garageOnly, owns, unownedStage }: RankingLinesInput): string {
-  if (!owns.frames) return `All are timed at upgrade stage ${unownedStage}.`
+/** Which Upgrade stage the times assume. Garage fallback (see `CONTEXT.md`): with no owned frame, every frame is ranked. */
+function stageSentence({ garageOnly, ownsFrames, unownedStage }: RankingLinesInput): string {
+  if (!ownsFrames) return `All are timed at upgrade stage ${unownedStage}.`
   if (garageOnly) return 'Your frames are timed at their own stage.'
   return `Frames you don't own are timed at stage ${unownedStage}, yours at their own stage.`
 }
 
 export function rankingLines(input: RankingLinesInput): RankingLines {
-  const { combos, search, assigned, allColumns, fastestTimeSec } = input
-  const shared = search || assigned || allColumns ? undefined : sharedWheel(combos)
+  const { combos, assigned, fastestTimeSec } = input
   // Built-in wheels, or a Garage with one pair, leave a row no others to show.
   const otherWheels = combos.some(combo => (combo.wheelOptions ?? 1) > 1)
   const about = [
-    shared && wheelSentence(shared, input),
     !assigned && fastestTimeSec !== undefined && stageSentence(input),
-    !otherWheels
-      ? 'Open a row for its upgrades and the numbers behind it.'
-      : shared
-        ? 'Open a row for other wheels.'
-        : 'Open a row for other wheels, upgrades and the numbers behind it.'
+    `Open a row for ${otherWheels ? 'other wheels, upgrades' : 'its upgrades'} and the numbers behind it.`
   ].filter(Boolean).join(' ')
-  return { close: closeLine(input), about, sharedWheel: shared }
+  return { close: closeLine(input), about }
 }

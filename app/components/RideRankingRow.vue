@@ -34,8 +34,6 @@ const props = defineProps<{
   axisMax: number
   /** The gap is past the axis's scale, so the marker is pinned to its right edge and drawn open. */
   beyond: boolean
-  /** The wheels the line above the table speaks for; a row on them does not name them. */
-  sharedWheel?: string
   /** Whether this row is the rider's fastest Garage setup - see **Garage row**. */
   yours?: boolean
   /** Whether the table shows every column, which also keeps rows as rows on a phone (the container scrolls instead). */
@@ -71,11 +69,6 @@ const dataSource = computed(() => botTested.value ? 'Bot-tested' : 'Estimate')
 
 const detailId = useId()
 const columns = computed(() => props.allColumns ? 12 : 6)
-const wheelName = computed(() => {
-  const name = props.combo.wheelset?.name
-  if (name === undefined) return 'Fixed disc wheels'
-  return name === props.sharedWheel ? undefined : name
-})
 const gapText = computed(() => {
   if (gapSec.value === undefined) return '-'
   return isFastest.value ? 'fastest' : formatGapText(gapSec.value)
@@ -143,14 +136,11 @@ function onRowClick(event: MouseEvent) {
         >
           {{ otherPaints }}
         </p>
-        <p
-          v-if="wheelName || !botTested"
-          class="text-sm text-muted break-words"
-        >
-          {{ wheelName }}<span
+        <p class="text-sm text-muted break-words">
+          {{ combo.wheelset?.name ?? 'Fixed disc wheels' }}<span
             v-if="!botTested"
             class="text-warning"
-          >{{ wheelName ? ' · estimate' : 'estimate' }}</span>
+          > · estimate</span>
         </p>
         <p
           v-if="yours"

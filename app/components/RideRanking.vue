@@ -88,12 +88,8 @@ const lines = computed(() => {
     closeCount,
     search: restrictions.search,
     assigned: Boolean(assignedBike.value),
-    allColumns: allColumns.value,
     garageOnly: restrictions.myBikesOnly,
-    owns: {
-      frames: Object.keys(restrictions.owned).length > 0,
-      wheels: Object.keys(restrictions.ownedWheels).length > 0
-    },
+    ownsFrames: Object.keys(restrictions.owned).length > 0,
     unownedStage: restrictions.defaultUnownedLevel
   })
 })
@@ -257,7 +253,7 @@ const headingId = useId()
               scope="col"
               class="px-2.5 pb-2 font-medium"
             >
-              {{ allColumns ? 'Frame and wheels' : 'Frame' }}
+              Frame and wheels
             </th>
             <th
               role="columnheader"
@@ -356,7 +352,6 @@ const headingId = useId()
           :beyond="axisFor(combo).beyond"
           :axis-max="axisMax"
           :all-columns="allColumns"
-          :shared-wheel="lines.sharedWheel"
           :yours="garage?.kind === 'marked' && garage.key === comboKey(combo)"
           @toggle="toggleRow(combo)"
           @toggle-compare="toggleCompare(combo)"
