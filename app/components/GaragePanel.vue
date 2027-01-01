@@ -20,7 +20,7 @@ const { openGarage } = useOverlays()
 // Provided by the route and race pages; a segment has no Briefing.
 const compare = inject(setupComparisonKey, undefined)
 
-// Only where the Briefing card is on the page, and only for a pair its own
+// Only where the Briefing shows, and only for a pair its own
 // eligibility, which follows "My garage only" and the search, can hold.
 const canCompare = computed(() => compare?.showBriefing.value && !isOutdated.value
   && !appliedRestrictions.value.myBikesOnly && !appliedRestrictions.value.search)

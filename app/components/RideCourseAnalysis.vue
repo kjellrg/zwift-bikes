@@ -10,8 +10,8 @@ import { surfaceFamily } from '#shared/utils/silhouette'
 
 /**
  * "Course analysis": the tabs beside "Why this bike wins", under the ranking.
- * The elevation profile is the Course hero under "The course" and is not
- * drawn again here, so the tabs hold what the hero cannot say - the named
+ * The elevation profile is the Course hero, in the page's course section, and
+ * is not drawn again here, so the tabs hold what the hero cannot say - the named
  * climbs and sprints in ride order (a route), the scoring segments (a race),
  * the surfaces as a table, and the equipment views (speed by surface, the
  * TTT plan), which describe one ranked setup and say so.

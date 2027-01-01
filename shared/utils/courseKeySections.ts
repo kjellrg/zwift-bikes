@@ -51,11 +51,16 @@ export interface KeySection {
   late: boolean
 }
 
-interface Placed extends SectionEffort {
+/** An effort as found: `borrowed` marks a name lent for display only, which is no part of its identity. */
+interface Found extends SectionEffort {
+  borrowed?: boolean
+}
+
+interface Placed extends Found {
   id: string
 }
 
-const overlapM = (a: { fromM: number, toM: number }, b: { fromM: number, toM: number }) => Math.max(0, Math.min(a.toM, b.toM) - Math.max(a.fromM, b.fromM))
+export const overlapM = (a: { fromM: number, toM: number }, b: { fromM: number, toM: number }) => Math.max(0, Math.min(a.toM, b.toM) - Math.max(a.fromM, b.fromM))
 
 /** Which lap a position falls on, counting from 0, or -1 in the Lead-in. */
 function lapIndex(ride: RecommendRide, atM: number): number {
@@ -65,7 +70,7 @@ function lapIndex(ride: RecommendRide, atM: number): number {
 }
 
 /** Gives the passes of one stretch of road on different laps the same id. */
-function identify(ride: RecommendRide, efforts: SectionEffort[]): Placed[] {
+function identify(ride: RecommendRide, efforts: Found[]): Placed[] {
   const lapM = ride.route.distance * 1000
   const seen: { id: string, kind: EffortKind, lap: number, fromM: number, toM: number }[] = []
   return efforts.map((effort, i) => {
@@ -77,11 +82,11 @@ function identify(ride: RecommendRide, efforts: SectionEffort[]): Placed[] {
       : seen.find(other => other.kind === effort.kind && other.lap !== lap && overlapM(other, at) >= Math.min(other.toM - other.fromM, at.toM - at.fromM) / 2)
     const id = same?.id ?? `${effort.kind}:${i}`
     if (lap >= 0) seen.push({ id, kind: effort.kind, lap, ...at })
-    return { ...effort, id: effort.name ? `named:${effort.name}` : id }
+    return { ...effort, id: effort.name && !effort.borrowed ? `named:${effort.name}` : id }
   })
 }
 
-function namedEfforts(ride: RecommendRide, totalM: number): SectionEffort[] {
+function namedEfforts(ride: RecommendRide, totalM: number): Found[] {
   return ride.climbs.flatMap((climb) => {
     const fromM = climb.rideFromKm * 1000
     const toM = Math.min(climb.rideToKm * 1000, totalM)
@@ -102,7 +107,8 @@ function namedEfforts(ride: RecommendRide, totalM: number): SectionEffort[] {
 }
 
 /** Named climbs, then what measured elevation adds to them, each effort once. */
-function climbingEfforts(ride: RecommendRide, edges: ElevationEdge[], totalM: number): SectionEffort[] {
+function climbingEfforts(ride: RecommendRide, edges: ElevationEdge[], totalM: number): Found[] {
+  const hostOf = ({ fromM, toM }: Stretch) => ride.climbs.find(climb => overlapM({ fromM: climb.rideFromKm * 1000, toM: climb.rideToKm * 1000 }, { fromM, toM }) >= (toM - fromM) / 2)
   let efforts = namedEfforts(ride, totalM)
   for (const found of sustainedClimbs(edges)) {
     const lengthM = found.toM - found.fromM
@@ -110,14 +116,16 @@ function climbingEfforts(ride: RecommendRide, edges: ElevationEdge[], totalM: nu
     if (overlapping.some(effort => overlapM(effort, found) >= lengthM / 2)) continue
     // A named climb that is a small part of a longer measured one names it.
     efforts = efforts.filter(effort => !overlapping.includes(effort))
-    efforts.push({ kind: 'climb', name: overlapping[0]?.name, evidence: 'measured', ...found })
+    // One lying inside a named climb takes its name too, for display alone.
+    const named = overlapping[0]?.name
+    const lent = named ? undefined : hostOf(found)?.name
+    efforts.push({ kind: 'climb', name: named ?? lent, borrowed: named ? overlapping[0]!.borrowed : Boolean(lent), evidence: 'measured', ...found })
   }
   for (const ramp of steepRamps(edges)) {
     const host = efforts.find(effort => overlapM(effort, ramp) >= (ramp.toM - ramp.fromM) / 2)
     if (!host) {
       // A named climb too gentle or short on its published facts still names its ramp, which is what groups its passes.
-      const named = ride.climbs.find(climb => overlapM({ fromM: climb.rideFromKm * 1000, toM: climb.rideToKm * 1000 }, ramp) >= (ramp.toM - ramp.fromM) / 2)
-      efforts.push({ kind: 'ramp', name: named?.name, evidence: 'measured', ...ramp })
+      efforts.push({ kind: 'ramp', name: hostOf(ramp)?.name, evidence: 'measured', ...ramp })
     } else if (ramp.gradePercent > (host.steep?.gradePercent ?? host.gradePercent!)) host.steep = ramp
   }
   return efforts.sort((a, b) => a.fromM - b.fromM || a.toM - b.toM)
@@ -194,7 +202,7 @@ function toPass(ride: RecommendRide, group: Placed[]): SectionPass {
     fromM: group[0]!.fromM,
     toM: endM,
     lap: ride.laps > 1 && lap >= 0 ? lap + 1 : undefined,
-    efforts: group.map(({ id, ...effort }) => effort),
+    efforts: group.map(({ id, borrowed, ...effort }) => effort),
     gapsM
   }
 }
@@ -248,7 +256,7 @@ function sectionGroups(ride: RecommendRide, edges: ElevationEdge[], totalM: numb
   ].sort((a, b) => a[0]!.fromM - b[0]!.fromM)
 }
 
-/** Every single pass of every section, not only the ones the Briefing shortlists. */
+/** Every single pass of every section, not only those of the shortlisted Key sections. */
 export function sectionPasses(ride: RecommendRide, edges: ElevationEdge[], totalM: number): SectionPass[] {
   return sectionGroups(ride, edges, totalM).map(group => toPass(ride, group))
 }

@@ -119,6 +119,13 @@
   --color-rough: var(--ui-surface-rough);
   --color-tarmac: var(--ui-border-accented);
 
+  /* The gradient steps of a Key section and of the finish profile, 2-4% to
+     8%+ (see `gradeSteps.ts`): a heat scale, monotone in lightness. */
+  --color-grade-1: var(--ui-grade-1);
+  --color-grade-2: var(--ui-grade-2);
+  --color-grade-3: var(--ui-grade-3);
+  --color-grade-4: var(--ui-grade-4);
+
   /* The neutral inks and rules as colours too, for what Nuxt UI's text- and
      border-only names cannot reach: an SVG stroke or fill, an underline. */
   --color-ink: var(--ui-text-highlighted);
@@ -148,6 +155,10 @@
   --ui-error: var(--ui-color-error-800);
   --ui-surface-dirt: #9A6E14;
   --ui-surface-rough: #9A4A38;
+  --ui-grade-1: #C9A80C;
+  --ui-grade-2: #C56C0C;
+  --ui-grade-3: #AD3418;
+  --ui-grade-4: #6E1640;
 
   --ui-bg: var(--ui-color-neutral-50);
   --ui-bg-muted: #FFFFFF;
@@ -174,6 +185,10 @@
   --ui-error: var(--ui-color-error-400);
   --ui-surface-dirt: #D2A24A;
   --ui-surface-rough: #D08C7A;
+  --ui-grade-1: #EBD98C;
+  --ui-grade-2: #E8A04C;
+  --ui-grade-3: #D9603F;
+  --ui-grade-4: #B03A5B;
 
   --ui-bg: var(--ui-color-neutral-950);
   --ui-bg-muted: var(--ui-color-neutral-900);

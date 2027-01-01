@@ -8,7 +8,12 @@ const RACE = '/events/zrl-2026-27/round-1-week-3'
 /** Where figure-8's one Zwift KOM pass starts, km. */
 const ZWIFT_KOM_KM = 21.968
 
-const card = (page: Page) => page.getByRole('region', { name: /briefing/i })
+/** The course section, whose heading says "The course" on a route and "Race briefing" on a race. */
+const card = (page: Page) => page.getByRole('region', { name: /^(The course|Race briefing)/ })
+const compareButtons = (page: Page) => card(page).getByRole('button', { name: /^Compare setups on / })
+/** The compare buttons of one Key section's passes. */
+const sectionButtons = (page: Page, number: number) => card(page).getByRole('list', { name: 'Key sections', exact: true })
+  .getByRole('listitem').filter({ hasText: `Key section ${number}.` }).getByRole('button')
 const toggle = (page: Page) => card(page).getByRole('button', { name: 'Compare setups', exact: true })
 const effort = (page: Page) => card(page).getByRole('combobox', { name: 'Effort' })
 const frame = (page: Page, side: 'A' | 'B') => card(page).getByRole('combobox', { name: `Setup ${side} frame` })
@@ -37,7 +42,9 @@ test.describe('setup comparison', () => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     const requests = compareRequests(page)
     await visit(page, ROUTE)
-    await expect(card(page)).toHaveCount(0)
+    await expect(card(page)).toBeVisible()
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(compareButtons(page)).toHaveCount(0)
 
     await visit(page, RACE)
     await expect(toggle(page)).toHaveAttribute('aria-expanded', 'false')
@@ -53,10 +60,10 @@ test.describe('setup comparison', () => {
     await seedPreferences(page, { showBriefings: 'all' })
     const requests = compareRequests(page)
     await visit(page, ROUTE)
-    await expect(card(page).getByText(/Finish:/)).toBeVisible()
+    await expect(toggle(page)).toBeVisible()
     expect(requests).toEqual([])
 
-    await card(page).getByRole('button', { name: 'Compare final 300 m' }).press('Enter')
+    await card(page).getByRole('button', { name: /^Compare setups on Final 300 m/ }).press('Enter')
     await expect(effort(page)).toBeFocused()
     await expect(effort(page)).toHaveValue('f:300')
     await expect(result(page)).toContainText('Final 300 m', SLOW)
@@ -87,7 +94,7 @@ test.describe('setup comparison', () => {
   test('tables a key section so the stretches add up to the whole ride', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
     await visit(page, ROUTE)
-    await card(page).getByRole('button', { name: /^Compare setups on Key section 1,/ }).first().click()
+    await sectionButtons(page, 1).first().click()
     await expect(effort(page)).not.toHaveValue('')
     const target = await effort(page).inputValue()
     const pick = await (async () => {
@@ -130,6 +137,15 @@ test.describe('setup comparison', () => {
     await expectNoHorizontalOverflow(page)
   })
 
+  test('opens the effort a chip names where two share the road', async ({ page }) => {
+    await seedPreferences(page, { showBriefings: 'all' })
+    // The gravel here lies on a climb, 13.4 km from the line.
+    await visit(page, '/routes/mech-isle-mayhem')
+    await card(page).getByRole('button', { name: 'Compare setups on Gravel, 13.4 km to go' }).click()
+    await expect(effort(page)).toBeFocused()
+    await expect(effort(page).locator('option:checked')).toHaveText(/^Gravel · /, SLOW)
+  })
+
   test('takes the climb trade to its exact pass and pair', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
     let pair: { a: string, b: string } | undefined
@@ -156,7 +172,8 @@ test.describe('setup comparison', () => {
     await visit(page, `${ROUTE}?compare=f%3A500`)
     const view = page.getByRole('button', { name: 'View shared comparison' })
     await expect(view).toBeVisible()
-    await expect(card(page)).toHaveCount(0)
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(compareButtons(page)).toHaveCount(0)
     expect(requests).toEqual([])
 
     await view.click()

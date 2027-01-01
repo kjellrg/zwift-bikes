@@ -307,7 +307,9 @@ test.describe('race recommendation', () => {
     // The profile is the hero now, drawn once, with the scoring passes starred on it.
     await expect(tab(page, 'Elevation')).toHaveCount(0)
     await expect(hero(page)).toBeVisible()
-    await expect(hero(page)).toContainText('★')
+    // One star per scoring pass, whatever else is named there.
+    await expect(hero(page).locator('[data-scoring-star]').first()).toHaveText('★')
+    await expect(hero(page).locator('[data-scoring-star]')).toHaveCount(7)
   })
 
   test('plans the paceline for a team time trial, where TT frames are legal', async ({ page }) => {
@@ -359,8 +361,8 @@ test.describe('race recommendation', () => {
     await expect(recommendation(page)).toHaveCount(0)
     // The one widening action, where the empty table would be.
     await expect(page.locator('#ride-ranking').getByRole('button', { name: 'Clear the search' })).toBeVisible()
-    // The Fact row and the hero read only the Ride, so they are still there with nothing ranked.
-    await expect(page.getByRole('heading', { level: 2, name: 'The course' })).toBeVisible()
+    // The facts and the hero read only the Ride, so they are still there with nothing ranked.
+    await expect(page.getByRole('heading', { level: 2, name: /^Race briefing/ })).toBeVisible()
     await expect(facts(page)).toBeVisible()
     await expect(hero(page)).toBeVisible()
   })

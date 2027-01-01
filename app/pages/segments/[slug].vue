@@ -183,9 +183,13 @@ if (statement.value) {
 
     <RankingPageBody :page="rankingPage">
       <template #course>
-        <RideFactRow
+        <CourseSection
+          title="The course"
           :facts="statement.facts"
           :surface="statement.surface"
+          :ride="liveRide"
+          :name="segmentData.name"
+          :enclosing-climb="statement.enclosingClimb"
         >
           <li>{{ statement.timingNote }}</li>
           <!-- The host routes: how a rider moves on from one stretch to a whole ride. -->
@@ -208,13 +212,7 @@ if (statement.value) {
             v-if="tttPlan"
             :plan="tttPlan"
           />
-        </RideFactRow>
-
-        <CourseHero
-          v-if="liveRide"
-          :ride="liveRide"
-          :name="segmentData.name"
-        />
+        </CourseSection>
       </template>
 
       <template #rider="card">

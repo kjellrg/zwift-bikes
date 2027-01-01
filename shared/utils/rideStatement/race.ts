@@ -21,7 +21,7 @@ import {
 import { formatRaceDate, formatRaceDateRange } from '../raceDates'
 import { raceFormatRules, type RaceFormatRules } from '../raceRules'
 import { rideRulesForFormat, type Ride } from '../recommendQuery'
-import { climbCountFact, distanceLabel, namedClimbCounts, surfaceCoverageNote, surfaceSplit, type RideFact } from '../rideFacts'
+import { distanceLabel, surfaceCoverageNote, surfaceSplit, type RideFact } from '../rideFacts'
 import { runRaceNotice, type RunRaceNotice } from '../runRaceNotice'
 import { formatDistance, formatElevation } from '../units'
 import type { RideStatementBase } from './types'
@@ -268,13 +268,11 @@ export function raceStatement({ season, race, groupIndex, resolvedRide, today, s
   const totals = ride?.totals
   const distanceKm = totals?.distanceKm ?? group?.officialDistanceKm
   const elevationM = totals?.elevationM ?? group?.officialElevationM
-  const climbs = course ? climbCountFact(namedClimbCounts(course.terrain)) : undefined
   const facts: RideFact[] = [
     ...(distanceKm !== undefined ? [{ value: formatDistance(distanceKm), label: distanceLabel({ leadInKm: totals?.leadInDistanceKm ?? 0 }) }] : []),
     ...(elevationM !== undefined ? [{ value: formatElevation(elevationM), label: 'of climbing' }] : []),
     { value: String(laps), label: laps === 1 ? 'lap' : 'laps' },
-    ...(course ? [{ value: `${course.terrain.climbRatio.toFixed(1)} m/km`, label: 'climb ratio' }] : []),
-    ...(climbs ? [climbs] : [])
+    ...(course ? [{ value: `${course.terrain.climbRatio.toFixed(1)} m/km`, label: 'climb ratio' }] : [])
   ]
 
   // Both are shown when they differ rather than quietly picking one: the

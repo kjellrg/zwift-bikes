@@ -48,9 +48,9 @@ export interface RideStatementBase {
   reportItem: string
   /** What the report line leads with where the URL does not say it; a route has none. */
   reportSubject: string | undefined
-  /** The Fact row's cells (see **Fact row**). */
+  /** The Fact row's facts (see **Fact row**). */
   facts: RideFact[]
-  /** The Fact row's surface cell; absent for a course with no surface mix. */
+  /** The surface legend's split; absent for a course with no surface mix. */
   surface: SurfaceSplit | undefined
   /** The Race format rules, wherever the Ride carries a format. */
   rules: RaceFormatRules | undefined

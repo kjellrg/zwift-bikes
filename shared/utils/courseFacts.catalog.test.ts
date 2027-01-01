@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { getRouteBySlug } from './catalog'
 import { courseFacts } from './courseFacts'
+import { finishLabel } from './courseFinish'
 import { passText } from './courseKeySections'
 import { rideForRoute } from './recommendRide'
 
@@ -22,7 +23,7 @@ const FIXTURES = [
     route: 'the-6-train-rev',
     laps: 1,
     spacing: { samples: 26, medianGapM: 207, widestGapM: 677 },
-    finish: 'Last 300 m: +4.7%',
+    finish: { name: 'Finish', detail: 'Last 300 m: +4.7%' },
     windows: ['+1%', '+4.7%'],
     sections: [{ passes: ['Ramp · 140 m at +6.5%'], toGoM: 0 }]
   },
@@ -31,7 +32,7 @@ const FIXTURES = [
     route: 'tire-bouchon',
     laps: 1,
     spacing: { samples: 175, medianGapM: 204, widestGapM: 5824 },
-    finish: 'Uphill approach, flat finish.',
+    finish: { name: 'Flat finish', detail: 'Uphill approach', when: 'Last 300 m: +3.2%' },
     windows: ['+4.2%', '+3.5%', '+3.2%', '-1.9%'],
     sections: [
       { passes: ['Petit KOM · 2.7 km at +4%'], toGoM: 31121 },
@@ -45,7 +46,7 @@ const FIXTURES = [
     route: 'tempus-fugit',
     laps: 1,
     spacing: { samples: 13, medianGapM: 649, widestGapM: 4621 },
-    finish: 'Finish elevation unavailable.',
+    finish: { name: 'Finish', detail: 'Gradient not measured' },
     windows: [],
     sections: []
   },
@@ -54,7 +55,7 @@ const FIXTURES = [
     route: 'greater-london-8',
     laps: 1,
     spacing: { samples: 80, medianGapM: 228, widestGapM: 2275 },
-    finish: 'Last 300 m: +0.1%',
+    finish: { name: 'Finish', detail: 'Last 300 m: +0.1%' },
     windows: ['+0.3%', '+0.1%', '+0.1%'],
     sections: [
       { passes: ['Box Hill · 3 km at +4.3% · then after 550 m: Ramp · 200 m at +8.1%'], toGoM: 4832 },
@@ -66,7 +67,7 @@ const FIXTURES = [
     route: 'road-to-sky',
     laps: 1,
     spacing: { samples: 61, medianGapM: 247, widestGapM: 1009 },
-    finish: 'Last 500 m: +6.9%',
+    finish: { name: 'Finish', detail: 'Last 500 m: +6.9%' },
     windows: ['+7.4%', '+6.9%'],
     sections: [
       { passes: ['Gravel · 3.4 km'], toGoM: 12795 },
@@ -78,7 +79,7 @@ const FIXTURES = [
     route: 'jungle-circuit',
     laps: 1,
     spacing: { samples: 27, medianGapM: 286, widestGapM: 989 },
-    finish: 'Last 500 m: +0.6%',
+    finish: { name: 'Finish', detail: 'Last 500 m: +0.6%' },
     windows: ['-0.3%', '+0.6%'],
     sections: [
       { passes: ['Gravel · 2.7 km'], toGoM: 4560 },
@@ -91,7 +92,7 @@ const FIXTURES = [
     route: 'hilly-route',
     laps: 3,
     spacing: { samples: 40, medianGapM: 209, widestGapM: 949 },
-    finish: 'Last 500 m: -0.6%',
+    finish: { name: 'Finish', detail: 'Last 500 m: -0.6%' },
     windows: ['-1.4%', '-0.6%'],
     sections: [{ passes: Array(3).fill('Zwift KOM · 890 m at +5%, ramp +6.5% over 280 m'), toGoM: 7359 }]
   },
@@ -101,7 +102,7 @@ const FIXTURES = [
     route: 'glasgow-crit-six',
     laps: 1,
     spacing: { samples: 91, medianGapM: 151, widestGapM: 693 },
-    finish: 'Last 500 m: +0.1%',
+    finish: { name: 'Finish', detail: 'Last 500 m: +0.1%' },
     windows: ['-0.6%', '+0.1%'],
     sections: [{ passes: ['+6.2%', '+6.7%', '+7.3%', '+6.8%', '+7.2%', '+6.2%'].map((grade, i) => `The Clyde Kicker · ${[130, 130, 120, 130, 110, 130][i]} m at ${grade}`), toGoM: 1652 }]
   }
@@ -115,7 +116,7 @@ describe('course facts on catalog courses', () => {
     const result = courseFacts(rideForRoute(route, laps))
 
     expect({ samples: profile.length, medianGapM: Math.round(gaps[gaps.length >> 1]!), widestGapM: Math.round(gaps.at(-1)!) }).toEqual(spacing)
-    expect(result.finish.headline).toBe(finish)
+    expect(finishLabel(result.finish)).toEqual(finish)
     expect(result.finish.windows.filter(w => w.gradePercent !== undefined).map(w => w.text.split(': ')[1])).toEqual(windows)
     expect(result.keySections.map(s => ({ passes: s.passes.map(passText), toGoM: Math.round(s.distanceToGoM) }))).toEqual(sections)
   })

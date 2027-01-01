@@ -461,7 +461,7 @@ describe('a twin says everything its page\'s Ride statement says', () => {
       `# ${statement.question}`,
       statement.rideName,
       ...statement.facts.map(fact => `${fact.value} ${fact.label}`),
-      ...(statement.surface?.allTarmac ? ['All tarmac'] : statement.surface?.key.map(entry => entry.text) ?? [])
+      ...(statement.surface?.key.map(entry => entry.text) ?? [])
     ]
   }
 

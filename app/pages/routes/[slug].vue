@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { PublishableRace } from '../../../shared/utils/events'
-import { courseFacts } from '#shared/utils/courseFacts'
 import { routeStatement } from '#shared/utils/rideStatement'
-import { briefingMarkers } from '../../utils/briefingMarkers'
 import type { Ride } from '../../utils/recommendRequest'
 
 const route = useRoute()
@@ -17,23 +15,22 @@ const includeLeadIn = ref(true)
 watch(slug, () => {
   includeLeadIn.value = true
 })
-const { showBriefing, linkPending, reveal } = useSetupComparison('route', () => slug.value)
+useSetupComparison('route', () => slug.value)
 const ride = computed<Ride>(() => ({
   course: { kind: 'route', slug: slug.value },
   laps: laps.value,
   ...(includeLeadIn.value ? {} : { includeLeadIn: false })
 }))
 
-// The route the rider has selected, which the Ride statement, the Fact row
-// and the Course hero describe. The same lookup the ranking makes for its
+// The route the rider has selected, which the Ride statement and the course
+// section describe. The same lookup the ranking makes for its
 // Applied course, under the same key - see `useCourse`. Declared before the
 // ranking page module, whose statement is built from it.
 const { ready: courseReady, course: routeData, error: routeError } = useCourse(() => ride.value.course)
 
 // The live Ride resolved: the laps the picker shows. The Course hero draws
-// it and the Ride statement's Fact row counts it, so the two cannot disagree.
+// it and the Ride statement's facts count it, so the two cannot disagree.
 const liveRide = useResolvedRide(() => ride.value, () => routeData.value)
-const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
 
 const siteConfig = useSiteConfig()
 // Everything this page shows about its Ranking - see `useRankingPage` - and
@@ -124,11 +121,15 @@ onMounted(() => {
 
     <RankingPageBody :page="rankingPage">
       <template #course>
-        <!-- `laps` (the picker), not the applied lap count: the Fact row and the
-             hero describe the ride the rider has chosen, and are Ride-only. -->
-        <RideFactRow
+        <!-- `laps` (the picker), not the applied lap count: the course section
+             describes the ride the rider has chosen. -->
+        <CourseSection
+          title="The course"
           :facts="statement.facts"
           :surface="statement.surface"
+          :ride="liveRide"
+          :name="routeData.name"
+          :comparison="{ ride, request: rankingPage.request }"
         >
           <li v-if="statement.coverageNote">
             {{ statement.coverageNote }}
@@ -152,31 +153,7 @@ onMounted(() => {
             v-if="tttPlan"
             :plan="tttPlan"
           />
-        </RideFactRow>
-
-        <CourseHero
-          v-if="liveRide"
-          :ride="liveRide"
-          :name="routeData.name"
-          :markers="briefingMarkers(briefingFacts)"
-        />
-      </template>
-
-      <template
-        v-if="briefingFacts || linkPending"
-        #briefing
-      >
-        <BriefingCard
-          v-if="briefingFacts"
-          :title="laps > 1 ? `Route briefing · ${laps} laps` : 'Route briefing'"
-          :ride="ride"
-          :facts="briefingFacts"
-          :request="rankingPage.request"
-        />
-        <SharedComparisonPrompt
-          v-else
-          @show="reveal"
-        />
+        </CourseSection>
       </template>
 
       <template #rider="card">

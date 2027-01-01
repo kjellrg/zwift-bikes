@@ -33,8 +33,7 @@ export interface FinishFacts {
   approach?: FinishGrade
   /** The shortest supported window at the line. */
   line?: FinishGrade & { spanM: number }
-  headline: string
-  /** The window the headline states; absent when it states something else. */
+  /** The window the finish's wording states; absent where it describes approach and line, or nothing is measured. */
   headlineWindowM?: number
 }
 
@@ -81,12 +80,26 @@ export function finishFacts(edges: ElevationEdge[], totalM: number): FinishFacts
 
   const spanM = Math.min(FINISH_PROFILE_M, totalM)
   const described = approach && line?.spanM === 100 ? { approach, line } : undefined
-  const headline = !shortest
-    ? 'Finish elevation unavailable.'
-    : described
-      ? `${described.approach.shape[0]!.toUpperCase()}${described.approach.shape.slice(1)} approach, ${described.line.shape} finish.`
-      : shortest.text
   const headlineWindowM = described ? undefined : shortest?.lengthM
 
-  return { spanM, profile: finishProfile(edges, totalM, spanM), windows, approach, line, headline, headlineWindowM }
+  return { spanM, profile: finishProfile(edges, totalM, spanM), windows, approach, line, headlineWindowM }
+}
+
+export interface FinishLabel {
+  name: string
+  detail: string
+  /** The last 300 m, beside a described approach and line. */
+  when?: string
+}
+
+const capital = (shape: FinishShape) => `${shape[0]!.toUpperCase()}${shape.slice(1)}`
+
+/** The finish in words. "Flat" and "uphill" are only said of an approach and a line that are both measured closely enough. */
+export function finishLabel({ approach, line, windows, headlineWindowM }: FinishFacts): FinishLabel {
+  if (approach && line && headlineWindowM === undefined) {
+    const last300 = windows.find(window => window.lengthM === 300 && window.gradePercent !== undefined)
+    return { name: `${capital(line.shape)} finish`, detail: `${capital(approach.shape)} approach`, when: last300?.text }
+  }
+  const stated = windows.find(window => window.lengthM === headlineWindowM)
+  return { name: 'Finish', detail: stated?.text ?? 'Gradient not measured' }
 }

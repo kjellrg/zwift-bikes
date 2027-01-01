@@ -1,10 +1,5 @@
 import type { InjectionKey, Ref } from 'vue'
-
-/** A shortcut into the comparison, resolved to a Target effort on the Applied Ride. */
-export type CompareShortcut
-  = { id: string }
-    | { fromM: number, toM: number }
-    | { climbSlug: string, fromKm: number }
+import type { CompareShortcut } from '../utils/compareShortcut'
 
 /** The manual pair, each side a `frameId:wheelKey`; a link may name only one. */
 export interface ComparePins { a?: string, b?: string }
@@ -78,6 +73,4 @@ export function useSetupComparison(page: 'route' | 'race', slug: () => string) {
       replaceQuery({ compare: shared, a: shared && pins?.a, b: shared && pins?.b })
     })
   })
-
-  return state
 }

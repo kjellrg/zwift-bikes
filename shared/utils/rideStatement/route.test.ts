@@ -48,8 +48,7 @@ describe('routeStatement', () => {
     expect(one.facts).toEqual([
       { value: '9.7 km', label: 'with the 0.5 km lead-in' },
       { value: '110 m', label: 'of climbing' },
-      { value: '11.9 m/km', label: 'climb ratio' },
-      { value: '1', label: 'named climb, 1 sprint' }
+      { value: '11.9 m/km', label: 'climb ratio' }
     ])
     expect(one.surface?.key.map(entry => entry.text)).toEqual(['95.3% tarmac', '4.7% cobbles and wood'])
     expect(one.coverageNote).toBeUndefined()

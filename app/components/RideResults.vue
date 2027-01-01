@@ -15,14 +15,14 @@ import { rankingEvidence } from '../utils/rankingResults'
  * of it: twelve of the seventeen commits that touched the route page since
  * August touched all three at once, each one writing the same behaviour out
  * three times. What stays with a page is what is genuinely its own - its
- * header, its selection control, its Fact row and Course hero, its Rider
+ * header, its selection control, its course section, its Rider
  * card's page-specific facts, its course analysis, and the decision of
  * whether there is a ranking to show at all.
  *
- * The page's Fact row and Course hero are drawn here all the same, through
- * the `course` slot, because their place is between the answer band and the
+ * The page's course section is drawn here all the same, through the
+ * `course` slot, because its place is between the answer band and the
  * Ranking: a rider reads the title, the answer, who it was timed for and
- * then the course. This component only places them, under "The course".
+ * then the course. This component only places it.
  *
  * There is deliberately no page-kind prop. Every page-specific difference
  * here is a slot or a prop; a `kind` would be a licence to grow a branch per
@@ -197,23 +197,10 @@ const evidence = computed(() => rankingEvidence({
     </div>
   </div>
 
-  <!-- The course and then the Briefing, both below the answer band, so
-       neither pushes the time off a phone's first screen. Nothing here
-       waits for the Ranking: the course is the Ride's. -->
-  <section
-    v-if="$slots.course"
-    aria-labelledby="ride-course-heading"
-    class="mt-8 border-t border-default pt-5"
-  >
-    <h2
-      id="ride-course-heading"
-      class="text-lg font-semibold font-heading text-highlighted"
-    >
-      The course
-    </h2>
-    <slot name="course" />
-  </section>
-  <slot name="briefing" />
+  <!-- The page's course section, below the answer band so it does not push
+       the time off a phone's first screen. It waits for no Ranking: the course
+       is the Ride's. -->
+  <slot name="course" />
 
   <div
     v-if="!isFirstLoad"

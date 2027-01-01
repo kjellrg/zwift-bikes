@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { RAMP_MIN_PERCENT } from '#shared/utils/courseClimbing'
 import { FINISH_SLOPE_PERCENT, type FinishFacts } from '#shared/utils/courseFinish'
 import { distanceText, gradeText } from '#shared/utils/courseWording'
+import { GRADE_STEPS, gradeStep } from '../utils/gradeSteps'
 
 /**
  * The measured profile up to the line, drawn and in words. Each stretch's
@@ -23,18 +23,18 @@ const MARKERS_M = [2500, 1000, 500, 300]
  */
 const LABEL_ROWS: Record<number, number> = { 1000: 0, 500: 1, 300: 2, 0: 3 }
 
-const GRADES = {
-  downhill: { label: 'Downhill', range: `-${FINISH_SLOPE_PERCENT}% or steeper`, stroke: 'text-primary', swatch: 'bg-primary' },
-  flat: { label: 'Flat', range: `within ${FINISH_SLOPE_PERCENT}%`, stroke: 'text-muted', swatch: 'bg-(--ui-text-muted)' },
-  uphill: { label: 'Uphill', range: `${FINISH_SLOPE_PERCENT}% to ${RAMP_MIN_PERCENT}%`, stroke: 'text-warning', swatch: 'bg-warning' },
-  steep: { label: 'Steep', range: `${RAMP_MIN_PERCENT}% or more`, stroke: 'text-error', swatch: 'bg-error' }
-}
+const GRADES = [
+  { band: 'downhill', label: 'Downhill', range: `-${FINISH_SLOPE_PERCENT}% or steeper`, stroke: 'stroke-primary', swatch: 'bg-primary' },
+  { band: 'flat', label: 'Flat', range: `within ${FINISH_SLOPE_PERCENT}%`, stroke: 'stroke-ink-muted', swatch: 'bg-(--ui-text-muted)' },
+  ...[...GRADE_STEPS].reverse().map(entry => ({ band: `grade-${entry.step}`, label: entry.label, range: undefined, stroke: entry.stroke, swatch: entry.bg }))
+]
 
-function gradeBand(percent: number): keyof typeof GRADES {
-  if (percent >= RAMP_MIN_PERCENT) return 'steep'
-  if (percent >= FINISH_SLOPE_PERCENT) return 'uphill'
+function gradeBand(percent: number): string {
+  const step = gradeStep(percent)
+  if (step) return `grade-${step}`
   return percent <= -FINISH_SLOPE_PERCENT ? 'downhill' : 'flat'
 }
+const strokeOf = (band: string) => GRADES.find(grade => grade.band === band)!.stroke
 
 const titleId = useId()
 
@@ -221,9 +221,8 @@ const sampleCount = computed(() => props.finish.profile.reduce((sum, points) => 
               :key="at"
               :d="segment.d"
               :data-grade="segment.band"
-              :class="GRADES[segment.band].stroke"
+              :class="strokeOf(segment.band)"
               fill="none"
-              stroke="currentColor"
               stroke-width="3"
               stroke-linecap="round"
               vector-effect="non-scaling-stroke"
@@ -276,8 +275,8 @@ const sampleCount = computed(() => props.finish.profile.reduce((sum, points) => 
       class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs"
     >
       <li
-        v-for="(grade, band) in GRADES"
-        :key="band"
+        v-for="grade in GRADES"
+        :key="grade.band"
         class="flex items-center gap-1.5"
       >
         <span
@@ -286,7 +285,10 @@ const sampleCount = computed(() => props.finish.profile.reduce((sum, points) => 
           aria-hidden="true"
         />
         <span class="font-medium text-highlighted">{{ grade.label }}</span>
-        <span class="text-muted">{{ grade.range }}</span>
+        <span
+          v-if="grade.range"
+          class="text-muted"
+        >{{ grade.range }}</span>
       </li>
     </ul>
     <p class="mt-1 text-xs text-muted">

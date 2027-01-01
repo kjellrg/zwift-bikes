@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { RouteClimb, RouteWithMeta, SurfaceSegment } from '../types/catalog'
 import { courseFacts } from './courseFacts'
+import { finishLabel } from './courseFinish'
 import { passText, toGoText } from './courseKeySections'
 import { rideForRoute } from './recommendRide'
 
@@ -51,7 +52,7 @@ describe('Finish', () => {
     const result = facts({ lapKm: 2, profile: dense([[0, 10], [1900, 10], [2000, 14]]) })
 
     expect(grades(result)).toEqual([0.4, 0.8, 1.33, 4])
-    expect(result.finish.headline).toBe('Flat approach, uphill finish.')
+    expect(finishLabel(result.finish)).toMatchObject({ name: 'Uphill finish', detail: 'Flat approach' })
     expect(result.finish.headlineWindowM).toBeUndefined()
     expect(result.finish.windows.map(w => w.text)).toEqual(['Last 1 km: +0.4%', 'Last 500 m: +0.8%', 'Last 300 m: +1.3%', 'Last 100 m: +4%'])
   })
@@ -102,7 +103,7 @@ describe('Finish', () => {
     const result = facts({ lapKm: 2, profile: [...dense([[0, 0], [1800, 0]]), [2000, 9]] })
 
     expect(result.finish.line).toMatchObject({ spanM: 300, shape: 'uphill' })
-    expect(result.finish.headline).toBe('Last 300 m: +3%')
+    expect(finishLabel(result.finish)).toEqual({ name: 'Finish', detail: 'Last 300 m: +3%' })
     expect(result.finish.headlineWindowM).toBe(300)
     expect(result.finish.windows[3]!.text).toBe('Last 100 m: unavailable (elevation samples are too far apart)')
   })
@@ -111,7 +112,7 @@ describe('Finish', () => {
     const result = facts({ lapKm: 2, profile: dense([[0, 0], [1950, 0]]) })
 
     expect(grades(result)).toEqual(['not-measured', 'not-measured', 'not-measured', 'not-measured'])
-    expect(result.finish.headline).toBe('Finish elevation unavailable.')
+    expect(finishLabel(result.finish)).toEqual({ name: 'Finish', detail: 'Gradient not measured' })
     expect(result.finish.headlineWindowM).toBeUndefined()
     expect(result.finish.line).toBeUndefined()
   })
@@ -145,7 +146,7 @@ describe('Finish', () => {
   it('says nothing about elevation from aggregate or named-climb data', () => {
     const result = facts({ lapKm: 20, climbs: [climb('KOM', 18, 20, 5)] })
 
-    expect(result.finish.headline).toBe('Finish elevation unavailable.')
+    expect(finishLabel(result.finish)).toEqual({ name: 'Finish', detail: 'Gradient not measured' })
     expect(result.finish.profile).toEqual([])
   })
 })

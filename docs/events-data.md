@@ -92,15 +92,17 @@ Zwift doesn't publish the upgrade stage an assigned bike is ridden at. The page 
 
 ## Race briefing
 
-The briefing follows the selected group's mapped route and organiser laps.
-Keep organiser advice in the notes and every scoring segment in the scoring
-list: the numbered sections are course highlights, not a scoring schedule.
-An unmapped group has no briefing. A positioned climb can still appear when
-the elevation samples near the line are too sparse for a finish grade.
+A race page's course section follows the selected group's mapped route and
+organiser laps. The race's `note` ("How this race tends to play out") and its
+PowerUps line sit in it, under the profile. Keep organiser advice in the notes
+and every scoring segment in the scoring list: the Key sections are course
+highlights, not a scoring schedule. An unmapped group has the notes but no
+profile or Key sections. A positioned climb can still appear when the
+elevation samples near the line are too sparse for a finish grade.
 
-In Profile, **Show briefings** controls the briefing card, its course profile
-markers and **Compare setups** together: races only (default), races
-and routes, or off.
+In Profile, **Show briefings** controls the compare buttons, **Finish
+details** and **Compare setups** together: races only (default), races and
+routes, or off. The profile's marks and the Key sections list always show.
 
 **Compare setups** follows the ranking's rules, filters, search and Garage (including
 its fallback to all equipment when the Garage has none), not the Garage panel's

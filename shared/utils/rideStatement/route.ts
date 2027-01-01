@@ -1,7 +1,7 @@
 import type { RecommendRide } from '../../types/recommendRide'
 import { TERRAIN_LABELS } from '../courseLabels'
 import { rideDescription } from '../rideDescription'
-import { climbCountFact, distanceLabel, namedClimbCounts, surfaceCoverageNote, surfaceSplit } from '../rideFacts'
+import { distanceLabel, surfaceCoverageNote, surfaceSplit } from '../rideFacts'
 import { computeRouteTotals } from '../routeLaps'
 import { formatDistance, formatElevation } from '../units'
 import type { RideStatementAnswer, RideStatementBase } from './types'
@@ -38,7 +38,6 @@ export function routeStatement({ ride, siteUrl, answer }: RouteStatementInputs):
   // The head and the share card describe the clean link, so they never lose
   // the lead-in a rider has left out of this Ride.
   const oneLap = computeRouteTotals(ride.catalogRoute, 1)
-  const climbs = climbCountFact(namedClimbCounts(route.terrain))
   return {
     kind: 'route',
     rideName: `${name} in ${world}`,
@@ -77,8 +76,7 @@ export function routeStatement({ ride, siteUrl, answer }: RouteStatementInputs):
     facts: [
       { value: formatDistance(totals.distanceKm), label: route.lap || totals.leadInDistanceKm > 0 ? distanceLabel({ laps, leadInKm: totals.leadInDistanceKm }) : 'distance' },
       { value: formatElevation(totals.elevationM), label: 'of climbing' },
-      { value: `${route.terrain.climbRatio.toFixed(1)} m/km`, label: 'climb ratio' },
-      ...(climbs ? [climbs] : [])
+      { value: `${route.terrain.climbRatio.toFixed(1)} m/km`, label: 'climb ratio' }
     ],
     surface: surfaceSplit(route.surface.composition),
     rules: undefined,

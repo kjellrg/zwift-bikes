@@ -64,11 +64,11 @@ The Ranking accepted for display, together with the rider and Ride, Directed sea
 _Avoid_: current results, result snapshot, accepted response
 
 **Briefing**:
-A short account of a Ride's Key sections and Finish, with the Setup comparison on them. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
+The part of a Ranking page's course section that the Briefings setting shows or hides: the compare buttons on the Key sections and the Finish, the Finish details and the Setup comparison. A Race briefing is also what a race page calls the whole section, for the selected Category group's course. What the section says about the course itself - the Key sections and the Finish, marked on the profile and listed - shows whatever the setting.
 _Avoid_: race plan, prediction
 
 **Key section**:
-A stretch of a Ride worth calling out for its gradient, surface, repetition or proximity to the Finish. It need not score points, and calling it out does not predict a split in the bunch.
+A stretch of a Ride worth calling out for its gradient, surface, repetition or proximity to the Finish. It need not score points, and calling it out does not predict a split in the bunch. The Course hero marks every pass of it, coloured by the gradient along it, and labels it once, at its last pass. A measured climb lying inside a named climb is called by that climb's name, and on a climb segment's page the climbing is called by the segment's; neither changes which sections there are.
 _Avoid_: decisive section, attack point
 
 **Finish**:
@@ -112,7 +112,7 @@ A Discovery page that lists every Ride in one of the game's worlds: its routes, 
 _Avoid_: hub, world hub, world landing page, world index
 
 **Ranking page**:
-A page that ranks one Ride: a route, a segment or a Race. It reads in the same order on every one: the title with its selection control, the answer, the rider it was timed for, the course (the Fact row and Course hero), and then the rest of the Ranking results and the analysis of rank 1. A Category group with no catalog route has no answer, so its Fact row stays under the title. It is the counterpart of a Discovery page, which lists Rides and ranks none.
+A page that ranks one Ride: a route, a segment or a Race. It reads in the same order on every one: the title with its selection control, the answer, the rider it was timed for, the course (one section: the Fact row, the Course hero, the Key sections and the Briefing), and then the rest of the Ranking results and the analysis of rank 1. A Category group with no catalog route has no answer, so its course section, with only the facts and the race's notes, stays under the title. It is the counterpart of a Discovery page, which lists Rides and ranks none.
 _Avoid_: detail page, ride page, results page
 
 **Standings**:
@@ -224,11 +224,11 @@ The Applied rider on every ranking page, above the course. A rider whose profile
 _Avoid_: rider strip, adjust effort, slider box, settings panel
 
 **Fact row**:
-The plain-text numbers a rider chooses a Ride by, set under the answer and the Rider card with the course: distance, elevation, climb ratio, surface shares, climb count, and the Ride-only notes beneath them (a segment's timing scope and host routes, a lap count with its lead-in, the TTT line). It renders from the Ride alone, so it is there with zero matches and during a refresh, and it carries no badges: classification is text, only status is coloured.
+The numbers a rider chooses a Ride by, as one plain line on the course section's heading: distance (with the lead-in or the lap count), elevation, laps on a race, climb ratio, or a segment's length and average grade. The Ride-only notes follow beneath it (a segment's timing scope and host routes, the TTT line); the surface shares are the legend under the Course hero. It renders from the Ride alone, so it is there with zero matches and during a refresh, and it carries no badges: classification is text, only status is coloured.
 _Avoid_: ride briefing, stats row, header stats, badges
 
 **Course hero**:
-The Ride's elevation profile drawn large with the course, under the answer and the Fact row, in the neutral ink, with its surfaces on a strip beneath, its named climbs marked as bands and its sprints marked, for the selected lap count with the lead-in once - the Ride as selected, like the Fact row, not the Applied one. On a segment page it draws the segment itself; on a race page the scoring segments are starred. A Ride with no measured profile has no hero, only the fact row and a line saying its terrain is approximated. The hero is Ride-only and never waits for a Ranking.
+The Ride's elevation profile drawn large in the course section, under the answer, in the neutral ink, for the selected lap count with the lead-in once - the Ride as selected, like the Fact row, not the Applied one. Its Key sections are filled by gradient and labelled where they are, the Finish closes it at the right edge, its surfaces are on a strip beneath, and its sprints and other named climbs are named under that; a phone shows numbers in place of the labels, which the Key sections list repeats. On a segment page it draws the segment itself; on a race page the scoring passes are starred. A Ride with no measured profile has no hero, only the facts, the list and a line saying its terrain is approximated. The hero is Ride-only and never waits for a Ranking.
 _Avoid_: elevation chart, profile chart, banner, header image
 
 **Silhouette**:
