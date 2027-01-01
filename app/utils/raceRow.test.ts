@@ -16,13 +16,22 @@ function race(categories: EventRaceCategoryWithRoute[]): EventRaceWithRoute {
 }
 
 describe('raceCourseLines', () => {
-  it('gives the organiser\'s distance and elevation together, before this site\'s own totals', () => {
+  it('gives the organiser\'s distance and elevation together where they differ from this site\'s totals', () => {
     const lines = raceCourseLines(race([group({
       officialDistanceKm: 35.4,
       officialElevationM: 309,
       computed: { laps: 4, distanceKm: 36.1, elevationM: 312 }
     })]))
     expect(lines).toEqual([{ key: 'A/B', label: undefined, place: 'Innsbruckring, Innsbruck', figures: '35.4 km / 309 m', distanceKm: 35.4 }])
+  })
+
+  it('gives this site\'s totals, as the race page does, where the organiser\'s agree with them', () => {
+    const lines = raceCourseLines(race([group({
+      officialDistanceKm: 19.6,
+      officialElevationM: 123,
+      computed: { laps: 1, distanceKm: 19.58, elevationM: 124.2 }
+    })]))
+    expect(printed(lines[0]!)).toBe('Innsbruckring, Innsbruck · 19.6 km / 124 m')
   })
 
   it('falls back to the computed totals where the organiser published none', () => {
