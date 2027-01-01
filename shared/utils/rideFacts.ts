@@ -54,14 +54,6 @@ export function namedClimbCounts(course: { climbs: readonly { slug: string }[], 
   }
 }
 
-/** "2 named climbs, 1 sprint" as a fact, or nothing when the ride has neither. */
-export function climbCountFact({ climbs, sprints }: { climbs: number, sprints: number }): RideFact | undefined {
-  if (!climbs && !sprints) return undefined
-  if (!climbs) return { value: String(sprints), label: sprints === 1 ? 'sprint' : 'sprints' }
-  const label = `named climb${climbs === 1 ? '' : 's'}${sprints ? `, ${sprints} sprint${sprints === 1 ? '' : 's'}` : ''}`
-  return { value: String(climbs), label }
-}
-
 /**
  * What the distance cell's label says, now that the laps and lead-in
  * sentence is gone: the lead-in and the laps ride in the label, so the

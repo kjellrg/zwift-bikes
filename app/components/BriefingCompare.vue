@@ -354,6 +354,12 @@ const LINK_CLASS = 'cursor-pointer text-toned underline decoration-rule-strong h
               data-effort-name
             >{{ shownTarget.name }}</span>
             <span
+              v-if="shownTarget.gradeText"
+              class="text-highlighted"
+              aria-hidden="true"
+              data-effort-grade
+            >{{ shownTarget.gradeText }}</span>
+            <span
               class="text-toned"
               aria-hidden="true"
               data-effort-place

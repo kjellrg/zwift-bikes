@@ -12,7 +12,7 @@ describe('targetEfforts', () => {
     const efforts = find('figure-8', 2)
     const kom = efforts.filter(effort => effort.id.startsWith('c:zwift-kom:'))
     expect(kom.map(effort => effort.id)).toEqual(['c:zwift-kom:1', 'c:zwift-kom:2'])
-    expect(kom[1]!.label).toBe(`${kom[1]!.name} · Lap 2 · 51.7–52.6 km`)
+    expect(kom[1]!.label).toBe(`${kom[1]!.name} · +5% · Lap 2 · 51.7–52.6 km`)
     // Figure 8's sprints are not all in the Key sections, and every pass is offered.
     expect(efforts.filter(effort => effort.kind === 'sprint')).toHaveLength(4)
   })
@@ -58,7 +58,8 @@ describe('targetEfforts', () => {
   it('keeps that wording on a steep ramp and a Finish', () => {
     const named = find('road-to-sky', 1)
     expect(named.find(effort => effort.id === 'f:300')!.inSentence).toBe('the final 300 m')
-    const unnamed = find('hilly-route-rev', 1)
+    // A climb inside no named one.
+    const unnamed = find('lady-liberty', 1)
     expect(unnamed.find(effort => effort.name === 'Climb steep ramp')?.inSentence).toBe('the climb steep ramp')
   })
 
@@ -77,5 +78,18 @@ describe('targetEfforts', () => {
     expect(efforts.find(effort => effort.kind === 'sprint')!.unavailable).toBe('No measured elevation here')
     // A named climb is modelled from its published facts, so it stays.
     expect(efforts.find(effort => effort.id === 'c:zwift-kom:1')!.unavailable).toBeUndefined()
+  })
+
+  it('lends a measured climb the name of the one it lies inside, said once', () => {
+    expect(find('tropic-rush', 1).some(effort => effort.kind === 'section' && effort.name === 'Rooftop KOM')).toBe(true)
+    const climb = { kind: 'climb' as const, name: 'Rooftop KOM', evidence: 'measured' as const, fromM: 0, toM: 1000 }
+    expect(sectionName([climb, climb])).toEqual({ name: 'Rooftop KOM', inSentence: 'Rooftop KOM' })
+  })
+
+  it('shows the gradient of every effort that has one, which tells a climb from its steep part', () => {
+    const rooftop = find('tropic-rush', 1).filter(effort => effort.name === 'Rooftop KOM')
+    expect(rooftop.map(effort => effort.gradeText)).toEqual(['+2.7%', '+3.3%'])
+    expect(rooftop[1]!.label).toBe(`Rooftop KOM · +3.3% · ${rooftop[1]!.rangeText}`)
+    expect(find('tire-bouchon', 1).find(effort => effort.id === 'f:300')!.gradeText).toBe('+3.2%')
   })
 })

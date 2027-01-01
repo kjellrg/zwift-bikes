@@ -70,8 +70,7 @@ describe('raceStatement', () => {
       { value: '27.6 km', label: 'with the 2.4 km lead-in' },
       { value: '199 m', label: 'of climbing' },
       { value: '1', label: 'lap' },
-      { value: '7.6 m/km', label: 'climb ratio' },
-      { value: '1', label: 'named climb, 4 sprints' }
+      { value: '7.6 m/km', label: 'climb ratio' }
     ])
     expect(statementFor(race('round-1-week-2'), 1).facts.slice(0, 3).map(fact => `${fact.value} ${fact.label}`)).toEqual(['26.6 km with the 0.2 km lead-in', '232 m of climbing', '3 laps'])
   })

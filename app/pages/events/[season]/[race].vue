@@ -2,7 +2,6 @@
 import type { EventSeasonWithRoutes } from '../../../../shared/types/events'
 import type { Ride } from '../../../utils/recommendRequest'
 import type { DraftChoice } from '../../../utils/sharedView'
-import { courseFacts } from '#shared/utils/courseFacts'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
 
 /**
@@ -51,7 +50,7 @@ const draftChoice = ref<DraftChoice>()
  * A group with no catalog route is no Ride at all, so nothing is requested
  * and nothing is ranked - the page still shows that group's published figures.
  */
-const { showBriefing, linkPending, reveal } = useSetupComparison('race', () => `${seasonSlug.value}/${raceSlug.value}`)
+useSetupComparison('race', () => `${seasonSlug.value}/${raceSlug.value}`)
 const ride = computed<Ride | undefined>(() => {
   const raced = raceRide(season.slug, race, categoryGroupIndex.value)
   return raced && { ...raced, draftMode: draftChoice.value?.mode }
@@ -63,9 +62,8 @@ const ride = computed<Ride | undefined>(() => {
 // Declared before the ranking page module, whose statement is built from it.
 const { ready: courseReady, course: routeInfo } = useCourse(() => ride.value?.course)
 // The selected group's Ride resolved against its course: the Course hero
-// draws it and the Ride statement's Fact row and scoring rows read it.
+// draws it and the Ride statement's facts and scoring rows read it.
 const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
-const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
 
 /**
  * Whether this Race has been run is decided on the day the page is rendered
@@ -120,11 +118,6 @@ const { tttPlan, bikeSearch, bikeSearchDebounced } = rankingPage
 // A race always has a statement: it is the race's own, with or without a course.
 const statement = computed(() => rankingPage.statement.value!)
 
-const briefingTitle = computed(() => [
-  'Race briefing',
-  ...(hasGroups ? [`Group ${statement.value.groupLabel}`] : []),
-  statement.value.fixedLaps.label
-].join(' · '))
 // The results announcement, which a group with no catalog route renders
 // above its own notice, where the body would have it.
 const { resultsAnnouncement } = rankingPage.request
@@ -271,6 +264,7 @@ if (shareCard) {
            under the heading, above the notice that points at them. -->
       <RaceCourse
         :statement="statement"
+        :note="race.note"
         :ttt-plan="tttPlan"
       />
       <RecommendDataNotice class="mt-6" />
@@ -320,26 +314,9 @@ if (shareCard) {
           <RaceCourse
             :statement="statement"
             :ride="liveRide"
-            :facts="briefingFacts"
+            :comparison="ride && { ride, request: rankingPage.request }"
+            :note="race.note"
             :ttt-plan="tttPlan"
-          />
-        </template>
-
-        <template
-          v-if="briefingFacts || linkPending"
-          #briefing
-        >
-          <BriefingCard
-            v-if="briefingFacts && ride"
-            :title="briefingTitle"
-            :ride="ride"
-            :facts="briefingFacts"
-            :request="rankingPage.request"
-            :scoring="statement.scoring.shown"
-          />
-          <SharedComparisonPrompt
-            v-else
-            @show="reveal"
           />
         </template>
 
@@ -400,11 +377,10 @@ if (shareCard) {
       </p>
     </template>
 
-    <!-- The organiser's own context - the PowerUps, how the race plays
-         out, where its rules live - after the answer and the ranking rather
-         than in the Fact row's notes. -->
+    <!-- Each group's course and where the race's rules live, after the answer
+         and the ranking. -->
     <section
-      v-if="race.note || statement.powerupsLine || statement.coursesDiffer || race.sourceUrl || season.organizerUrl"
+      v-if="statement.coursesDiffer || race.sourceUrl || season.organizerUrl"
       class="mt-16"
       aria-labelledby="race-note-heading"
     >
@@ -412,21 +388,8 @@ if (shareCard) {
         id="race-note-heading"
         class="text-2xl font-semibold font-heading text-highlighted"
       >
-        {{ race.note ? 'How this race tends to play out' : 'About this race' }}
+        About this race
       </h2>
-      <p
-        v-if="race.note"
-        class="mt-3 max-w-[72ch] text-toned"
-      >
-        {{ race.note }}
-      </p>
-      <!-- Curated fact only: absent powerup data renders no line at all. -->
-      <p
-        v-if="statement.powerupsLine"
-        class="mt-3 text-toned"
-      >
-        {{ statement.powerupsLine }}
-      </p>
       <!-- Each Category group's course, readable at a glance without moving the selector. -->
       <div
         v-if="statement.coursesDiffer"

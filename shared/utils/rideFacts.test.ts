@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SurfaceEstimate } from '../types/catalog'
-import { climbCountFact, distanceLabel, namedClimbCounts, surfaceCoverageLine, surfaceCoverageNote, surfaceShareFacts, surfaceSplit } from './rideFacts'
+import { distanceLabel, namedClimbCounts, surfaceCoverageLine, surfaceCoverageNote, surfaceShareFacts, surfaceSplit } from './rideFacts'
 
 function surface(overrides: Partial<SurfaceEstimate>): SurfaceEstimate {
   return { road: 100, gravel: 0, cobble: 0, confidence: 'heuristic', ...overrides }
@@ -17,14 +17,6 @@ describe('surfaceShareFacts', () => {
   it('says nothing about an all-tarmac ride, or one with no mix', () => {
     expect(surfaceShareFacts({ tarmac: 100 })).toEqual([])
     expect(surfaceShareFacts(undefined)).toEqual([])
-  })
-})
-
-describe('climbCountFact', () => {
-  it('counts named climbs and sprints in words', () => {
-    expect(climbCountFact({ climbs: 4, sprints: 1 })).toEqual({ value: '4', label: 'named climbs, 1 sprint' })
-    expect(climbCountFact({ climbs: 0, sprints: 2 })).toEqual({ value: '2', label: 'sprints' })
-    expect(climbCountFact({ climbs: 0, sprints: 0 })).toBeUndefined()
   })
 })
 

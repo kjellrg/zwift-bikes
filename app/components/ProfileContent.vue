@@ -312,7 +312,7 @@ const tttClimbLabelId = useId()
           @update:model-value="(value: BriefingVisibility) => setShowBriefings(value)"
         />
         <p class="mt-1.5 text-sm text-toned">
-          Which pages show a briefing card, its course profile markers and Compare setups. Unless you choose otherwise, races only. Rankings are not affected.
+          Which pages show Compare setups and the finish details. Unless you choose otherwise, races only. Rankings are not affected.
         </p>
       </div>
 

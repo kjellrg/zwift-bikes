@@ -1,14 +1,23 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingUrl, rerank, visit } from './support'
 
-/** The Briefing card on route and race pages: course facts and who gets to see them. */
+/** The course section of a ranking page: its marked-up profile, Key sections and Briefing, and who sees what. */
 
 const ROUTE = '/routes/figure-8'
 /** A points race split by course over one lap: A/B on Makuri 40, C/D on Urumaze. */
 const RACE = '/events/zrl-2026-27/round-1-week-3'
 
-const card = (page: Page) => page.getByRole('region', { name: /briefing/i })
-const markers = (page: Page) => page.locator('#course-hero [data-briefing-marker]')
+const card = (page: Page) => page.getByRole('region', { name: /^(The course|Race briefing)/ })
+const heading = (page: Page) => card(page).getByRole('heading', { level: 2 })
+const markers = (page: Page) => page.locator('#course-hero [data-section-marker]')
+const labels = (page: Page) => page.locator('#course-hero [data-course-label]').filter({ visible: true })
+const keySections = (page: Page) => card(page).getByRole('list', { name: 'Key sections', exact: true }).getByRole('listitem')
+const compareButtons = (page: Page) => card(page).getByRole('button', { name: /^Compare setups on / })
+const toggle = (page: Page) => card(page).getByRole('button', { name: 'Compare setups', exact: true })
+const finishDetails = (page: Page) => card(page).getByText('Finish details')
+const scoringLine = (page: Page) => card(page).getByRole('paragraph').filter({ hasText: /^\s*Scoring:/ })
+/** Courses whose labels crowd each other: two at the finish, a repeat, three late ones and four laps. */
+const HARD = ['/routes/tire-bouchon', '/routes/yorkshire-double-loop', '/routes/tropic-rush', '/events/zracing-2026/november-stage-2']
 const rankedRows = (page: Page) => page.getByRole('table', { name: 'Ranked setups' }).locator('tbody')
 const groupTile = (page: Page, name: string) => page.getByRole('group', { name: 'Your race group' }).getByRole('button', { name })
 
@@ -19,11 +28,6 @@ async function labelCollisions(page: Page) {
   return boxes.flatMap((a, i) => boxes.slice(i + 1)
     .filter(b => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
     .map(b => `${a.text} / ${b.text}`))
-}
-
-async function rightEdge(locator: Locator) {
-  const box = (await locator.boundingBox())!
-  return box.x + box.width
 }
 
 /** Every listing request the page makes from here on. */
@@ -39,8 +43,17 @@ async function seedStorage(page: Page, entries: Record<string, unknown>) {
   }, entries)
 }
 
-const summary = (page: Page) => page.getByRole('region', { name: 'Finish and scoring summary' })
-const summaryLabels = (page: Page) => page.getByText(/^(Finish|Scoring):$/)
+/** The pairs of drawn boxes that overlap, and any box outside the hero. */
+async function misplaced(page: Page, boxes: Locator) {
+  const hero = (await page.locator('#course-hero').boundingBox())!
+  const drawn = await Promise.all((await boxes.all()).map(async box => ({ text: await box.innerText(), ...(await box.boundingBox())! })))
+  return [
+    ...drawn.filter(a => a.x < hero.x - 1 || a.x + a.width > hero.x + hero.width + 1).map(a => `outside: ${a.text}`),
+    ...drawn.flatMap((a, i) => drawn.slice(i + 1)
+      .filter(b => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height)
+      .map(b => `${a.text} / ${b.text}`))
+  ]
+}
 
 test.describe('race briefing', () => {
   // Route briefings are not shown until the rider asks for them; a test that seeds its own preferences wins.
@@ -48,21 +61,28 @@ test.describe('race briefing', () => {
     await seedStorage(page, { preferences: { showBriefings: 'all' } })
   })
 
-  test('briefs a route: the finish, an expandable profile and numbered key sections', async ({ page }) => {
+  test('marks up a route: the facts, an expandable finish and the Key sections on the profile', async ({ page, isMobile }) => {
     await visit(page, ROUTE)
-    await expect(card(page).getByRole('heading', { level: 2 })).toHaveText(/^Route briefing/)
-    await expect(card(page)).toContainText(/Finish:/)
+    await expect(heading(page)).toHaveText('The course')
+    await expect(card(page).getByRole('list', { name: 'Ride facts' })).toContainText(/of climbing/)
     const last = card(page).getByRole('listitem').filter({ hasText: 'Last 100 m' })
     await expect(last).toBeHidden()
-    await card(page).getByText('Finish details').focus()
+    await finishDetails(page).focus()
     await page.keyboard.press('Enter')
     await expect(last).toBeVisible()
     await card(page).getByText(/Elevation samples/).focus()
     await page.keyboard.press('Enter')
     await expect(card(page).getByRole('table', { name: /distance to go/i }).first()).toBeVisible()
-    await expect(card(page).getByRole('list', { name: 'Key sections' }).getByRole('listitem').first()).toBeVisible()
-    await expect(markers(page).first()).toHaveText(/^[1-3]$/)
-    await expect(card(page).getByRole('button', { name: 'View scoring' })).toHaveCount(0)
+    await expect(keySections(page).first()).toBeAttached()
+    // Numbers on a phone, which the rows repeat; labels from there up.
+    if (isMobile) {
+      await expect(markers(page).first()).toHaveText(/^[1-3]$/)
+      await expect(labels(page)).toHaveCount(0)
+    } else {
+      await expect(markers(page).filter({ visible: true })).toHaveCount(0)
+      await expect(labels(page).first()).toBeVisible()
+    }
+    await expect(card(page).getByRole('button', { name: /scoring/i })).toHaveCount(0)
     await expectNoHorizontalOverflow(page)
   })
 
@@ -79,8 +99,8 @@ test.describe('race briefing', () => {
     const line = figure.getByRole('img', { name: /last 5 km/i }).locator('[data-profile-line]')
     await expect(line).toHaveCount(1)
     await expect(line.locator('path[data-grade="flat"]').first()).toBeAttached()
-    await expect(line.locator('path[data-grade="uphill"]').first()).toBeAttached()
-    for (const text of ['Height relative to the finish', '0 m', '-50 m', 'Distance to go', 'Downhill', 'Flat', 'Uphill', 'Steep']) {
+    await expect(line.locator('path[data-grade^="grade-"]').first()).toBeAttached()
+    for (const text of ['Height relative to the finish', '0 m', '-50 m', 'Distance to go', 'Downhill', 'Flat', '2–4%', '4–6%', '6–8%', '8%+']) {
       await expect(figure.getByText(text, { exact: true }).first()).toBeVisible()
     }
 
@@ -153,86 +173,98 @@ test.describe('race briefing', () => {
     await expectNoHorizontalOverflow(page)
   })
 
-  test('briefs a race for the selected group and links to its scoring list', async ({ page }) => {
+  test('briefs a race for the selected group, with one link to its scoring list', async ({ page }) => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     await visit(page, RACE)
-    await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Race briefing · Group A/B · 1 lap')
+    await expect(heading(page)).toHaveText('Race briefing · Group A/B')
+    await expect(card(page).getByRole('heading', { level: 3, name: 'How this race tends to play out' })).toBeVisible()
+    await expect(card(page).getByText(/^PowerUps:/)).toBeVisible()
+    await expect(scoringLine(page)).toContainText('Village FWD Sprint')
+    await expect(scoringLine(page)).toContainText('Castle Park FWD Sprint at 18.0 km')
 
     await rerank(page, () => groupTile(page, 'C/D').click())
-    await expect(card(page).getByRole('heading', { level: 2 })).toHaveText('Race briefing · Group C/D · 1 lap')
+    await expect(heading(page)).toHaveText('Race briefing · Group C/D')
+    await expect(scoringLine(page)).toContainText('Tower FWD Sprint at 7.8 km')
+    await expect(scoringLine(page)).not.toContainText('Village FWD Sprint')
 
-    await card(page).getByRole('button', { name: 'View scoring' }).click()
-    await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
-  })
-
-  test('sums up the selected group\'s finish and scoring locations under the course', async ({ page }) => {
-    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
-    await visit(page, RACE)
-    await expect(summaryLabels(page)).toHaveCount(3)
-    const scoring = summary(page).getByRole('paragraph').filter({ hasText: 'Scoring:' })
-    await expect(scoring).toBeVisible()
-    await expect(scoring).toContainText('Village FWD Sprint')
-    await expect(scoring).toContainText('Castle Park FWD Sprint at 18.0 km')
-
-    await rerank(page, () => groupTile(page, 'C/D').click())
-    await expect(scoring).toContainText('Tower FWD Sprint at 7.8 km')
-    await expect(scoring).not.toContainText('Village FWD Sprint')
-
-    await summary(page).getByRole('button', { name: 'Full scoring details' }).click()
+    await expect(card(page).getByRole('button', { name: /scoring/i })).toHaveCount(1)
+    await card(page).getByRole('button', { name: 'Full scoring details' }).click()
     await expect(page.getByRole('tab', { name: 'Scoring' })).toHaveAttribute('aria-selected', 'true')
     await expectNoHorizontalOverflow(page)
   })
 
   test('pairs each pass of a repeated Key section with its own efforts and shortcut', async ({ page }) => {
     await visit(page, '/routes/yorkshire-double-loop')
-    const section = card(page).getByRole('list', { name: 'Key sections' }).getByRole('listitem').filter({ hasText: 'Key section 1.' })
-    const passes = section.getByRole('listitem')
+    const passes = keySections(page).filter({ hasText: 'Key section 1.' })
     await expect(passes).toHaveCount(2)
     await expect(passes.first()).toContainText('Climb · 500 m at +3.5% · straight into Yorkshire KOM Rev.')
-    await expect(passes.last()).toContainText('Yorkshire KOM Rev. · 1.2 km at +3.8%, ramp +6.6% over 200 m')
+    await expect(passes.last()).toContainText('1.2 km at +3.8%, 200 m at +6.6%')
     await expect(passes.last()).not.toContainText('straight into')
     for (const pass of await passes.all()) {
       await expect(pass).toContainText(/Ends (.+ to go|at the line)/)
-      const shortcut = pass.getByRole('button', { name: /^Compare setups on Key section 1, / })
+      const shortcut = pass.getByRole('button', { name: /^Compare setups on Yorkshire KOM Rev\..+(to go|at the line)/ })
       await expect(shortcut).toBeVisible()
-      await expect(shortcut).toHaveAttribute('title', /^Compare setups on Key section 1, [\d.]+–[\d.]+ km$/)
+    }
+    const names = await compareButtons(page).evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')))
+    expect(new Set(names).size).toBe(names.length)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('shows rows on a phone and chips under the profile from a tablet up', async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
+    await visit(page, RACE)
+    const finish = card(page).getByRole('button', { name: /^Compare setups on Final 300 m/ })
+
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await expect(card(page).getByText('Compare setups on', { exact: true })).toBeVisible()
+    await expect(finish).toHaveText(/Final 300 m [+-]?[\d.]+%/, { useInnerText: true })
+    const plot = (await page.locator('#course-hero').boundingBox())!
+    const chips = await Promise.all((await compareButtons(page).all()).map(async button => (await button.boundingBox())!))
+    expect(Math.min(...chips.map(chip => chip.y))).toBeGreaterThan(plot.y + plot.height)
+    expect(new Set(chips.map(chip => Math.round(chip.y))).size).toBe(1)
+    for (const chip of chips) expect(chip.height).toBeGreaterThanOrEqual(44)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await expect(card(page).getByText('Compare setups on', { exact: true })).toBeHidden()
+    await expect(finish).toHaveText('Compare', { useInnerText: true })
+    const rows = await Promise.all((await compareButtons(page).all()).map(async button => (await button.boundingBox())!))
+    for (const [index, row] of rows.entries()) {
+      expect(row.height).toBeGreaterThanOrEqual(44)
+      expect(row.width).toBeGreaterThanOrEqual(44)
+      if (index) expect(row.y).toBeGreaterThan(rows[index - 1]!.y)
     }
     await expectNoHorizontalOverflow(page)
   })
 
-  test('sets the finish and the Key sections side by side only on a wide screen', async ({ page }) => {
+  test('keeps the labels and names over the profile apart and on it at every width', async ({ page, isMobile }) => {
+    test.skip(isMobile, 'a phone draws none')
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
-    await visit(page, RACE)
-    const headline = card(page).getByRole('paragraph').filter({ hasText: /^Finish:/ })
-    const finishAction = card(page).getByRole('button', { name: 'Compare final 300 m' })
-    const details = card(page).getByText('Finish details')
-    const sections = card(page).getByRole('list', { name: 'Key sections' })
-    const scoring = card(page).getByRole('button', { name: 'View scoring' })
-    const box = async (locator: Locator) => (await locator.boundingBox())!
-
-    await page.setViewportSize({ width: 1440, height: 900 })
-    expect((await box(sections)).x).toBeGreaterThan(await rightEdge(finishAction))
-    expect((await box(sections)).y).toBeLessThan((await box(details)).y)
-    expect((await box(scoring)).x).toBeCloseTo((await box(details)).x, 0)
-    // Under the details, whatever the height of the list beside it.
-    expect((await box(scoring)).y - ((await box(details)).y + (await box(details)).height)).toBeLessThan(8)
-
-    await page.setViewportSize({ width: 390, height: 844 })
-    expect((await box(sections)).y).toBeGreaterThanOrEqual((await box(details)).y + (await box(details)).height)
-    expect((await box(scoring)).y).toBeGreaterThanOrEqual((await box(sections)).y + (await box(sections)).height)
-    for (const button of [...await card(page).getByRole('button', { name: /^Compare/ }).all(), scoring]) {
-      expect((await box(button)).height).toBeGreaterThanOrEqual(44)
+    for (const path of HARD) {
+      await visit(page, path)
+      for (const width of [768, 1024, 1440]) {
+        await page.setViewportSize({ width, height: 900 })
+        await expect(labels(page).first()).toBeVisible()
+        expect(await misplaced(page, labels(page)), `${path} ${width}`).toEqual([])
+        expect(await misplaced(page, page.locator('#course-hero [data-course-name]').filter({ visible: true })), `${path} ${width}`).toEqual([])
+        await expectNoHorizontalOverflow(page)
+      }
     }
-    // Wrapped under the finish headline, the action stays at the column's trailing edge.
-    expect((await box(finishAction)).y).toBeGreaterThanOrEqual((await box(headline)).y + (await box(headline)).height)
-    expect(await rightEdge(finishAction)).toBeCloseTo(await rightEdge(sections), 0)
-    await expectNoHorizontalOverflow(page)
+  })
+
+  test('tells a screen reader what the profile says where the list is out of sight', async ({ page }) => {
+    await seedStorage(page, { preferences: { showBriefings: 'off' } })
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await visit(page, '/routes/tropic-rush')
+    await expect(keySections(page)).toHaveCount(4)
+    await expect(keySections(page).filter({ hasText: 'Key section 3.' })).toContainText(/Rooftop KOM.*990 m at \+3\.3%.*Ends 5\.1 km to go/s)
+    await expect(keySections(page).last()).toContainText(/Finish/)
+    await expect(card(page).getByRole('img', { name: /^Elevation profile of Tropic Rush/ })).toBeVisible()
   })
 
   test('asks for no Garage comparison over an empty Garage', async ({ page }) => {
     const requests = listingRequests(page)
     await visit(page, ROUTE)
-    await expect(card(page)).toBeVisible()
+    await expect(toggle(page)).toBeVisible()
     // A change of rider shows that requests are being made at all.
     await rerank(page, async () => {
       await page.getByRole('button', { name: /^Category: / }).click()
@@ -245,44 +277,50 @@ test.describe('race briefing', () => {
   test('does not let a shared link change whether briefings show', async ({ page }) => {
     const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}').showBriefings)
     await visit(page, `${ROUTE}?showBriefings=off&briefings=off&briefing=false&laps=2`)
-    await expect(card(page)).toBeVisible()
+    await expect(toggle(page)).toBeVisible()
     expect(await stored()).not.toBe('off')
 
     await seedStorage(page, { preferences: { showBriefings: 'off' } })
     await visit(page, `${ROUTE}?showBriefings=all&briefings=all&briefing=true&laps=2`)
-    await expect(card(page)).toHaveCount(0)
-    await expect(markers(page)).toHaveCount(0)
+    await expect(rankedRows(page).first()).toBeVisible()
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(compareButtons(page)).toHaveCount(0)
     expect(await stored()).toBe('off')
   })
 
-  test('shows no Briefing when briefings are off', async ({ page }) => {
+  test('keeps the marks and takes the Briefing away when briefings are off', async ({ page, isMobile, request }) => {
     await seedStorage(page, { preferences: { showBriefings: 'off' } })
-    await visit(page, ROUTE)
-    await expect(card(page)).toHaveCount(0)
-    await expect(markers(page)).toHaveCount(0)
-
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
-    await visit(page, RACE)
-    await expect(rankedRows(page).first()).toBeVisible()
-    await expect(card(page)).toHaveCount(0)
-    await expect(summaryLabels(page)).toHaveCount(0)
-    await expect(summary(page)).toHaveCount(0)
+    for (const path of [ROUTE, RACE]) {
+      await visit(page, path)
+      await expect(rankedRows(page).first()).toBeVisible()
+      await expect(isMobile ? markers(page).first() : labels(page).first()).toBeVisible()
+      await expect(keySections(page).first()).toBeAttached()
+      await expect(compareButtons(page)).toHaveCount(0)
+      await expect(toggle(page)).toHaveCount(0)
+      await expect(finishDetails(page)).toHaveCount(0)
+    }
+    // Ride-only, so in the HTML as served.
+    const html = await (await request.get(ROUTE)).text()
+    expect(html).toContain('data-course-label')
+    expect(html).toContain('Key section 1.')
   })
 
   test('briefs races only when asked to', async ({ page }) => {
     await page.clock.setFixedTime(new Date(`${EVENTS_SERVER_DAY}T12:00:00Z`))
     await seedStorage(page, { preferences: { showBriefings: 'races' } })
     await visit(page, ROUTE)
-    await expect(card(page)).toHaveCount(0)
-    await expect(markers(page)).toHaveCount(0)
+    await expect(rankedRows(page).first()).toBeVisible()
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(compareButtons(page)).toHaveCount(0)
 
     await visit(page, RACE)
-    await expect(card(page)).toBeVisible()
+    await expect(toggle(page)).toBeVisible()
   })
 
   test('keeps the expanded ranking when briefings are switched off', async ({ page }) => {
     await visit(page, ROUTE)
-    await expect(card(page)).toBeVisible()
+    await expect(toggle(page)).toBeVisible()
     const before = await rankedRows(page).count()
     await page.getByRole('button', { name: /^Show the next \d+$/ }).click()
     await expect.poll(() => rankedRows(page).count()).toBeGreaterThan(before)
@@ -296,8 +334,8 @@ test.describe('race briefing', () => {
     await page.keyboard.press('Escape')
     await expect(overlay).toHaveCount(0)
 
-    await expect(card(page)).toHaveCount(0)
-    await expect(markers(page)).toHaveCount(0)
+    await expect(toggle(page)).toHaveCount(0)
+    await expect(compareButtons(page)).toHaveCount(0)
     await expect(rankedRows(page)).toHaveCount(expanded)
   })
 })

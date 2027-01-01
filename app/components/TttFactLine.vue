@@ -5,7 +5,7 @@ import type { TttPlan } from '../composables/useTttPlan'
  * The Fact row's TTT line: how many sectors may split or slow the paceline,
  * the first of them, what the model could not analyse, and the way to the
  * full plan. Rendered as a further `<li>` of the Fact row's notes (see
- * `RideFactRow`'s slot), present whenever draft mode is ttt - reading the
+ * `CourseSection`'s notes), present whenever draft mode is ttt - reading the
  * same `TttPlan` the plan tab renders, so the two cannot disagree.
  */
 const props = defineProps<{

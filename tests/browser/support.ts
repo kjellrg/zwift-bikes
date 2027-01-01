@@ -186,13 +186,12 @@ export async function dragThumb(page: Page, thumb: Locator, dx: number, during?:
 
 /**
  * The order every ranking page reads in (see **Ranking page** in
- * `CONTEXT.md`): the answer and the Rider card, then the course with its Fact
- * row, then the ranking and after it the answer paragraph. Shared because all three page kinds promise
+ * `CONTEXT.md`): the answer and the Rider card, then the course section, then the ranking and after it the answer paragraph. Shared because all three page kinds promise
  * the same one.
  */
 export async function expectCourseUnderAnswer(page: Page) {
   const course = page.locator('section[aria-labelledby="ride-course-heading"]')
-  await expect(course.getByRole('heading', { level: 2, name: 'The course' })).toBeVisible()
+  await expect(course.getByRole('heading', { level: 2, name: /^(The course|Race briefing)/ })).toBeVisible()
   await expect(course.getByRole('list', { name: 'Ride facts' })).toBeVisible()
   await expect(course.locator('#course-hero')).toBeVisible()
   // No Ranking is awaited for the course, so no refresh marks it busy.
