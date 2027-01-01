@@ -9,8 +9,8 @@ import { draftOf } from '#shared/utils/physics/draft'
 import { surfaceFamily } from '#shared/utils/silhouette'
 
 /**
- * "The course": the tabs beside "Why this bike wins", under the answer. The
- * elevation profile is the Course hero at the top of the page and is not
+ * "Course analysis": the tabs beside "Why this bike wins", under the ranking.
+ * The elevation profile is the Course hero under "The course" and is not
  * drawn again here, so the tabs hold what the hero cannot say - the named
  * climbs and sprints in ride order (a route), the scoring segments (a race),
  * the surfaces as a table, and the equipment views (speed by surface, the
@@ -182,7 +182,7 @@ const planScope = computed(() => {
       id="course-analysis-heading"
       class="text-2xl font-semibold font-heading text-highlighted"
     >
-      The course
+      Course analysis
     </h2>
     <!-- The list wraps rather than scrolls so every tab is visible on a phone;
          the sliding indicator only knows one row, so the active trigger draws

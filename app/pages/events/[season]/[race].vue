@@ -4,7 +4,6 @@ import type { Ride } from '../../../utils/recommendRequest'
 import type { DraftChoice } from '../../../utils/sharedView'
 import { courseFacts } from '#shared/utils/courseFacts'
 import { raceRide, raceStatement } from '#shared/utils/rideStatement'
-import { briefingMarkers } from '../../../utils/briefingMarkers'
 
 /**
  * One race. Everything a route page can't know - the date, the lap count for
@@ -67,15 +66,6 @@ const { ready: courseReady, course: routeInfo } = useCourse(() => ride.value?.co
 // draws it and the Ride statement's Fact row and scoring rows read it.
 const liveRide = useResolvedRide(() => ride.value, () => routeInfo.value)
 const briefingFacts = computed(() => showBriefing.value && liveRide.value ? courseFacts(liveRide.value) : undefined)
-const { show: showCourseTab } = useCourseAnalysisTab()
-// Left out where the finish headline already is this window's figure.
-const last300 = computed(() => {
-  const finish = briefingFacts.value?.finish
-  if (!finish || finish.headlineWindowM === 300) return undefined
-  const found = finish.windows.find(window => window.lengthM === 300)
-  return found?.gradePercent !== undefined ? found.text : undefined
-})
-
 /**
  * Whether this Race has been run is decided on the day the page is rendered
  * on and then on the rider's own clock - see `useToday`. A run race keeps its
@@ -86,9 +76,9 @@ const last300 = computed(() => {
 const today = useToday()
 
 /**
- * The race's choices as tiles under the heading: its Stage's short and long
- * race, where it has both, or its Category groups, where there is more than
- * one. The drawings and worlds are the season endpoint's, the same rows the
+ * The race's choices in the heading: its Stage's short and long race as a
+ * switch beside the title, where it has both, and its Category groups as
+ * tiles under it, where there is more than one. The drawings and worlds are the season endpoint's, the same rows the
  * season page draws, cut to these races so the payload carries two races at
  * most and not a calendar. The calendar module's own entries stand in while
  * that is pending or has failed, so the choice never depends on a fetch.
@@ -240,9 +230,19 @@ if (shareCard) {
       :crumbs="statement.heading.crumbs"
       :name="statement.heading.name"
     >
-      <!-- The Category group is the race's one selection, in the header so
-           choosing a group redraws the Fact row and the course before the
-           answer is read. Laps are not offered: they come with the group. -->
+      <template
+        v-if="hasOtherRace"
+        #beside
+      >
+        <StageSwitch
+          :tiles="stage"
+          :current="race.slug"
+          :label="`${stageName(race)} races`"
+        />
+      </template>
+      <!-- The Category group is the race's one selection, in the header
+           because it decides the course the answer below is for. Laps are not
+           offered: they come with the group. -->
       <div
         v-if="hasGroups"
         role="group"
@@ -258,80 +258,21 @@ if (shareCard) {
         <RaceTiles
           :tiles="groups"
           :current="groups[categoryGroupIndex]?.key"
-          current-label="Selected"
           selectable
           @select="selectGroup"
         />
       </div>
-      <nav
-        v-if="hasOtherRace"
-        :aria-label="`${stageName(race)} races`"
-        class="mt-6 max-w-3xl"
-      >
-        <RaceTiles
-          :tiles="stage"
-          :current="race.slug"
-        />
-      </nav>
     </RideHeading>
 
-    <RideFactRow
-      :facts="statement.facts"
-      :surface="statement.surface"
-    >
-      <li v-if="statement.coverageNote">
-        {{ statement.coverageNote }}
-      </li>
-      <li>{{ statement.rules.alert }}</li>
-      <li v-if="statement.assignedBikeLine">
-        {{ statement.assignedBikeLine }}
-      </li>
-      <li v-if="statement.rules.soloNote">
-        {{ statement.rules.soloNote }}
-      </li>
-      <li v-if="statement.officialFiguresNote">
-        {{ statement.officialFiguresNote }}
-      </li>
-      <TttFactLine
-        v-if="tttPlan"
-        :plan="tttPlan"
-      />
-    </RideFactRow>
-
-    <CourseHero
-      v-if="liveRide"
-      :ride="liveRide"
-      :name="statement.routeName"
-      :scoring-slugs="statement.scoring.starredSlugs"
-      :markers="briefingMarkers(briefingFacts)"
-    />
-
-    <section
-      v-if="briefingFacts"
-      aria-label="Finish and scoring summary"
-      class="mt-2 flex flex-wrap items-center gap-x-4 text-sm text-toned"
-    >
-      <p>
-        <span class="font-medium text-highlighted">Finish:</span> {{ briefingFacts.finish.headline }}
-      </p>
-      <p v-if="last300">
-        {{ last300 }}
-      </p>
-      <template v-if="statement.scoring.shown">
-        <p class="w-full">
-          <span class="font-medium text-highlighted">Scoring:</span> {{ statement.scoring.locations }}
-        </p>
-        <button
-          type="button"
-          class="min-h-11 cursor-pointer underline decoration-rule-strong hover:text-highlighted"
-          @click="showCourseTab('scoring')"
-        >
-          Full scoring details
-        </button>
-      </template>
-    </section>
-
     <template v-if="!ride">
+      <!-- No Ride, so no answer to put first: the published figures stay
+           under the heading, above the notice that points at them. -->
+      <RaceCourse
+        :statement="statement"
+        :ride="liveRide"
+        :facts="briefingFacts"
+        :ttt-plan="tttPlan"
+      />
       <RecommendDataNotice class="mt-6" />
       <p
         class="sr-only"
@@ -375,6 +316,15 @@ if (shareCard) {
 
     <template v-else>
       <RankingPageBody :page="rankingPage">
+        <template #course>
+          <RaceCourse
+            :statement="statement"
+            :ride="liveRide"
+            :facts="briefingFacts"
+            :ttt-plan="tttPlan"
+          />
+        </template>
+
         <template
           v-if="briefingFacts || linkPending"
           #briefing
@@ -450,8 +400,8 @@ if (shareCard) {
     </template>
 
     <!-- The organiser's own context - the PowerUps, how the race plays
-         out, where its rules live - after the answer rather than in the
-         Fact row, which shares a phone's first screen with the time. -->
+         out, where its rules live - after the answer and the ranking rather
+         than in the Fact row's notes. -->
     <section
       v-if="race.note || statement.powerupsLine || statement.coursesDiffer || race.sourceUrl || season.organizerUrl"
       class="mt-16"

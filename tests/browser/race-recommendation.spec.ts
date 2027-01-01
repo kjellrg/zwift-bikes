@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, seedRiderProfile, visit } from './support'
+import { EVENTS_SERVER_DAY, expectCourseUnderAnswer, expectNoHorizontalOverflow, expectTimeOnFirstScreen, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
  * The race recommendation journey (issues #217, #257): a race page built from the
@@ -127,7 +127,11 @@ test.describe('race recommendation', () => {
     })
   }
 
-  test('puts the answer under the course, the Rider card beside it, and the time on a phone\'s first screen', async ({ page, isMobile }) => {
+  test('puts the time on the first screen of a race with a stage switch', async ({ page, isMobile }) => {
+    await expectTimeOnFirstScreen(page, isMobile, '/events/tour-de-zwift-2027/stage-4-short')
+  })
+
+  test('puts the course under the answer, the Rider card beside it, and the time on a phone\'s first screen', async ({ page, isMobile }) => {
     await visit(page, SCRATCH)
     await expect(finishTime(page)).toHaveText(/^\d+:\d\d(:\d\d)?$/)
     if (isMobile) {
@@ -148,7 +152,8 @@ test.describe('race recommendation', () => {
       expect(pick.width).toBeGreaterThan(card.width)
     }
     expect(answerBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
-    // The ranking follows the answer and precedes the course section.
+    await expectCourseUnderAnswer(page)
+    // The ranking follows the answer paragraph and precedes the course analysis.
     expect(await page.evaluate(() => {
       const ranking = document.querySelector('#ride-ranking')!
       const analysis = document.querySelector('#course-analysis')!
@@ -352,6 +357,7 @@ test.describe('race recommendation', () => {
     // The one widening action, where the empty table would be.
     await expect(page.locator('#ride-ranking').getByRole('button', { name: 'Clear the search' })).toBeVisible()
     // The Fact row and the hero read only the Ride, so they are still there with nothing ranked.
+    await expect(page.getByRole('heading', { level: 2, name: 'The course' })).toBeVisible()
     await expect(facts(page)).toBeVisible()
     await expect(hero(page)).toBeVisible()
   })

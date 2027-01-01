@@ -4,7 +4,7 @@ import { outlineRuns, type OutlinePoint } from '#shared/utils/silhouette'
 
 /**
  * The Course hero (see `CONTEXT.md`): the Ride's elevation profile drawn
- * large at the top of a ranking page, in the neutral ink, with its surfaces
+ * large under "The course" on a ranking page, in the neutral ink, with its surfaces
  * on a strip beneath and its named climbs as bands, its sprints as marks and
  * - on a race - its scoring segments starred. Hovering or touching it reads
  * the kilometre, elevation, grade and surface at that point.
@@ -72,7 +72,7 @@ const lapStarts = computed(() => shape.value?.lapStarts ?? [])
  * The climb and sprint names over the profile. The first pass of each is
  * labelled - three laps of the same KOM need one name, not three - longest
  * first, so where two would collide the bigger climb keeps its name; the
- * band itself stays either way, and the course section lists every pass.
+ * band itself stays either way, and the course analysis lists every pass.
  * A name can be dropped, so it never carries the scoring star: that is
  * `stars`, one per scoring pass at every width.
  */

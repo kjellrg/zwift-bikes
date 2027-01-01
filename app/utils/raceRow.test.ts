@@ -22,7 +22,7 @@ describe('raceCourseLines', () => {
       officialElevationM: 309,
       computed: { laps: 4, distanceKm: 36.1, elevationM: 312 }
     })]))
-    expect(lines).toEqual([{ key: 'A/B', label: undefined, place: 'Innsbruckring, Innsbruck', figures: '35.4 km / 309 m' }])
+    expect(lines).toEqual([{ key: 'A/B', label: undefined, place: 'Innsbruckring, Innsbruck', figures: '35.4 km / 309 m', distanceKm: 35.4 }])
   })
 
   it('falls back to the computed totals where the organiser published none', () => {
@@ -43,7 +43,7 @@ describe('raceCourseLines', () => {
       group({ cats: ['A', 'B'], officialDistanceKm: 35.4, officialElevationM: 309 }),
       group({ cats: ['C', 'D'], officialDistanceKm: 35.4, officialElevationM: 309 })
     ]))
-    expect(lines).toEqual([{ key: 'A/B, C/D', label: undefined, place: 'Innsbruckring, Innsbruck', figures: '35.4 km / 309 m' }])
+    expect(lines).toEqual([{ key: 'A/B, C/D', label: undefined, place: 'Innsbruckring, Innsbruck', figures: '35.4 km / 309 m', distanceKm: 35.4 }])
   })
 
   it('gives groups that differ only in elevation a line each, labelled', () => {
@@ -102,6 +102,24 @@ describe('stageTiles', () => {
     ])
     // Not published is not the same as none.
     expect(stageTiles([half('short', {})], 'tdz')[0]!.powerups).toBeUndefined()
+  })
+
+  const distance = (...groups: Partial<EventRaceCategoryWithRoute>[]) =>
+    stageTiles([half('short', { categories: groups.map(group) })], 'tdz')[0]!.distance
+
+  it('gives the distance alone, without the climbing', () => {
+    expect(distance({ officialDistanceKm: 19.6, officialElevationM: 124 })).toBe('19.6 km')
+  })
+
+  it('gives one figure where groups ride the same distance, and the shortest to the longest where they don\'t', () => {
+    expect(distance({ officialDistanceKm: 35.4, officialElevationM: 309 }, { cats: ['C', 'D'], officialDistanceKm: 35.4, officialElevationM: 280 })).toBe('35.4 km')
+    expect(distance({ officialDistanceKm: 35.4 }, { cats: ['C', 'D'], officialDistanceKm: 26.6 })).toBe('26.6–35.4 km')
+  })
+
+  it('gives no distance where any group\'s is not known, rather than part of the range', () => {
+    const unknown = { cats: ['C', 'D'] as EventRaceCategoryWithRoute['cats'], routeSlug: undefined, route: undefined, routeName: 'Exclusive Loop' }
+    expect(distance(unknown)).toBeUndefined()
+    expect(distance({ officialDistanceKm: 35.4 }, unknown)).toBeUndefined()
   })
 
   it('gives a race we can\'t rank no link, and says why', () => {

@@ -104,7 +104,7 @@ A Discovery page that lists every Ride in one of the game's worlds: its routes, 
 _Avoid_: hub, world hub, world landing page, world index
 
 **Ranking page**:
-A page that ranks one Ride: a route, a segment or a Race. It states the Ride itself - its heading, selection control, Fact row and Course hero - and beneath that shows the Ranking results and the analysis of rank 1 the same way on every ranking page. It is the counterpart of a Discovery page, which lists Rides and ranks none.
+A page that ranks one Ride: a route, a segment or a Race. It reads in the same order on every one: the title with its selection control, the answer, the rider it was timed for, the course (the Fact row and Course hero), and then the rest of the Ranking results and the analysis of rank 1. A Category group with no catalog route has no answer, so its Fact row stays under the title. It is the counterpart of a Discovery page, which lists Rides and ranks none.
 _Avoid_: detail page, ride page, results page
 
 **Standings**:
@@ -200,7 +200,7 @@ The sentence in "Why this bike wins here" saying that rank 1's own wheels and th
 _Avoid_: disc note, wheel tip, disc or regular
 
 **Ranking results**:
-Everything a page shows about its Applied Ranking: the Recommendation, the evidence lines that say what its time rests on, the answer the page's title asks for, the ranking beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
+Everything a page shows about its Applied Ranking: the Recommendation, the evidence lines that say what its time rests on, the answer the page's title asks for, the ranking beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
 _Avoid_: the results column, results section, results area, recommendation block
 
 **Wheel alternatives**:
@@ -212,15 +212,15 @@ The Overlay that shows everything known about one ranked setup: its numbers on t
 _Avoid_: bike drawer, bike detail, slideover, modal
 
 **Rider card**:
-The Applied rider beside the Recommendation on every ranking page: the weight, height, power, draft mode, lap count and frame category the times on screen were computed for, whether they are the defaults or the rider's own, and the levers that change them. A lever writes the stored profile the moment it is released, so the card, the profile Overlay and the profile page edit one rider; there is no unsaved state to explain. The draft lever is the exception on a Ride with a Race format: it starts from the format's draft, says so, and changes that page only. While a refresh is in flight the card says so and keeps showing the Applied values until the times change. A value a link supplied is marked as the link's, with the way back to the rider's own, or for a race's draft to the format's; a race's draft the rider changed is marked as changed, with the same way back.
+The Applied rider beside the Recommendation on every ranking page (under it on a phone), above the course: the weight, height, power, draft mode, lap count and frame category the times on screen were computed for, whether they are the defaults or the rider's own, and the levers that change them. A lever writes the stored profile the moment it is released, so the card, the profile Overlay and the profile page edit one rider; there is no unsaved state to explain. The draft lever is the exception on a Ride with a Race format: it starts from the format's draft, says so, and changes that page only. While a refresh is in flight the card says so and keeps showing the Applied values until the times change. A value a link supplied is marked as the link's, with the way back to the rider's own, or for a race's draft to the format's; a race's draft the rider changed is marked as changed, with the same way back.
 _Avoid_: rider strip, adjust effort, slider box, settings panel
 
 **Fact row**:
-The plain-text numbers a rider chooses a Ride by, set under the page's heading: distance, elevation, climb ratio, surface shares, climb count, and the Ride-only notes beneath them (a segment's timing scope and host routes, a lap count with its lead-in, the TTT line). It renders from the Ride alone, so it is there with zero matches and during a refresh, and it carries no badges: classification is text, only status is coloured.
+The plain-text numbers a rider chooses a Ride by, set under the answer and the Rider card with the course: distance, elevation, climb ratio, surface shares, climb count, and the Ride-only notes beneath them (a segment's timing scope and host routes, a lap count with its lead-in, the TTT line). It renders from the Ride alone, so it is there with zero matches and during a refresh, and it carries no badges: classification is text, only status is coloured.
 _Avoid_: ride briefing, stats row, header stats, badges
 
 **Course hero**:
-The Ride's elevation profile drawn large at the top of a ranking page, in the neutral ink, with its surfaces on a strip beneath, its named climbs marked as bands and its sprints marked, for the selected lap count with the lead-in once - the Ride as selected, like the Fact row, not the Applied one. On a segment page it draws the segment itself; on a race page the scoring segments are starred. A Ride with no measured profile has no hero, only the fact row and a line saying its terrain is approximated. The hero is Ride-only and never waits for a Ranking.
+The Ride's elevation profile drawn large with the course, under the answer and the Fact row, in the neutral ink, with its surfaces on a strip beneath, its named climbs marked as bands and its sprints marked, for the selected lap count with the lead-in once - the Ride as selected, like the Fact row, not the Applied one. On a segment page it draws the segment itself; on a race page the scoring segments are starred. A Ride with no measured profile has no hero, only the fact row and a line saying its terrain is approximated. The hero is Ride-only and never waits for a Ranking.
 _Avoid_: elevation chart, profile chart, banner, header image
 
 **Silhouette**:

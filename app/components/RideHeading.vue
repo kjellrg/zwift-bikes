@@ -8,8 +8,10 @@
  *
  * The crumbs are the page's own trail as text and links; classification
  * (a terrain category, a segment kind) may sit in it as plain text, never a
- * badge. Whatever a page must say before its Fact row - a race's Category
- * group selector - goes in the default slot.
+ * badge. The answer comes next, so only the page's selection control goes
+ * between the two, in the default slot: a race's Category group, a segment's
+ * Race format. The `beside` slot is for the way to a sibling page (a Stage's
+ * other race): beside the name on a desktop, under it on a phone.
  */
 defineProps<{
   crumbs: { label: string, to?: string }[]
@@ -39,10 +41,18 @@ defineProps<{
         </li>
       </ol>
     </nav>
-    <h1 class="mt-3 text-balance text-highlighted">
-      <span class="block text-lg text-toned sm:text-xl">{{ lead ?? 'The fastest bike for' }}</span>{{ ' ' }}
-      <span class="mt-1 block break-words text-[clamp(2.25rem,7vw,4.5rem)] font-bold leading-none font-display tracking-[-0.01em]">{{ name }}</span>
-    </h1>
+    <div class="mt-3 flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between lg:gap-8">
+      <h1 class="min-w-0 text-balance text-highlighted">
+        <span class="block text-lg text-toned sm:text-xl">{{ lead ?? 'The fastest bike for' }}</span>{{ ' ' }}
+        <span class="mt-1 block break-words text-[clamp(2.25rem,7vw,4.5rem)] font-bold leading-none font-display tracking-[-0.01em]">{{ name }}</span>
+      </h1>
+      <div
+        v-if="$slots.beside"
+        class="lg:shrink-0"
+      >
+        <slot name="beside" />
+      </div>
+    </div>
     <slot />
   </div>
 </template>

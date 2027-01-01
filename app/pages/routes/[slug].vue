@@ -123,44 +123,46 @@ onMounted(() => {
       :name="statement.heading.name"
     />
 
-    <!-- `laps` (the picker), not the applied lap count: the Fact row and the
-         hero describe the ride the rider has chosen, and are Ride-only. -->
-    <RideFactRow
-      :facts="statement.facts"
-      :surface="statement.surface"
-    >
-      <li v-if="statement.coverageNote">
-        {{ statement.coverageNote }}
-      </li>
-      <!-- Client-only: this page is prerendered, so "upcoming" resolved at
-           render time would bake the build date into the HTML. -->
-      <li v-if="showUpcomingRaces && upcomingEvents.length">
-        Features in upcoming races:
-        <template
-          v-for="(entry, index) in upcomingEvents"
-          :key="entry.path"
-        >
-          <NuxtLink
-            :to="entry.path"
-            class="text-toned underline decoration-rule-strong hover:text-highlighted"
-          >{{ raceContextLabel(entry.season, entry.round) }} {{ raceDisplayName(entry.race) }}</NuxtLink>
-          ({{ formatRaceDateRange(entry.race.date, entry.race.endDate) }})<span v-if="index < upcomingEvents.length - 1">, </span>
-        </template>
-      </li>
-      <TttFactLine
-        v-if="tttPlan"
-        :plan="tttPlan"
-      />
-    </RideFactRow>
-
-    <CourseHero
-      v-if="liveRide"
-      :ride="liveRide"
-      :name="routeData.name"
-      :markers="briefingMarkers(briefingFacts)"
-    />
-
     <RankingPageBody :page="rankingPage">
+      <template #course>
+        <!-- `laps` (the picker), not the applied lap count: the Fact row and the
+             hero describe the ride the rider has chosen, and are Ride-only. -->
+        <RideFactRow
+          :facts="statement.facts"
+          :surface="statement.surface"
+        >
+          <li v-if="statement.coverageNote">
+            {{ statement.coverageNote }}
+          </li>
+          <!-- Client-only: this page is prerendered, so "upcoming" resolved at
+               render time would bake the build date into the HTML. -->
+          <li v-if="showUpcomingRaces && upcomingEvents.length">
+            Features in upcoming races:
+            <template
+              v-for="(entry, index) in upcomingEvents"
+              :key="entry.path"
+            >
+              <NuxtLink
+                :to="entry.path"
+                class="text-toned underline decoration-rule-strong hover:text-highlighted"
+              >{{ raceContextLabel(entry.season, entry.round) }} {{ raceDisplayName(entry.race) }}</NuxtLink>
+              ({{ formatRaceDateRange(entry.race.date, entry.race.endDate) }})<span v-if="index < upcomingEvents.length - 1">, </span>
+            </template>
+          </li>
+          <TttFactLine
+            v-if="tttPlan"
+            :plan="tttPlan"
+          />
+        </RideFactRow>
+
+        <CourseHero
+          v-if="liveRide"
+          :ride="liveRide"
+          :name="routeData.name"
+          :markers="briefingMarkers(briefingFacts)"
+        />
+      </template>
+
       <template
         v-if="briefingFacts || linkPending"
         #briefing

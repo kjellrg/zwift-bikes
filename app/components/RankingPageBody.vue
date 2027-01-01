@@ -4,8 +4,9 @@ import type { RankingPage } from '../composables/useRankingPage'
 /**
  * Everything a Ranking page (see `CONTEXT.md`) shows beneath its own header,
  * in the same order on every one: the recommend data notice and the results
- * announcement, the Ranking results, "Why this bike wins here" beside the
- * course analysis, the comparison and the physics note.
+ * announcement, the Ranking results (with the page's course under the answer
+ * and the rider), "Why this bike wins here" beside the course analysis, the
+ * comparison and the physics note.
  *
  * Handed the page's `useRankingPage` result whole and nothing else, so a new
  * Ranking results feature lands here once rather than on three pages. What a
@@ -16,7 +17,10 @@ import type { RankingPage } from '../composables/useRankingPage'
  *   and the levers the Ride fixes, with the reason (`ttBarred`,
  *   `draftLocked`) or the Assigned bike that fixes the frames
  *   (`assignedBike`), and the Race format it is told (`raceFormat`), so the page adds only what is its own;
- * - `#briefing` - the page's Briefing card, under the answer band;
+ * - `#course` - the page's Fact row, Course hero and whatever else it states
+ *   about the course, under the answer band. It is there whatever state the
+ *   Ranking is in, because none of it waits for one;
+ * - `#briefing` - the page's Briefing card, under the course;
  * - `#report-link` - the page's report link, given the report line;
  * - `#scoring` - the course analysis's Scoring tab, whose presence adds it;
  * - `#related` - what the page links on to, between the comparison and the
@@ -77,6 +81,13 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
         :race-format="rules?.format"
         :assigned-bike="appliedRide?.assignedBike"
       />
+    </template>
+
+    <template
+      v-if="$slots.course"
+      #course
+    >
+      <slot name="course" />
     </template>
 
     <template

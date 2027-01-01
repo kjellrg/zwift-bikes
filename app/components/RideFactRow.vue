@@ -3,7 +3,7 @@ import type { RideFact, SurfaceSplit } from '../../shared/utils/rideFacts'
 
 /**
  * The spec row (see **Fact row** in `CONTEXT.md`): the numbers a rider
- * chooses a Ride by, under its heading, as cells split by hairlines - the
+ * chooses a Ride by, under "The course" on a ranking page, as cells split by hairlines - the
  * value above a small label - and across the full width a Surface cell: a
  * stacked bar of tarmac, dirt and rough in the hero strip's own colours with
  * its key, or "All tarmac" with no bar. Beneath it, the Ride-only notes the

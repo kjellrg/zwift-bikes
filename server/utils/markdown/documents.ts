@@ -370,7 +370,7 @@ function rankingAssumptions(rider: AppliedRiderInputs, extra: string[], ride?: R
 }
 
 /**
- * The Fact row as the page sets it under its heading: a line a cell, the
+ * The Fact row as the page states it of its course: a line a cell, the
  * surface cell, then the notes beneath it - each in the statement's words.
  */
 function factRowLines(statement: RideStatement, notes: (string | undefined)[]): string[] {
