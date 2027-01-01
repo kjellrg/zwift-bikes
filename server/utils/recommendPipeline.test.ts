@@ -258,10 +258,10 @@ describe('runRecommendPipeline', () => {
       expect(result.closeCount).toMatchObject({ more: true })
     })
 
-    it('confirms the wheels of a row well past the limit before counting it out', async () => {
-      // Rough surfaces, where the estimate's wheel can be a second and more off the frame's best.
-      const harrogate = fixtureRoute('harrogate-circuit')
-      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([], { route: harrogate }))
+    it('confirms the wheels of a row just past the limit before counting it out', async () => {
+      // 10 on the wheels the estimate picked.
+      const repeats = fixtureRoute('red-zone-repeats')
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([], { route: repeats }))
       expect(result.closeCount).toEqual({ withinSec: 2, frames: 12, more: false })
     })
 

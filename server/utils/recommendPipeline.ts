@@ -46,16 +46,18 @@ export const CLOSE_COUNT_WITHIN_SEC = 2
  * This and `CLOSE_COUNT_TAIL` were measured 2027-01-01 against paging to the
  * end of 670 rankings (every route on the default filters; every segment on
  * those and on all categories with unverified and Halo equipment; 75 kg,
- * 175 cm, 225 W, sprints also at 600 W). With this at 1.5 s and the tail
- * long enough, one ranking was still given an exact count that was short
- * (Harrogate Circuit, 10 for 12); at 1.75 s none was.
+ * 175 cm, 225 W, sprints also at 600 W). Confirming nothing left 20 counts
+ * given as exact that were short, by up to 5; half a second leaves 3, by 1 to 3
+ * (Harrogate Circuit, 9 for 12), for 7% more simulations on a route. Two
+ * seconds leaves none for 26% more, which a first page is not worth: a short
+ * count is still true of the frames it counts.
  */
-const CLOSE_COUNT_CONFIRM_SEC = 2
+const CLOSE_COUNT_CONFIRM_SEC = 0.5
 /**
  * How many rows at the end of the simulated window, in the estimate's order,
  * are looked at to tell whether frames past it may be within the limit too.
- * In the same measurement 9 and 22 left an exact count one or two short
- * (Breakaway Brae, unverified equipment); 23 left none.
+ * In the same measurement 9 and 22 left exact counts one or two short
+ * (Breakaway Brae, unverified equipment) that 23 did not.
  */
 const CLOSE_COUNT_TAIL = 23
 
