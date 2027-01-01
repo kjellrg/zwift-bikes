@@ -202,7 +202,7 @@ test.describe('race briefing', () => {
     await expect(passes.last()).not.toContainText('straight into')
     for (const pass of await passes.all()) {
       await expect(pass).toContainText(/Ends (.+ to go|at the line)/)
-      const shortcut = pass.getByRole('button', { name: /^Compare setups on Yorkshire KOM Rev\..+(to go|at the line)/ })
+      const shortcut = pass.getByRole('button', { name: /^Compare setups on (Climb \+3\.5% and )?Yorkshire KOM Rev\. \+3\.8%, .+(to go|at the line)/ })
       await expect(shortcut).toBeVisible()
     }
     const names = await compareButtons(page).evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')))
