@@ -3,7 +3,9 @@ import type { BriefingComparison } from '../../shared/types/briefing'
 import type { BikeCategory, ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming, RecommendRide, SimulateComboOptions } from '../../shared/types/recommendRide'
 import { capWheelsetsPerFrame, countWheelOptionsByFrame, rankCombos, searchCombos } from '../../shared/utils/scoring'
-import { collapseColourways, PURCHASABLE_HALO_FRAMES } from '../../shared/utils/classifyBikeFrame'
+import { getFrameById } from '../../shared/utils/catalog'
+import { classifyBikeFrame, collapseColourways, PURCHASABLE_HALO_FRAMES } from '../../shared/utils/classifyBikeFrame'
+import { MAX_UPGRADE_STAGE } from '../../shared/utils/upgradeStage'
 import { estimateFinishTimeSec, estimateSurfaceTimePenaltySec } from '../../shared/utils/finishTime'
 import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEachKind, FASTEST_OVERALL_ORDER_MARGIN, orderBySimulatedTime, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, SIMULATED_ORDER_MARGIN, tttFrontPullPowerW, tttLastWheelPowerW, WHEEL_OPTIONS_ORDER_MARGIN, wheelKind } from '../../shared/utils/physics'
 import type { RideDraft } from '../../shared/utils/physics'
@@ -568,15 +570,21 @@ export async function runRecommendPipeline(
   }
 
   // The Briefing comparison (see `CONTEXT.md`), only when asked for. It reads
-  // none of the Ranking's search, page or "My garage only".
+  // none of the Ranking's search or page. Under "My garage only" the Ranking
+  // on screen is the Garage's own, so the baseline is what there is to gain:
+  // every eligible frame at the top stage.
   let briefingComparison: BriefingComparison | undefined
-  if (options.briefing && hasRiderProfile && offset === 0 && wheelsForFrame === undefined) {
+  if (options.compareGarage && hasRiderProfile && offset === 0 && wheelsForFrame === undefined) {
     try {
+      const compared = (entries: typeof eligibleFrames) => collapseColourways(entries, ownedStages).filter(f =>
+        (!category || f.category === category)
+        && (includeHalo || !PURCHASABLE_HALO_FRAMES.has(f.name) || ownedFrameNames.has(f.name)))
       briefingComparison = compareWithGarage({
         route,
-        frames: collapseColourways(eligibleFrames, ownedStages).filter(f =>
-          (!category || f.category === category)
-          && (includeHalo || !PURCHASABLE_HALO_FRAMES.has(f.name) || ownedFrameNames.has(f.name))),
+        frames: compared(eligibleFrames),
+        baselineFrames: options.garage.ownedOnly
+          ? compared(eligibleFrames.map(f => classifyBikeFrame(getFrameById(f.id)!, MAX_UPGRADE_STAGE)))
+          : undefined,
         wheelsets: eligibleWheelsets,
         assignedFrameId: frameId,
         ownedStages,

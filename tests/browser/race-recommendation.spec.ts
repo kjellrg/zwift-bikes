@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { EVENTS_SERVER_DAY, expectCourseUnderAnswer, expectNoHorizontalOverflow, expectTimeOnFirstScreen, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, seedRiderProfile, visit } from './support'
+import { changeRider, EVENTS_SERVER_DAY, expectCourseUnderAnswer, expectNoHorizontalOverflow, expectTimeOnFirstScreen, isListingResponse, isListingUrl, navigateUnderOverlay, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
  * The race recommendation journey (issues #217, #257): a race page built from the
@@ -214,6 +214,7 @@ test.describe('race recommendation', () => {
     // Stated in the notes, with nothing to switch to.
     await expect(rideNotes(page)).toContainText('WTRL turns the draft off for a Race of Truth, so the ranking is ridden solo')
     await expect(page.getByRole('group', { name: 'Rider' })).toContainText('Solo')
+    await changeRider(page)
     // The card shows the draft as fixed, with its reason: a live-looking
     // control that changed nothing would be a lie about the times below.
     await expect(page.getByRole('button', { name: /draft mode/i })).toHaveCount(0)
@@ -368,6 +369,7 @@ test.describe('race recommendation', () => {
     const storedProfile = () => page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:rider-profile') ?? '{}'))
     await seedRiderProfile(page, profile)
     await visit(page, SPLIT_BY_LAPS)
+    await changeRider(page)
     // The rider's saved solo has no say in a bunch race, and the card says whose choice it was.
     await expect(riderLine(page)).toContainText('Race draft')
     await expect(answer(page)).toContainText('/ race drafting;')
@@ -453,6 +455,7 @@ test.describe('race recommendation', () => {
 
     await expect(restoreRaceDraft(page)).toHaveText('from link')
     // Picking over the link's draft makes it the rider's.
+    await changeRider(page)
     await pickDraft(page, 'Solo')
     await expect(restoreRaceDraft(page)).toHaveText('changed')
 

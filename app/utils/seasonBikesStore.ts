@@ -52,7 +52,7 @@ export function answerKey(endpoint: string, query: RecommendQuery): string {
   const ownedWheels = ownedOnly && query.ownedWheels
     ? JSON.stringify((JSON.parse(query.ownedWheels) as string[]).sort())
     : undefined
-  return `${endpoint}\n${serializeRecommendQuery({ ...query, ownedOnly, ownedWheels })}`
+  return `${endpoint}\n${serializeRecommendQuery({ ...query, ownedOnly, ownedWheels, compareGarage: undefined })}`
 }
 
 function isAnswer(value: unknown): value is RaceAnswer {

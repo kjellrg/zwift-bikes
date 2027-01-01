@@ -98,6 +98,13 @@ list: the numbered sections are course highlights, not a scoring schedule.
 An unmapped group has no briefing. A positioned climb can still appear when
 the elevation samples near the line are too sparse for a finish grade.
 
+The same comparison feeds the Garage panel at the top of every route, segment
+and race page, which shows whether or not briefings do (and is left out where the
+Garage already holds the fastest setup); the recommend endpoints
+answer it when asked with `compareGarage=true`.
+With **My garage only** on, the Garage side keeps the rider's upgrade stages
+and the other side times every eligible frame at stage 5.
+
 Both equipment choices follow the group's rules. Unlike the ranking's
 Garage fallback, the comparison requires ownership of every selectable
 part, even when the rider has saved no wheels. Assigned frames and built-in

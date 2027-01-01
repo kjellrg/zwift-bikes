@@ -1,6 +1,9 @@
-import type { BriefingComparison, BriefingGarage, BriefingSetup } from '../../shared/types/briefing'
+import type { BriefingComparison, BriefingGarage, BriefingSetup, BriefingSplit } from '../../shared/types/briefing'
 import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
+import { getFrameById } from '../../shared/utils/catalog'
+import { classifyBikeFrame } from '../../shared/utils/classifyBikeFrame'
 import { confirmWheelPicks, orderBySimulatedTime, SIMULATED_ORDER_MARGIN } from '../../shared/utils/physics'
+import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { capWheelsetsPerFrame, rankCombos } from '../../shared/utils/scoring'
 import { orderByEstimate } from './estimateOrder'
@@ -9,6 +12,11 @@ export interface BriefingComparisonInput {
   route: RouteWithMeta
   /** Every frame the Ride and the equipment filters allow, at the rider's stages, whoever owns it. */
   frames: ClassifiedBikeFrame[]
+  /**
+   * The baseline's frames where they are not `frames`: under "My garage only"
+   * every one of them at the top Upgrade stage.
+   */
+  baselineFrames?: ClassifiedBikeFrame[]
   wheelsets: Wheelset[]
   assignedFrameId?: number
   ownedStages: Readonly<Record<string, number>>
@@ -51,8 +59,60 @@ export function fastestSetup(combos: ComboScore[], simulate: BriefingComparisonI
     .reduce((best, pick) => (pick.seconds < best.seconds ? pick : best))
 }
 
+// A Colourway is the same bike under another name.
+const isSameFrame = (a: ClassifiedBikeFrame, b: ClassifiedBikeFrame) => a.id === b.id
+  || Boolean(a.otherPaints?.includes(b.name) || b.otherPaints?.includes(a.name))
+
+const wheelKeyOf = ({ frame, wheelset }: ComboScore) => (frame.hasFixedWheels ? undefined : wheelset!.key)
+
+const isSameSetup = (a: ComboScore, b: ComboScore) => isSameFrame(a.frame, b.frame)
+  && wheelKeyOf(a) === wheelKeyOf(b)
+  && (!a.frame.upgradeCurve || a.frame.level === b.frame.level)
+
+/**
+ * The split of a positive gap (see `BriefingSplit`). `pool` is an
+ * estimate-ordered pool holding every wheel on the Garage's frame.
+ */
+function splitGap(input: BriefingComparisonInput, pool: ComboScore[], best: Timed, owned: Timed): BriefingSplit {
+  const { frame } = owned.combo
+  // On the same bike the best's wheels and stage are the ones to reach, and
+  // reaching both is the best itself: there is no frame to change.
+  const sameFrame = isSameFrame(frame, best.combo.frame)
+  // A best setup with no stages gives nothing to upgrade towards.
+  const stage = Math.max(frame.level, best.combo.frame.upgradeCurve ? best.combo.frame.level : 0)
+  const upgrades = Boolean(frame.upgradeCurve) && stage > frame.level
+  const time = (combo: ComboScore): Timed => ({ combo, seconds: (input.simulate ?? input.estimate)(combo) })
+
+  const split: BriefingSplit = { parts: [] }
+  let reached = owned
+  const step = (part: BriefingSplit['parts'][number]['part'], next: Timed) => {
+    split.parts.push({ part, sec: reached.seconds - next.seconds })
+    reached = next
+  }
+
+  if (!frame.hasFixedWheels) {
+    if (!sameFrame) {
+      const fastest = fastestSetup(pool.filter(combo => combo.frame.id === frame.id), input.simulate)!
+      step('wheels', fastest.seconds < owned.seconds ? fastest : owned)
+      split.wheelsetName = reached.combo.wheelset!.name
+    } else if (wheelKeyOf(owned.combo) !== wheelKeyOf(best.combo)) {
+      step('wheels', upgrades ? time({ ...best.combo, frame }) : best)
+      split.wheelsetName = reached.combo.wheelset!.name
+    }
+  }
+
+  if (upgrades) {
+    // From the catalog's stage-0 entry: a classified frame is never reclassified.
+    step('upgrades', sameFrame ? best : time({ ...reached.combo, frame: classifyBikeFrame(getFrameById(frame.id)!, stage) }))
+    split.upgradeStage = stage
+  }
+
+  if (!sameFrame) step('frame', best)
+  return split
+}
+
 export function compareWithGarage(input: BriefingComparisonInput): BriefingComparison {
-  const { route, frames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys, estimate, simulate } = input
+  const { route, frames, baselineFrames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys, estimate, simulate } = input
   const isOwned = (frame: ClassifiedBikeFrame) => frame.id.toString() in ownedStages
 
   const toSetup = ({ combo, seconds }: Timed): BriefingSetup => {
@@ -61,6 +121,7 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
       frameId: frame.id,
       frameName: frame.name,
       wheelsetName: frame.hasFixedWheels ? undefined : wheelset?.name,
+      wheelKey: frame.hasFixedWheels ? undefined : wheelset?.key,
       upgradeStage: frame.upgradeCurve ? frame.level : undefined,
       finishTimeSec: seconds,
       frameSource: frame.id === assignedFrameId ? 'supplied' : isOwned(frame) ? 'owned' : 'unowned',
@@ -69,18 +130,33 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
   }
 
   const garageFrames = assignedFrameId === undefined ? frames.filter(isOwned) : frames
-  const pool = orderByEstimate(rankCombos(route, frames, wheelsets, frames.length * Math.max(1, wheelsets.length)), estimate)
+  const ordered = (entries: ClassifiedBikeFrame[]) =>
+    orderByEstimate(rankCombos(route, entries, wheelsets, entries.length * Math.max(1, wheelsets.length)), estimate)
+  const pool = ordered(baselineFrames ?? frames)
   const garageFrameIds = new Set(garageFrames.map(frame => frame.id))
   const best = fastestSetup(pool, simulate)
-  // A subset of the same estimated pool, so nothing is ranked or estimated twice.
-  const owned = fastestSetup(pool.filter(({ frame, wheelset }) =>
-    garageFrameIds.has(frame.id) && (frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key))), simulate)
+  // A subset of the baseline's pool where their stages are the same, so
+  // nothing is ranked or estimated twice.
+  const garagePool = baselineFrames ? ordered(garageFrames) : pool.filter(({ frame }) => garageFrameIds.has(frame.id))
+  const owned = fastestSetup(garagePool.filter(({ frame, wheelset }) =>
+    frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key)), simulate)
 
   let garage: BriefingGarage
   if (owned) {
     // The baseline stands on its own: a Garage setup its window missed shows
     // as a negative gap, which marks the result as inconsistent.
-    garage = { status: 'available', setup: toSetup(owned), gapSec: owned.seconds - best!.seconds, sameAsBest: owned.combo === best!.combo }
+    const gapSec = owned.seconds - best!.seconds
+    const sameAsBest = isSameSetup(owned.combo, best!.combo)
+    let split: BriefingSplit | undefined
+    if (!sameAsBest && gapSec > 0) {
+      try {
+        split = splitGap(input, garagePool, best!, owned)
+      } catch (err) {
+        // A stall in one of the split's own timings costs only the split.
+        if (!(err instanceof RouteSimulationStallError)) throw err
+      }
+    }
+    garage = { status: 'available', setup: toSetup(owned), gapSec, sameAsBest, split }
   } else {
     const noFrames = assignedFrameId === undefined && Object.keys(ownedStages).length === 0
     const noWheels = ownedWheelKeys.size === 0

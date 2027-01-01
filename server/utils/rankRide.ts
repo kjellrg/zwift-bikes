@@ -106,8 +106,8 @@ export interface RankingOptions {
   maxWheelsetsPerFrame?: number
   /** Answer this frame's Wheel alternatives instead of a page of the Ranking. */
   wheelsForFrame?: number
-  /** Also answer the Briefing comparison. Route Rides only; absent rather than false, so no other key moves. */
-  briefing?: true
+  /** Also answer the Briefing comparison; absent rather than false, so no other key moves. */
+  compareGarage?: true
   physics: PhysicsMode
   draft: Draft
 }
@@ -165,7 +165,7 @@ export interface RouteRanking extends RankingBase {
   route: RouteSummary
   /** Race drafting on a route with named climbs only - see `pickClimbTrade`. */
   climbTrade?: ClimbTrade
-  /** The first page of a request with `briefing=true` and a rider. */
+  /** The first page of a request with `compareGarage=true` and a rider. */
   briefingComparison?: BriefingComparison
   /** Absent without a rider. */
   physics?: RouteRankingPhysics
@@ -174,6 +174,8 @@ export interface RouteRanking extends RankingBase {
 /** What `/api/recommend/segments/:slug` answers - the Ranking of a segment Ride. */
 export interface SegmentRanking extends RankingBase {
   segment: SegmentSummary
+  /** As on `RouteRanking`. */
+  briefingComparison?: BriefingComparison
   physics?: SegmentRankingPhysics
 }
 
@@ -202,7 +204,7 @@ export type RideRankingOutcome<T extends RouteRanking | SegmentRanking = RouteRa
  * one into the module's input. The query keys stay the published contract; this
  * is only their translation.
  */
-export function rankingRequestFromQuery(query: RecommendBaseQuery & { briefing?: boolean }): RankingRequest {
+export function rankingRequestFromQuery(query: RecommendBaseQuery & { compareGarage?: boolean }): RankingRequest {
   const { weightKg, heightCm, powerW } = query
   return {
     rider: weightKg !== undefined && heightCm !== undefined && powerW !== undefined
@@ -219,7 +221,7 @@ export function rankingRequestFromQuery(query: RecommendBaseQuery & { briefing?:
       page: { offset: query.offset, limit: query.limit },
       maxWheelsetsPerFrame: query.maxWheelsetsPerFrame,
       wheelsForFrame: query.wheelsForFrame,
-      briefing: query.briefing || undefined,
+      compareGarage: query.compareGarage || undefined,
       physics: query.physics,
       draft: draftOf(query)
     }
@@ -325,6 +327,7 @@ async function rankSegment(input: RankRideInput<SegmentRide>, ride: RecommendRid
     combos: result.combos,
     fastestOverall: result.fastestOverall,
     wheelChoice: result.wheelChoice,
+    briefingComparison: result.briefingComparison,
     physics: physics && {
       ...physics,
       summary: (physics.mode === 'legacy'
@@ -395,7 +398,7 @@ export type RideForCourse<C extends CourseToRank> = C extends { kind: 'route' } 
  * A parsed recommend query as a caller holds it: the shared keys, the TT bar
  * both endpoints take, and the lap count only a route's schema has.
  */
-export type RecommendQueryToRank = RecommendBaseQuery & { excludeTT: boolean, laps?: number, includeLeadIn?: boolean, briefing?: boolean }
+export type RecommendQueryToRank = RecommendBaseQuery & { excludeTT: boolean, laps?: number, includeLeadIn?: boolean, compareGarage?: boolean }
 
 /**
  * Ranks a course for a query parsed with the recommend endpoints' own schema

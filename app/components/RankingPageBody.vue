@@ -13,7 +13,7 @@ import type { RankingPage } from '../composables/useRankingPage'
  * page adds comes in through slots, never a page-kind prop:
  *
  * - `#rider` - the page's own Rider card, given the Applied values every
- *   page's card shows (`rider`, `refreshing`, `hasLongClimb`, `appliedLaps`)
+ *   page's card shows (`folded`, `rider`, `refreshing`, `hasLongClimb`, `appliedLaps`)
  *   and the levers the Ride fixes, with the reason (`ttBarred`,
  *   `draftLocked`) or the Assigned bike that fixes the frames
  *   (`assignedBike`), and the Race format it is told (`raceFormat`), so the page adds only what is its own;
@@ -47,6 +47,7 @@ const {
 } = props.page
 const { resultsAnnouncement, appliedInputs, appliedRide, isRefreshing, physics, fastestTimeSec } = request
 const { picked: comparedCombos, clear: clearComparison, remove: removeFromComparison } = comparison
+const riderFolded = useRiderFold()
 </script>
 
 <template>
@@ -65,6 +66,7 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
     :answer="answer"
     :faq-question="faqQuestion"
     :hide-tt-category="hideTtCategory"
+    :rider-folded="riderFolded"
   >
     <template
       v-if="$slots.rider"
@@ -72,6 +74,7 @@ const { picked: comparedCombos, clear: clearComparison, remove: removeFromCompar
     >
       <slot
         name="rider"
+        :folded="riderFolded"
         :rider="appliedInputs"
         :refreshing="isRefreshing"
         :has-long-climb="hasLongClimb"

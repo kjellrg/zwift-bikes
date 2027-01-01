@@ -1,6 +1,6 @@
 import { deflateRawSync } from 'node:zlib'
 import { expect, test, type Page } from '@playwright/test'
-import { dragThumb, expectNoHorizontalOverflow, hydrated, ready, rerank, visitPage } from './support'
+import { changeRider, dragThumb, expectNoHorizontalOverflow, hydrated, ready, rerank, visitPage } from './support'
 
 /**
  * The rider profile workflow (issue #213): the same `ProfileContent` in its
@@ -69,6 +69,7 @@ test.describe('rider profile', () => {
     await ready(page)
     await expect(riderSummary(page)).toContainText('Solo')
 
+    await changeRider(page)
     await editProfile(page).click()
     await expect(overlay(page)).toBeVisible()
     await overlay(page).getByRole('button', { name: 'Default draft mode', exact: true }).click()
@@ -203,6 +204,7 @@ test.describe('rider profile', () => {
 
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' })
     await ready(page)
+    await changeRider(page)
     await editProfile(page).click()
     await expect(overlay(page)).toBeVisible()
     await expectNoHorizontalOverflow(page)

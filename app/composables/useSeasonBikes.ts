@@ -92,7 +92,8 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     for (const { slug, ride } of entries.value) {
       if (!ride) continue
       const endpoint = recommendEndpoint(ride.course)
-      const query = buildRecommendQuery(inputs.value, ride)
+      // No Garage comparison: this page shows none, and it costs every race timings of its own.
+      const { compareGarage: _compareGarage, ...query } = buildRecommendQuery(inputs.value, ride)
       byRace[slug] = { endpoint, query, key: answerKey(endpoint, query) }
     }
     return byRace

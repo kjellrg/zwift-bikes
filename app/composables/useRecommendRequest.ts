@@ -53,7 +53,7 @@ export interface RecommendResponse {
     race?: { savingPct: number, raceSavedSec?: number }
   }
   pagination?: { hasMore: boolean }
-  /** Answered on the first page of a Ride that shows a Briefing - see `Ride.briefing`. */
+  /** Answered on the first page of a request with `compareGarage` - see `buildRecommendQuery`. */
   briefingComparison?: BriefingComparison
 }
 type EndpointReturning<T extends RecommendResponse> = T

@@ -41,6 +41,8 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * slider from the loaded power, not the default.
  */
 const props = withDefaults(defineProps<{
+  /** Whether the card starts as one line, its levers behind "Change rider" - see `useRiderFold`. */
+  folded?: boolean
   /** The rider the results on screen were ranked for - `useRecommendRequest().appliedInputs`. */
   rider: AppliedRiderInputs
   /** Whether the times on screen are being recomputed. */
@@ -66,6 +68,11 @@ const props = withDefaults(defineProps<{
   /** The lap count the times on screen were computed for - `appliedRide.laps`; absent on a segment, ridden once. */
   appliedLaps?: number
 }>(), { hasLongClimb: true, sprintPower: false })
+
+const open = ref(false)
+/** The one line: the levers are hidden, never unmounted, so a pending slider keeps its value. */
+const closed = computed(() => props.folded && !open.value)
+const leversId = useId()
 
 const laps = defineModel<number>('laps')
 /** What replaces the format's draft on this page, and who chose it; undefined while they ride the format's own. */
@@ -175,22 +182,28 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
 <template>
   <aside
     aria-labelledby="rider-card-heading"
-    class="min-w-0 self-start rounded-xl border border-default bg-elevated p-5 shadow-card"
+    class="min-w-0 self-start rounded-xl border border-default bg-elevated shadow-card"
+    :class="closed ? 'px-4 py-3' : 'p-5'"
   >
     <!-- The header block: the heading, the Applied rider - what the times
          on screen were computed for - and, until a profile is saved, the
-         note that every time is the default rider's. -->
-    <div class="border-b border-default pb-4">
-      <div class="flex items-baseline justify-between gap-3">
+         note that every time is the default rider's. Folded, it is the whole
+         card. -->
+    <div :class="closed ? 'flex flex-wrap items-center gap-x-4 gap-y-2' : 'border-b border-default pb-4'">
+      <div
+        class="flex items-baseline justify-between gap-3"
+        :class="{ 'w-full': !closed }"
+      >
         <h2
           id="rider-card-heading"
           class="text-sm font-semibold text-muted"
         >
-          Timed for this rider
+          {{ closed ? 'Timed for' : 'Timed for this rider' }}
         </h2>
         <!-- A real href for deep links and modifier-clicks; a plain click
              opens the profile Overlay over the page - see `useOverlays`. -->
         <a
+          v-if="!closed"
           href="/profile"
           aria-haspopup="dialog"
           class="text-sm text-primary hover:underline"
@@ -200,7 +213,8 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
       <p
         role="group"
         aria-label="Rider"
-        class="mt-2 flex flex-wrap items-center gap-x-1.5 text-md text-highlighted"
+        class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-md text-highlighted"
+        :class="{ 'mt-2': !closed }"
       >
         <span>{{ appliedLine.body }}</span><span aria-hidden="true">·</span>
         <span>{{ appliedLine.power }} <span class="text-sm text-muted">({{ appliedLine.wkg }})</span></span><span aria-hidden="true">·</span>
@@ -213,6 +227,32 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
         <span>{{ appliedLine.laps }}</span><span aria-hidden="true">·</span>
         <span>{{ appliedLine.category }}</span>
       </p>
+      <p
+        v-if="folded"
+        class="text-xs text-muted"
+        :class="{ 'w-full': !closed }"
+        role="status"
+      >
+        <template v-if="closed && refreshing">
+          <UIcon
+            name="i-lucide-loader-circle"
+            class="mr-1 size-3.5 animate-spin align-text-bottom"
+          />Updating the times…
+        </template>
+      </p>
+      <UButton
+        v-if="folded"
+        color="neutral"
+        variant="ghost"
+        icon="i-lucide-sliders-horizontal"
+        class="text-primary"
+        :class="closed ? 'ms-auto' : 'mt-2 -ml-2.5'"
+        :aria-expanded="open"
+        :aria-controls="leversId"
+        @click="open = !open"
+      >
+        {{ open ? 'Hide rider settings' : 'Change rider' }}
+      </UButton>
       <!-- Until a profile is saved every time on the page is the default
            rider's - said in the one status colour for it, or a first visit
            reads as a prediction about the visitor. -->
@@ -224,273 +264,281 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
       </p>
     </div>
 
-    <div class="mt-4 grid grid-cols-2 gap-x-5 gap-y-4">
-      <div>
-        <div class="flex items-baseline justify-between gap-x-2">
-          <label
-            :for="ids.weight"
-            class="text-xs text-muted"
-          >Weight</label>
-          <p class="text-md font-semibold font-heading text-highlighted">
-            {{ pendingWeightKg }} <span class="text-sm font-normal text-muted">kg</span>
-          </p>
-        </div>
-        <USlider
-          :id="ids.weight"
-          :model-value="pendingWeightKg"
-          :min="40"
-          :max="130"
-          :step="1"
-          size="sm"
-          class="mt-2"
-          aria-label="Rider weight in kilograms"
-          @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
-          @change="commitWeight"
-        />
-      </div>
-      <div>
-        <div class="flex items-baseline justify-between gap-x-2">
-          <label
-            :for="ids.power"
-            class="text-xs text-muted"
-          >{{ sprintPower ? 'Sprint power' : 'Sustained power' }}</label>
-          <p class="text-md font-semibold font-heading text-highlighted">
-            {{ pendingPowerW }} <span class="text-sm font-normal text-muted">W</span>
-          </p>
-        </div>
-        <USlider
-          :id="ids.power"
-          :model-value="pendingPowerW"
-          :min="powerRange.min"
-          :max="powerRange.max"
-          :step="powerRange.step"
-          size="sm"
-          class="mt-2"
-          aria-label="Rider power in watts"
-          @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
-          @change="commitPower"
-        />
-      </div>
-      <div>
-        <div class="flex items-baseline justify-between gap-x-2">
-          <label
-            :for="ids.height"
-            class="text-xs text-muted"
-          >Height</label>
-          <p class="text-md font-semibold font-heading text-highlighted">
-            {{ pendingHeightCm }} <span class="text-sm font-normal text-muted">cm</span>
-          </p>
-        </div>
-        <USlider
-          :id="ids.height"
-          :model-value="pendingHeightCm"
-          :min="100"
-          :max="220"
-          :step="1"
-          size="sm"
-          class="mt-2"
-          aria-label="Rider height"
-          @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
-          @change="commitHeight"
-        />
-      </div>
-      <div>
-        <div class="flex items-center gap-1.5">
-          <label
-            :for="ids.draft"
-            class="text-xs text-muted"
-          >Draft</label>
-          <FromLinkMarker
-            v-if="draftMarker"
-            :label="draftMarker.label"
-            :restore-label="draftMarker.restoreLabel"
-            @restore="draftMarker.restore"
+    <div
+      v-show="!closed"
+      :id="leversId"
+    >
+      <div
+        class="mt-4 grid grid-cols-2 gap-x-5 gap-y-4"
+        :class="{ 'lg:grid-cols-3': folded }"
+      >
+        <div>
+          <div class="flex items-baseline justify-between gap-x-2">
+            <label
+              :for="ids.weight"
+              class="text-xs text-muted"
+            >Weight</label>
+            <p class="text-md font-semibold font-heading text-highlighted">
+              {{ pendingWeightKg }} <span class="text-sm font-normal text-muted">kg</span>
+            </p>
+          </div>
+          <USlider
+            :id="ids.weight"
+            :model-value="pendingWeightKg"
+            :min="40"
+            :max="130"
+            :step="1"
+            size="sm"
+            class="mt-2"
+            aria-label="Rider weight in kilograms"
+            @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
+            @change="commitWeight"
           />
         </div>
-        <p
-          v-if="draftLocked"
-          class="mt-1 text-md text-highlighted"
-        >
-          Solo <span class="block text-xs text-muted">{{ draftLocked }}</span>
-        </p>
-        <USelectMenu
-          v-else
-          :id="ids.draft"
-          :model-value="liveDraftMode"
-          value-key="value"
-          :items="DRAFT_MODE_OPTIONS"
-          :search-input="false"
-          class="mt-1 w-full"
-          aria-label="Draft mode"
-          @update:model-value="(value: string) => commitDraftMode(value === 'ttt' || value === 'race' ? value : 'solo')"
-        />
-        <p
-          v-if="raceFormat && !draftLocked"
-          class="mt-1 text-xs text-muted"
-        >
-          {{ draftChoice ? 'For this page only' : 'Set by the race format' }}
-        </p>
-      </div>
-      <!-- Laps and Frames take the card's whole width on a phone: half of
-           it is narrower than "Standard (Road)" and the select's chevron. -->
-      <div class="max-sm:col-span-2">
-        <label
-          :for="ids.laps"
-          class="block text-xs text-muted"
-        >Laps</label>
-        <USelectMenu
-          v-if="!fixedLaps && lapOptions && lapOptions.length > 1"
-          :id="ids.laps"
-          v-model="laps"
-          value-key="value"
-          :items="lapOptions"
-          :search-input="false"
-          class="mt-1 w-full"
-          aria-label="Laps"
-        />
-        <!-- A lap count that is not the rider's to pick is the same field,
-             the same height and shape, disabled, with the reason as its hint. -->
-        <template v-else>
-          <UInput
+        <div>
+          <div class="flex items-baseline justify-between gap-x-2">
+            <label
+              :for="ids.power"
+              class="text-xs text-muted"
+            >{{ sprintPower ? 'Sprint power' : 'Sustained power' }}</label>
+            <p class="text-md font-semibold font-heading text-highlighted">
+              {{ pendingPowerW }} <span class="text-sm font-normal text-muted">W</span>
+            </p>
+          </div>
+          <USlider
+            :id="ids.power"
+            :model-value="pendingPowerW"
+            :min="powerRange.min"
+            :max="powerRange.max"
+            :step="powerRange.step"
+            size="sm"
+            class="mt-2"
+            aria-label="Rider power in watts"
+            @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
+            @change="commitPower"
+          />
+        </div>
+        <div>
+          <div class="flex items-baseline justify-between gap-x-2">
+            <label
+              :for="ids.height"
+              class="text-xs text-muted"
+            >Height</label>
+            <p class="text-md font-semibold font-heading text-highlighted">
+              {{ pendingHeightCm }} <span class="text-sm font-normal text-muted">cm</span>
+            </p>
+          </div>
+          <USlider
+            :id="ids.height"
+            :model-value="pendingHeightCm"
+            :min="100"
+            :max="220"
+            :step="1"
+            size="sm"
+            class="mt-2"
+            aria-label="Rider height"
+            @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
+            @change="commitHeight"
+          />
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <label
+              :for="ids.draft"
+              class="text-xs text-muted"
+            >Draft</label>
+            <FromLinkMarker
+              v-if="draftMarker"
+              :label="draftMarker.label"
+              :restore-label="draftMarker.restoreLabel"
+              @restore="draftMarker.restore"
+            />
+          </div>
+          <p
+            v-if="draftLocked"
+            class="mt-1 text-md text-highlighted"
+          >
+            Solo <span class="block text-xs text-muted">{{ draftLocked }}</span>
+          </p>
+          <USelectMenu
+            v-else
+            :id="ids.draft"
+            :model-value="liveDraftMode"
+            value-key="value"
+            :items="DRAFT_MODE_OPTIONS"
+            :search-input="false"
+            class="mt-1 w-full"
+            aria-label="Draft mode"
+            @update:model-value="(value: string) => commitDraftMode(value === 'ttt' || value === 'race' ? value : 'solo')"
+          />
+          <p
+            v-if="raceFormat && !draftLocked"
+            class="mt-1 text-xs text-muted"
+          >
+            {{ draftChoice ? 'For this page only' : 'Set by the race format' }}
+          </p>
+        </div>
+        <!-- Laps and Frames take the card's whole width on a phone: half of
+             it is narrower than "Standard (Road)" and the select's chevron. -->
+        <div class="max-sm:col-span-2">
+          <label
+            :for="ids.laps"
+            class="block text-xs text-muted"
+          >Laps</label>
+          <USelectMenu
+            v-if="!fixedLaps && lapOptions && lapOptions.length > 1"
             :id="ids.laps"
-            :model-value="fixedLaps?.label ?? '1 lap'"
-            disabled
-            readonly
+            v-model="laps"
+            value-key="value"
+            :items="lapOptions"
+            :search-input="false"
             class="mt-1 w-full"
             aria-label="Laps"
           />
-          <p class="mt-1 text-xs text-muted">
-            {{ fixedLaps?.reason ?? 'This route is ridden once' }}
-          </p>
-        </template>
-        <USwitch
-          v-if="leadInKm && leadInKm > 0"
-          v-model="includeLeadIn"
-          size="xs"
-          :label="leadInLabel"
-          :ui="{ label: 'text-muted' }"
-          class="mt-2"
-        />
-      </div>
-      <div
-        v-if="assignedBike"
-        class="max-sm:col-span-2"
-      >
-        <p class="text-xs text-muted">
-          Frames
-        </p>
-        <p class="mt-1 text-sm font-medium text-highlighted">
-          {{ assignedBike.name }}
-        </p>
-        <p class="mt-1 text-xs text-muted">
-          Assigned by the organiser
-        </p>
-      </div>
-      <div
-        v-else
-        class="max-sm:col-span-2"
-      >
-        <div class="flex items-center gap-1.5">
-          <label
-            :for="ids.category"
-            class="text-xs text-muted"
-          >Frames</label>
-          <FromLinkMarker
-            v-if="categoryFromLink"
-            restore-label="Restore my saved category"
-            @restore="restoreBikeCategory"
+          <!-- A lap count that is not the rider's to pick is the same field,
+               the same height and shape, disabled, with the reason as its hint. -->
+          <template v-else>
+            <UInput
+              :id="ids.laps"
+              :model-value="fixedLaps?.label ?? '1 lap'"
+              disabled
+              readonly
+              class="mt-1 w-full"
+              aria-label="Laps"
+            />
+            <p class="mt-1 text-xs text-muted">
+              {{ fixedLaps?.reason ?? 'This route is ridden once' }}
+            </p>
+          </template>
+          <USwitch
+            v-if="leadInKm && leadInKm > 0"
+            v-model="includeLeadIn"
+            size="xs"
+            :label="leadInLabel"
+            :ui="{ label: 'text-muted' }"
+            class="mt-2"
           />
         </div>
-        <USelect
-          :id="ids.category"
-          :model-value="displayCategory"
-          :items="categoryOptions"
-          value-key="value"
-          class="mt-1 w-full"
-          aria-label="Bike category"
-          @update:model-value="(value: BikeCategory | 'all') => setBikeCategory(value)"
-        />
-        <p
-          v-if="ttBarred"
-          class="mt-1 text-xs text-muted"
+        <div
+          v-if="assignedBike"
+          class="max-sm:col-span-2"
         >
-          {{ ttBarred }}
-        </p>
+          <p class="text-xs text-muted">
+            Frames
+          </p>
+          <p class="mt-1 text-sm font-medium text-highlighted">
+            {{ assignedBike.name }}
+          </p>
+          <p class="mt-1 text-xs text-muted">
+            Assigned by the organiser
+          </p>
+        </div>
+        <div
+          v-else
+          class="max-sm:col-span-2"
+        >
+          <div class="flex items-center gap-1.5">
+            <label
+              :for="ids.category"
+              class="text-xs text-muted"
+            >Frames</label>
+            <FromLinkMarker
+              v-if="categoryFromLink"
+              restore-label="Restore my saved category"
+              @restore="restoreBikeCategory"
+            />
+          </div>
+          <USelect
+            :id="ids.category"
+            :model-value="displayCategory"
+            :items="categoryOptions"
+            value-key="value"
+            class="mt-1 w-full"
+            aria-label="Bike category"
+            @update:model-value="(value: BikeCategory | 'all') => setBikeCategory(value)"
+          />
+          <p
+            v-if="ttBarred"
+            class="mt-1 text-xs text-muted"
+          >
+            {{ ttBarred }}
+          </p>
+        </div>
       </div>
-    </div>
 
-    <!-- The paceline's own levers, only under TTT drafting; race drafting
-         has none by design (one field-calibrated constant), so it gets the
-         two things a rider has to know instead. -->
-    <div
-      v-if="liveDraftMode === 'ttt'"
-      class="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-default pt-4"
-    >
-      <div>
-        <p class="text-xs text-muted">
-          Riders in the paceline
+      <!-- The paceline's own levers, only under TTT drafting; race drafting
+           has none by design (one field-calibrated constant), so it gets the
+           two things a rider has to know instead. -->
+      <div
+        v-if="liveDraftMode === 'ttt'"
+        class="mt-4 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-default pt-4"
+      >
+        <div>
+          <p class="text-xs text-muted">
+            Riders in the paceline
+          </p>
+          <p class="text-xl font-semibold font-heading text-highlighted">
+            {{ pendingRiders }}
+          </p>
+          <USlider
+            :model-value="pendingRiders"
+            :min="TTT_MIN_RIDERS"
+            :max="TTT_MAX_RIDERS"
+            :step="1"
+            size="sm"
+            class="mt-2"
+            aria-label="Number of riders in the paceline"
+            @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
+            @change="commitRiders"
+          />
+        </div>
+        <div v-if="hasLongClimb">
+          <p class="text-xs text-muted">
+            Team pace on long climbs
+          </p>
+          <p class="text-xl font-semibold font-heading text-highlighted">
+            {{ pendingClimbWkg.toFixed(1) }} <span class="text-sm font-normal text-muted">W/kg · {{ Math.round(pendingClimbWkg * pendingWeightKg) }} W</span>
+          </p>
+          <USlider
+            :model-value="pendingClimbWkg"
+            :min="TTT_MIN_CLIMB_WKG"
+            :max="TTT_MAX_CLIMB_WKG"
+            :step="0.1"
+            size="sm"
+            class="mt-2"
+            aria-label="Team average power on long climbs in watts per kilogram"
+            @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
+            @change="commitClimbWkg"
+          />
+        </div>
+        <p class="col-span-2 text-xs text-muted">
+          Your power stays your average over a full rotation; the team moves at the speed that combined effort produces.
         </p>
-        <p class="text-xl font-semibold font-heading text-highlighted">
-          {{ pendingRiders }}
-        </p>
-        <USlider
-          :model-value="pendingRiders"
-          :min="TTT_MIN_RIDERS"
-          :max="TTT_MAX_RIDERS"
-          :step="1"
-          size="sm"
-          class="mt-2"
-          aria-label="Number of riders in the paceline"
-          @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
-          @change="commitRiders"
-        />
       </div>
-      <div v-if="hasLongClimb">
-        <p class="text-xs text-muted">
-          Team pace on long climbs
-        </p>
-        <p class="text-xl font-semibold font-heading text-highlighted">
-          {{ pendingClimbWkg.toFixed(1) }} <span class="text-sm font-normal text-muted">W/kg · {{ Math.round(pendingClimbWkg * pendingWeightKg) }} W</span>
-        </p>
-        <USlider
-          :model-value="pendingClimbWkg"
-          :min="TTT_MIN_CLIMB_WKG"
-          :max="TTT_MAX_CLIMB_WKG"
-          :step="0.1"
-          size="sm"
-          class="mt-2"
-          aria-label="Team average power on long climbs in watts per kilogram"
-          @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
-          @change="commitClimbWkg"
+      <p
+        v-else-if="liveDraftMode === 'race'"
+        class="mt-4 border-t border-default pt-4 text-xs text-muted"
+      >
+        Assumes a typical mid-pack draft. Your W/kg is still your own race average.
+      </p>
+
+      <p
+        class="mt-4 flex flex-wrap items-center gap-x-1.5 text-xs text-muted"
+        role="status"
+      >
+        <UIcon
+          v-if="refreshing"
+          name="i-lucide-loader-circle"
+          class="size-3.5 animate-spin"
         />
-      </div>
-      <p class="col-span-2 text-xs text-muted">
-        Your power stays your average over a full rotation; the team moves at the speed that combined effort produces.
+        <span
+          v-else
+          class="size-1.5 rounded-full bg-primary"
+          aria-hidden="true"
+        />
+        {{ refreshing ? 'Updating the times…' : 'Times update when you let go' }}
+        <span class="ml-1.5">{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
       </p>
     </div>
-    <p
-      v-else-if="liveDraftMode === 'race'"
-      class="mt-4 border-t border-default pt-4 text-xs text-muted"
-    >
-      Assumes a typical mid-pack draft. Your W/kg is still your own race average.
-    </p>
-
-    <p
-      class="mt-4 flex flex-wrap items-center gap-x-1.5 text-xs text-muted"
-      role="status"
-    >
-      <UIcon
-        v-if="refreshing"
-        name="i-lucide-loader-circle"
-        class="size-3.5 animate-spin"
-      />
-      <span
-        v-else
-        class="size-1.5 rounded-full bg-primary"
-        aria-hidden="true"
-      />
-      {{ refreshing ? 'Updating the times…' : 'Times update when you let go' }}
-      <span class="ml-1.5">{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
-    </p>
   </aside>
 </template>
