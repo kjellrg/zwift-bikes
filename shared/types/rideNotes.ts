@@ -50,3 +50,14 @@ export interface WheelChoice {
   /** How much heavier rank 1's own wheels make the bike, kg; negative when they are lighter. */
   massDeltaKg: number
 }
+
+/**
+ * The Close count (see `CONTEXT.md`): how many frames of the Ranking finish
+ * within `withinSec` of the fastest, the fastest included.
+ */
+export interface CloseCount {
+  withinSec: number
+  frames: number
+  /** Every frame timed was within it and some were not timed, so the true number is higher. */
+  more: boolean
+}

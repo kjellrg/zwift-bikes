@@ -184,8 +184,16 @@ Where a segment starts and ends on one Host route, in km from the lap start, or 
 _Avoid_: position, offset, segment km
 
 **Ranking**:
-Every eligible setup for a Ride, ordered by the finish time the Applied rider gets on it, fastest first. It is one list, shown whole as a table from rank 1 down: the Recommendation above it is rank 1 shown as the page's answer, and rank 1's own row stays in the table so the fastest and the rest can be read together. A row carries what belongs to a row - the comparison pick, its disclosure and its Wheel alternatives - so those exist once, on the row. A Directed search, a filter change or a Garage change produces a new ranking rather than narrowing this one, and a ranking of a single setup is a recommendation with one row beneath it.
+Every eligible setup for a Ride, ordered by the finish time the Applied rider gets on it, fastest first. It is one list, shown whole as a table from rank 1 down: the Recommendation above it is rank 1 shown as the page's answer, and rank 1's own row stays in the table so the fastest and the rest can be read together. The table says how small the gaps are: the Close count and what the rows share are said above it, and each gap is drawn on a scale that is never narrower than ten seconds and does not move when more rows are loaded. A row carries what belongs to a row - the comparison pick, its disclosure and its Wheel alternatives - so those exist once, on the row. A Directed search, a filter change or a Garage change produces a new ranking rather than narrowing this one, and a ranking of a single setup is a recommendation with one row beneath it.
 _Avoid_: results list, alternatives list, the field, matches
+
+**Close count**:
+How many frames of the Ranking finish within two seconds of its fastest, the fastest included. It is said above the table, because a column of small gaps does not say how many there are. It counts frames, not rows on screen, so loading more rows never changes it; where every frame that was timed is that close and others were not timed, it is given as "more than". There is none for a Directed search, an Assigned bike or a single row.
+_Avoid_: tie count, near-ties, cluster, field size
+
+**Garage row**:
+The rider's fastest setup from their Garage, shown in the Ranking table: the row it is already on is marked, and where it is on none of the rows on screen it has one of its own after them, with no rank and no controls. It is the Garage comparison's setup, on the table's own scale and measured from rank 1; the Garage panel explains the gap. There is none during a Directed search or under "My garage only", where the table is not the whole field to place it in.
+_Avoid_: pinned row, Yours row, own bike row, comparison row
 
 **Colourway**:
 The same bike under another name and paint: two frames Zwift sells separately that the model cannot tell apart because they are one frame repainted (the two Canyon Aeroads that share a measurement; Concept Z1 and its golden one). A Ranking lists a bike once, so its Colourways share one row, led by the name the rider owns, otherwise the plainest, with the other names beside it. It is a decision about what is the same bike, not something physics decides: two frames whose estimated numbers happen to match are two bikes and keep two rows. A Directed search lifts it, so every name a rider types finds its own row. The same word covers a wheel sold in several paints, which the Ranking already counts once.
@@ -208,7 +216,7 @@ The sentence in "Why this bike wins here" saying that rank 1's own wheels and th
 _Avoid_: disc note, wheel tip, disc or regular
 
 **Ranking results**:
-Everything a page shows about its Applied Ranking: the Recommendation, the Garage panel, the evidence lines that say what its time rests on, the ranking, the answer the page's title asks for beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
+Everything a page shows about its Applied Ranking: the Recommendation, the Garage panel, the evidence lines that say what its time rests on, the ranking with its Close count and Garage row, the answer the page's title asks for beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
 _Avoid_: the results column, results section, results area, recommendation block
 
 **Wheel alternatives**:

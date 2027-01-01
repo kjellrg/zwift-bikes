@@ -10,7 +10,7 @@ import { estimateFinishTimeSec, estimateSurfaceTimePenaltySec } from '../../shar
 import { comboPhysicsKey, confirmWheelPicks, equipmentPhysics, fastestWheelOfEachKind, FASTEST_OVERALL_ORDER_MARGIN, orderBySimulatedTime, RACE_DRAFT_SAVING, resolveDraft, simulateRoute, SIMULATED_ORDER_MARGIN, tttFrontPullPowerW, tttLastWheelPowerW, WHEEL_OPTIONS_ORDER_MARGIN, wheelKind } from '../../shared/utils/physics'
 import type { RideDraft } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
-import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
+import type { CloseCount, ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import { compareWithGarage } from './garageComparison'
 import { eligiblePool } from './eligibility'
 import { orderByEstimate } from './estimateOrder'
@@ -36,6 +36,17 @@ export type { RecommendRide, RidePhysics, SimulateComboOptions } from '../../sha
  * `RecommendRide` in shared/types/recommendRide.ts: which `RouteWithMeta` is ranked against, how the
  * ride's geometry is built, and how one combo is timed on it.
  */
+
+/** How close to the fastest a frame finishes to be counted in the Close count. */
+export const CLOSE_COUNT_WITHIN_SEC = 2
+/**
+ * How far past that limit a row below the page may be and still have its wheel
+ * confirmed before it is counted out: its wheel is only the estimate's pick.
+ * Measured 2027-01-01 over 36 rankings (17 routes solo and race, 2 segments):
+ * without confirming, the count was one short once in 36, and the largest
+ * saving from confirming was 0.41 s.
+ */
+const CLOSE_COUNT_CONFIRM_SEC = 0.5
 
 /** The "a bike your filters are hiding is faster" disclosure. */
 export interface FastestOverall {
@@ -82,6 +93,8 @@ export interface RecommendPipelineResult {
   climbTrade?: ClimbTrade
   /** First page of a request that asked for it, with a rider. */
   garageComparison?: GarageComparison
+  /** First page of an unsearched, simulated ranking with one row per frame. */
+  closeCount?: CloseCount
   pagination: { offset: number, limit: number, returned: number, hasMore: boolean }
   /**
    * `undefined` without a rider profile. Each endpoint spreads this and adds
@@ -599,6 +612,48 @@ export async function runRecommendPipeline(
     }
   }
 
+  // The Close count: how many frames finish within a couple of seconds of the
+  // page's fastest. Counted last, so that its few extra simulations are seen
+  // by nothing above. Rows below the page keep the time the ordering gave
+  // them: the count moves no row and changes no time.
+  let closeCount: CloseCount | undefined
+  if (timeSec && physicsMode === 'dynamic' && offset === 0 && limit > 1 && !search
+    && wheelsForFrame === undefined && maxWheelsetsPerFrame === 1
+    && typeof pageCombos[0]?.finishTimeSec === 'number') {
+    const fastestSec = pageCombos[0].finishTimeSec
+    // Rounded to hundredths as a row's gap is, so a row reading +2.00 s is in.
+    const isWithin = (seconds: number, limitSec = CLOSE_COUNT_WITHIN_SEC) =>
+      Math.round((seconds - fastestSec) * 100) <= limitSec * 100
+    const below = filteredRankedCombos.slice(limit, simulatedWindow)
+    const justOutside = below.filter(combo => !isWithin(simulatedSec.get(combo)!)
+      && isWithin(simulatedSec.get(combo)!, CLOSE_COUNT_WITHIN_SEC + CLOSE_COUNT_CONFIRM_SEC))
+    try {
+      const confirmed = confirmWheelPicks({
+        page: justOutside,
+        pool: orderedCombos,
+        currentSec: row => simulatedSec.get(row)!,
+        valueOf: rankValue,
+        simulate: candidate => timeSec(candidate),
+        alreadySimulated: simulatedSec
+      })
+      const times = [
+        ...pageCombos.map(combo => combo.finishTimeSec!),
+        ...below.filter(combo => !justOutside.includes(combo)).map(combo => simulatedSec.get(combo)!),
+        ...confirmed.map(pick => pick.seconds)
+      ]
+      const within = times.filter(seconds => isWithin(seconds)).length
+      closeCount = {
+        withinSec: CLOSE_COUNT_WITHIN_SEC,
+        frames: within,
+        more: within === times.length && filteredRankedCombos.length > simulatedWindow
+      }
+    } catch (err) {
+      // Wheels the rider cannot get up the climb on must not cost them the
+      // Ranking: it is only the count that goes.
+      if (!(err instanceof RouteSimulationStallError)) throw err
+    }
+  }
+
   await markPhase(event, 'extras')
   // What the phases above cost is only half the story - these are the inputs
   // that predict it. Ride distance is what `simulate` scales with; `sims` is
@@ -622,6 +677,7 @@ export async function runRecommendPipeline(
     wheelChoice,
     climbTrade,
     garageComparison,
+    closeCount,
     physics: hasRiderProfile
       ? { mode: physicsMode, ttt, race, rider: { weightKg, heightCm, powerW: Math.round(powerW) } }
       : undefined,

@@ -1,7 +1,7 @@
 import type { InternalApi } from 'nitropack/types'
 import type { GarageComparison } from '../../shared/types/garageComparison'
 import type { ComboScore } from '../../shared/types/catalog'
-import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
+import type { CloseCount, ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import type { LeftOutSetup } from '../../shared/utils/recommendationAnswer'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 import {
@@ -38,6 +38,8 @@ export interface RecommendResponse {
   fastestOverall?: LeftOutSetup
   /** The numbers behind the Wheel close call - see `WheelChoice` in `shared/types/rideNotes.ts`. */
   wheelChoice?: WheelChoice
+  /** The Close count - see `CloseCount` in `shared/types/rideNotes.ts`. First page only. */
+  closeCount?: CloseCount
   /** The Climb trade - see `ClimbTrade` in `shared/types/rideNotes.ts`. Route and race pages only. */
   climbTrade?: ClimbTrade
   /**
@@ -463,6 +465,9 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     rider: appliedInputs.value,
     restrictions: appliedRestrictions.value,
     fastestTimeSec: fastestTimeSec.value,
+    // Both are the first page's, which Show more keeps.
+    closeCount: recommendData.value?.closeCount,
+    garageComparison: recommendData.value?.garageComparison,
     requestKey: appliedRequestKey.value,
     loadWheelOptions,
     course: appliedCourse.value

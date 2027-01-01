@@ -1,6 +1,6 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import type { RecommendRequestState } from './useRecommendRequest'
-import { garagePanel } from '../utils/garagePanel'
+import { garagePanel, rankedSetup } from '../utils/garagePanel'
 
 /** What the Garage panel says about the Applied Ranking; undefined where it has no place. */
 export function useGaragePanel(request: RecommendRequestState, combo: () => ComboScore | undefined) {
@@ -11,12 +11,7 @@ export function useGaragePanel(request: RecommendRequestState, combo: () => Comb
     const recommended = combo()
     return garagePanel({
       comparison: recommendData.value?.garageComparison,
-      recommended: recommended && {
-        frameId: recommended.frame.id,
-        wheelKey: recommended.frame.hasFixedWheels ? undefined : recommended.wheelset?.key,
-        finishTimeSec: recommended.finishTimeSec,
-        upgradeStage: recommended.frame.upgradeCurve ? recommended.frame.level : undefined
-      },
+      recommended: recommended && rankedSetup(recommended),
       garageOnly: appliedRestrictions.value.myBikesOnly,
       hasEquipment: Object.keys(owned.value).length > 0 || Object.keys(ownedWheels.value).length > 0,
       assigned: Boolean(appliedRide.value?.assignedBike),

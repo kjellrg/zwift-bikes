@@ -1,3 +1,4 @@
+import type { ComboScore } from '#shared/types/catalog'
 import { formatDuration } from '#shared/utils/duration'
 import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 
@@ -5,9 +6,9 @@ import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageCompari
 
 type Part = GarageComparisonSplit['parts'][number]['part']
 
-const stageText = (setup: GarageComparisonSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
-const fullySupplied = (setup: GarageComparisonSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
-const suppliedFrame = (setup: GarageComparisonSetup) =>
+export const stageText = (setup: GarageComparisonSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
+export const fullySupplied = (setup: GarageComparisonSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
+export const suppliedFrame = (setup: GarageComparisonSetup) =>
   setup.frameSource === 'supplied' && !fullySupplied(setup) ? ' (frame supplied by the organiser)' : ''
 
 export function setupLabel(setup: GarageComparisonSetup): string {
@@ -24,7 +25,7 @@ function missingText(missing: Extract<GarageSide, { status: 'missing-parts' }>['
 }
 
 /** A length of time in display units: tenths of a second below a minute, whole seconds from a minute up. */
-const amount = (units: number, perSec: number) => perSec === 10
+export const amount = (units: number, perSec: number) => perSec === 10
   ? `${(units / 10).toFixed(1)} s`
   : units < 60 ? `${units} s` : formatDuration(units)
 
@@ -137,7 +138,7 @@ export function gapText(gapSec: number, direction: 'slower' | 'faster'): string 
   return `${amount(total, perSec)} ${direction}`
 }
 
-/** The setup the Recommendation is showing. */
+/** A ranked row, as a Garage comparison setup is matched against it. */
 export interface RecommendedSetup {
   frameId: number
   /** Absent with built-in wheels. */
@@ -147,7 +148,14 @@ export interface RecommendedSetup {
   upgradeStage?: number
 }
 
-const isShown = (recommended: RecommendedSetup, setup: GarageComparisonSetup) => recommended.frameId === setup.frameId
+export const rankedSetup = (combo: ComboScore): RecommendedSetup => ({
+  frameId: combo.frame.id,
+  wheelKey: combo.frame.hasFixedWheels ? undefined : combo.wheelset?.key,
+  finishTimeSec: combo.finishTimeSec,
+  upgradeStage: combo.frame.upgradeCurve ? combo.frame.level : undefined
+})
+
+export const isShown = (recommended: RecommendedSetup, setup: GarageComparisonSetup) => recommended.frameId === setup.frameId
   // The same bike at another stage is another setup.
   && recommended.upgradeStage === setup.upgradeStage
   // Colourways of one wheel share a time, and either may stand for it.

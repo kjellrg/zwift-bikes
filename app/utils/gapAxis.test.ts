@@ -1,20 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisTicks } from './gapAxis'
+import { gapAxisMax, gapAxisPosition, gapAxisTickLabel } from './gapAxis'
 
 describe('gapAxisMax', () => {
   it('rounds the largest gap up to a nice step', () => {
-    expect(gapAxisMax(0.4)).toBe(1)
-    expect(gapAxisMax(3.92)).toBe(5)
     expect(gapAxisMax(17.3)).toBe(20)
     expect(gapAxisMax(20)).toBe(20)
     expect(gapAxisMax(21)).toBe(30)
     expect(gapAxisMax(45)).toBe(60)
-    expect(gapAxisMax(61)).toBe(120)
+    expect(gapAxisMax(67)).toBe(90)
+    expect(gapAxisMax(91)).toBe(120)
   })
 
-  it('keeps a scale when there is no gap to hold', () => {
-    expect(gapAxisMax(0)).toBe(1)
-    expect(gapAxisMax(Number.NaN)).toBe(1)
+  it('is never narrower than ten seconds', () => {
+    expect(gapAxisMax(1.66)).toBe(10)
+    expect(gapAxisMax(0)).toBe(10)
+    expect(gapAxisMax(Number.NaN)).toBe(10)
   })
 
   it('rounds past the steps up to whole hours', () => {
@@ -23,14 +23,11 @@ describe('gapAxisMax', () => {
   })
 })
 
-describe('gapAxisTicks and labels', () => {
-  it('puts a gridline at each quarter of the scale', () => {
-    expect(gapAxisTicks(20)).toEqual([0, 5, 10, 15, 20])
-  })
-
-  it('prints seconds below a minute and minutes from it', () => {
+describe('gapAxisTickLabel', () => {
+  it('prints minutes only where the scale is whole ones', () => {
     expect(gapAxisTickLabel(0)).toBe('0 s')
-    expect(gapAxisTickLabel(20)).toBe('20 s')
+    expect(gapAxisTickLabel(30)).toBe('30 s')
+    expect(gapAxisTickLabel(90)).toBe('90 s')
     expect(gapAxisTickLabel(120)).toBe('2 min')
   })
 })

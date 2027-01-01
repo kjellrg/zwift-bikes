@@ -2,7 +2,7 @@ import type { H3Event } from 'h3'
 import type { GarageComparison } from '../../shared/types/garageComparison'
 import type { BikeCategory, ComboScore, RouteSummary, RouteWithMeta, SegmentSummary } from '../../shared/types/catalog'
 import type { RecommendRide } from '../../shared/types/recommendRide'
-import type { ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
+import type { CloseCount, ClimbTrade, WheelChoice } from '../../shared/types/rideNotes'
 import { toRouteSummary } from '../../shared/utils/catalog'
 import type { CourseCoverage } from '../../shared/utils/courseCoverage'
 import type { Draft } from '../../shared/utils/physics'
@@ -157,6 +157,8 @@ interface RankingBase {
   combos: ComboScore[]
   fastestOverall?: FastestOverall
   wheelChoice?: WheelChoice
+  /** First page of an unsearched, simulated ranking with one row per frame. */
+  closeCount?: CloseCount
   pagination: { offset: number, limit: number, returned: number, hasMore: boolean }
 }
 
@@ -302,6 +304,7 @@ async function rankRoute(input: RankRideInput<RouteRide>, ride: RecommendRide): 
     combos: result.combos,
     fastestOverall: result.fastestOverall,
     wheelChoice: result.wheelChoice,
+    closeCount: result.closeCount,
     climbTrade: result.climbTrade,
     garageComparison: result.garageComparison,
     physics: physics && {
@@ -327,6 +330,7 @@ async function rankSegment(input: RankRideInput<SegmentRide>, ride: RecommendRid
     combos: result.combos,
     fastestOverall: result.fastestOverall,
     wheelChoice: result.wheelChoice,
+    closeCount: result.closeCount,
     garageComparison: result.garageComparison,
     physics: physics && {
       ...physics,
