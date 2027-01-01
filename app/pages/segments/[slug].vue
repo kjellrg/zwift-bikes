@@ -159,62 +159,64 @@ if (statement.value) {
     <RideHeading
       :crumbs="statement.heading.crumbs"
       :name="statement.heading.name"
-    />
-
-    <RideFactRow
-      :facts="statement.facts"
-      :surface="statement.surface"
     >
-      <li>{{ statement.timingNote }}</li>
-      <!-- The host routes: how a rider moves on from one stretch to a whole ride. -->
-      <li v-if="statement.hostRoutes.length">
-        Also on
-        <template
-          v-for="(host, index) in statement.hostRoutes"
-          :key="host.to"
-        >
-          <NuxtLink
-            :to="host.to"
-            class="text-toned underline decoration-rule-strong hover:text-highlighted"
-          >{{ host.name }}</NuxtLink><span v-if="index < statement.hostRoutes.length - 1">, </span>
-        </template>.
-      </li>
-      <li v-if="statement.placementNote">
-        {{ statement.placementNote }}
-      </li>
-      <TttFactLine
-        v-if="tttPlan"
-        :plan="tttPlan"
-      />
-    </RideFactRow>
-
-    <!-- The page's own selection, with the Ride and above the answer the way
-         a route page's lap count is - deliberately not with the equipment
-         chips, whose contract is stored rider preferences. -->
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <label
-        for="segment-ridden-as"
-        class="text-sm text-muted"
-      >Ridden as</label>
-      <USelectMenu
-        id="segment-ridden-as"
-        v-model="rideRulesSelection"
-        value-key="value"
-        :items="rideRulesOptions"
-        :search-input="false"
-        size="sm"
-        class="w-44"
-        aria-label="Ridden as"
-      />
-    </div>
-
-    <CourseHero
-      v-if="liveRide"
-      :ride="liveRide"
-      :name="segmentData.name"
-    />
+      <!-- The page's own selection, with the title and above the answer:
+           deliberately not with the equipment chips, whose contract is stored
+           rider preferences. -->
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <label
+          for="segment-ridden-as"
+          class="text-sm text-muted"
+        >Ridden as</label>
+        <USelectMenu
+          id="segment-ridden-as"
+          v-model="rideRulesSelection"
+          value-key="value"
+          :items="rideRulesOptions"
+          :search-input="false"
+          size="sm"
+          class="w-44"
+          aria-label="Ridden as"
+        />
+      </div>
+    </RideHeading>
 
     <RankingPageBody :page="rankingPage">
+      <template #course>
+        <RideFactRow
+          :facts="statement.facts"
+          :surface="statement.surface"
+        >
+          <li>{{ statement.timingNote }}</li>
+          <!-- The host routes: how a rider moves on from one stretch to a whole ride. -->
+          <li v-if="statement.hostRoutes.length">
+            Also on
+            <template
+              v-for="(host, index) in statement.hostRoutes"
+              :key="host.to"
+            >
+              <NuxtLink
+                :to="host.to"
+                class="text-toned underline decoration-rule-strong hover:text-highlighted"
+              >{{ host.name }}</NuxtLink><span v-if="index < statement.hostRoutes.length - 1">, </span>
+            </template>.
+          </li>
+          <li v-if="statement.placementNote">
+            {{ statement.placementNote }}
+          </li>
+          <TttFactLine
+            v-if="tttPlan"
+            :plan="tttPlan"
+          />
+        </RideFactRow>
+
+        <CourseHero
+          v-if="liveRide"
+          :ride="liveRide"
+          :name="segmentData.name"
+        />
+      </template>
+
       <template #rider="card">
         <RiderCard
           v-model:draft-choice="draftChoice"

@@ -1,6 +1,6 @@
 export type CourseAnalysisTab = 'segments' | 'scoring' | 'speed' | 'surface' | 'plan'
 
-/** The `id` of the course section, for the Fact row's "View TTT plan" action and for scrolling to it. */
+/** The `id` of the course analysis section, for the Fact row's "View TTT plan" action and for scrolling to it. */
 export const COURSE_ANALYSIS_ID = 'course-analysis'
 
 /**

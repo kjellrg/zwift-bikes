@@ -179,6 +179,37 @@ export async function dragThumb(page: Page, thumb: Locator, dx: number, during?:
   await page.mouse.up()
 }
 
+/**
+ * The order every ranking page reads in (see **Ranking page** in
+ * `CONTEXT.md`): the answer and the Rider card, then the course with its Fact
+ * row, then the answer paragraph. Shared because all three page kinds promise
+ * the same one.
+ */
+export async function expectCourseUnderAnswer(page: Page) {
+  const course = page.locator('section[aria-labelledby="ride-course-heading"]')
+  await expect(course.getByRole('heading', { level: 2, name: 'The course' })).toBeVisible()
+  await expect(course.getByRole('list', { name: 'Ride facts' })).toBeVisible()
+  await expect(course.locator('#course-hero')).toBeVisible()
+  // No Ranking is awaited for the course, so no refresh marks it busy.
+  await expect(page.locator('[aria-busy] #ride-course-heading')).toHaveCount(0)
+  const box = async (selector: string) => (await page.locator(selector).boundingBox())!
+  const pick = await box('section:has(#ride-recommendation-heading)')
+  const card = await box('aside:has(#rider-card-heading)')
+  const courseBox = (await course.boundingBox())!
+  expect(courseBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
+  expect((await box('section:has(#ride-answer-heading)')).y).toBeGreaterThanOrEqual(courseBox.y + courseBox.height - 1)
+}
+
+/** The finish time is wholly on the first screen at the two sizes the redesign was measured at. */
+export async function expectTimeOnFirstScreen(page: Page, isMobile: boolean, path: string) {
+  const viewport = isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+  await page.setViewportSize(viewport)
+  await visit(page, path)
+  const time = (await page.locator('#ride-finish-time').boundingBox())!
+  expect(time.y).toBeGreaterThanOrEqual(0)
+  expect(time.y + time.height).toBeLessThanOrEqual(viewport.height)
+}
+
 export async function expectNoHorizontalOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0)
 }

@@ -2,9 +2,9 @@ import { expect, test, type Page } from '@playwright/test'
 import { isListingResponse, ready, rerank, visit } from './support'
 
 /**
- * The course section under the route and segment pages (issues #207, #257)
+ * The course analysis under the route and segment pages (issues #207, #257)
  * and the Fact row's TTT line and plan that read one result (issue #208):
- * the Course hero that draws the profile once at the top of the page, the
+ * the Course hero that draws the profile once, under "The course", the
  * Ride-only tabs (climbs and sprints in ride order, surfaces) that exist
  * with zero matches and through a refresh, the equipment tabs (speed by
  * surface, TTT plan) that follow the applied results and say so, honest

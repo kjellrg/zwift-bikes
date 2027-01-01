@@ -5,10 +5,10 @@ import { NuxtLink } from '#components'
  * Race tiles: a Stage's short and long race (see `CONTEXT.md`) side by side,
  * a race's Category groups where they ride different courses or laps, or the
  * one tile across the line of a race with nothing to choose. On the events
- * pages and between a stage's race pages each tile is a link; on a race
- * page's own groups it is a button that selects the group. Choices are
- * different courses, so a rider picks by the shape and the distance, not by a
- * name in a menu.
+ * pages each tile is a link; on a race page's own groups it is a button that
+ * selects the group. Choices are different courses, so a rider picks by the
+ * shape and the distance, not by a name in a menu. Between a stage's two race
+ * pages the choice is the smaller `StageSwitch` instead.
  *
  * A race with no page is the same tile standing still, saying why. On a phone
  * the tiles stack, so the drawing moves beside the text: a race page has its
@@ -16,10 +16,8 @@ import { NuxtLink } from '#components'
  */
 const props = defineProps<{
   tiles: RaceTile[]
-  /** The tile the page is about, by its key. None on a listing. */
+  /** The selected tile, by its key, where tiles select. None on a listing. */
   current?: string
-  /** What the current tile says of itself. */
-  currentLabel?: string
   /** Tiles select in place (`select`) instead of linking away. */
   selectable?: boolean
   /** The rider's fastest setups, by tile key. */
@@ -31,8 +29,8 @@ const emit = defineEmits<{ select: [key: string] }>()
 const tag = (tile: RaceTile) => props.selectable ? 'button' : tile.to ? NuxtLink : 'div'
 
 /** What a tile's link is called: the race, what it leads to, and the rider's fastest setup for it. */
-const linkName = (tile: RaceTile, current: boolean, line: BikeLine | undefined) =>
-  bikeLinkName(`${tile.name}${current ? ', this race' : ' – Fastest bike for it'}`, line)
+const linkName = (tile: RaceTile, line: BikeLine | undefined) =>
+  bikeLinkName(`${tile.name} – Fastest bike for it`, line)
 </script>
 
 <template>
@@ -50,7 +48,7 @@ const linkName = (tile: RaceTile, current: boolean, line: BikeLine | undefined) 
         :type="selectable ? 'button' : undefined"
         :aria-pressed="selectable ? tile.key === current : undefined"
         :to="!selectable && tile.to ? bikeLines?.[tile.key]?.to ?? tile.to : undefined"
-        :aria-label="!selectable && tile.to ? linkName(tile, tile.key === current, bikeLines?.[tile.key]) : undefined"
+        :aria-label="!selectable && tile.to ? linkName(tile, bikeLines?.[tile.key]) : undefined"
         class="grid h-full w-full grid-cols-[minmax(0,1fr)_6rem] content-start gap-x-4 rounded-xl border px-4 py-3 text-left transition-colors sm:grid-cols-1 sm:py-4"
         :class="[
           tile.key === current ? 'border-primary bg-elevated' : 'border-default',
@@ -63,7 +61,7 @@ const linkName = (tile: RaceTile, current: boolean, line: BikeLine | undefined) 
           <span
             v-if="tile.key === current"
             class="text-sm font-medium text-primary"
-          >{{ currentLabel ?? 'This race' }}</span>
+          >Selected</span>
           <UIcon
             v-else-if="tile.to && !selectable"
             name="i-lucide-chevron-right"

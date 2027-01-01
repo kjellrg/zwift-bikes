@@ -1,9 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { expectNoHorizontalOverflow, isListingResponse, ready, rerank, visit } from './support'
+import { expectCourseUnderAnswer, expectNoHorizontalOverflow, expectTimeOnFirstScreen, isListingResponse, ready, rerank, visit } from './support'
 
 /**
  * The route recommendation journey (issues #202, #257): the answer on the
- * first screen under the Course hero, the Rider card beside it, real results
+ * first screen with the Rider card beside it and the course under both, real results
  * through the page's own request, lap-aware totals, the Ranking table from
  * rank 1 with its rows' disclosures and comparison picks, catalog-wide
  * search, keyboard access, and the server-rendered answer a crawler reads.
@@ -45,7 +45,11 @@ async function structuredAnswer(page: Page) {
 }
 
 test.describe('route recommendation', () => {
-  test('draws the course, then the answer with the Rider card beside it, the time on the first screen', async ({ page, isMobile }) => {
+  test('puts the time on the first screen of a long route', async ({ page, isMobile }) => {
+    await expectTimeOnFirstScreen(page, isMobile, '/routes/tropic-rush')
+  })
+
+  test('draws the answer with the Rider card beside it, then the course, the time on the first screen', async ({ page, isMobile }) => {
     await visit(page, ROUTE)
     await expect(hero(page)).toBeVisible()
     await expect(finishTime(page)).toHaveText(/^\d+:\d\d(:\d\d)?$/)
@@ -56,7 +60,8 @@ test.describe('route recommendation', () => {
     const pick = (await recommendation(page).boundingBox())!
     const card = (await riderCard(page).boundingBox())!
     const heroBox = (await hero(page).boundingBox())!
-    expect(pick.y).toBeGreaterThan(heroBox.y + heroBox.height - 1)
+    expect(heroBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
+    await expectCourseUnderAnswer(page)
     if (isMobile) {
       // Recommendation first in source order and above the card.
       expect(pick.y + pick.height).toBeLessThanOrEqual(card.y + 1)
@@ -64,10 +69,10 @@ test.describe('route recommendation', () => {
       expect(card.x).toBeGreaterThanOrEqual(pick.x + pick.width - 1)
       expect(pick.width).toBeGreaterThan(card.width)
     }
-    // The answer paragraph sits directly under the band; the ranking follows
-    // it and precedes the course section.
+    // The answer paragraph follows the course; the ranking follows it and
+    // precedes the course analysis.
     const answerBox = (await answer(page).boundingBox())!
-    expect(answerBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
+    expect(answerBox.y).toBeGreaterThan(heroBox.y)
     expect((await table(page).boundingBox())!.y).toBeGreaterThan(answerBox.y)
     expect((await page.locator('#course-analysis').boundingBox())!.y).toBeGreaterThan((await table(page).boundingBox())!.y)
     await expectNoHorizontalOverflow(page)

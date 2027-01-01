@@ -12,6 +12,8 @@ export interface RaceCourseLine {
   place: string
   /** `35.4 km / 309 m`, or whichever of the two is known - absent when neither is. */
   figures?: string
+  /** The distance alone, for where there is no room for the climbing - absent when it isn't known. */
+  distanceKm?: number
 }
 
 /**
@@ -30,7 +32,7 @@ export interface RaceCourseLine {
  * expect wherever they were told any.
  */
 export function raceCourseLines(race: EventRaceWithRoute): RaceCourseLine[] {
-  const byLine = new Map<string, { labels: string[], place: string, figures?: string }>()
+  const byLine = new Map<string, { labels: string[], place: string, figures?: string, distanceKm?: number }>()
   for (const group of race.categories) {
     const distanceKm = group.officialDistanceKm ?? group.computed?.distanceKm
     const elevationM = group.officialElevationM ?? group.computed?.elevationM
@@ -40,7 +42,7 @@ export function raceCourseLines(race: EventRaceWithRoute): RaceCourseLine[] {
       elevationM !== undefined ? formatElevation(elevationM) : undefined
     ].filter(Boolean).join(' / ') || undefined
     const key = `${place}#${figures ?? ''}`
-    const entry = byLine.get(key) ?? { labels: [], place, figures }
+    const entry = byLine.get(key) ?? { labels: [], place, figures, distanceKm: distanceKm || undefined }
     entry.labels.push(formatCategoryGroup(group))
     byLine.set(key, entry)
   }
@@ -49,7 +51,8 @@ export function raceCourseLines(race: EventRaceWithRoute): RaceCourseLine[] {
     key: line.labels.join(', '),
     label: lines.length > 1 ? line.labels.join(', ') : undefined,
     place: line.place,
-    figures: line.figures
+    figures: line.figures,
+    distanceKm: line.distanceKm
   }))
 }
 
@@ -94,16 +97,29 @@ export interface RaceTile {
    */
   reason?: string
   courses: RaceCourseLine[]
+  /** A whole race's `19.6 km`, or `26.6–35.4 km` where its groups differ - absent unless every course's distance is known, and on a group's own tile. */
+  distance?: string
   powerups?: string
   shape?: Silhouette
 }
 
+/** How far a race or group is, over all its courses: one figure, or the shortest to the longest. */
+function distanceLabel(courses: RaceCourseLine[]): string | undefined {
+  const distances = courses.flatMap(course => course.distanceKm ?? [])
+  if (!distances.length || distances.length < courses.length) return undefined
+  const shortest = Math.min(...distances)
+  const longest = formatDistance(Math.max(...distances))
+  return formatDistance(shortest) === longest ? longest : `${shortest.toFixed(1)}–${longest}`
+}
+
 /** What a tile says of a whole race, whatever it is titled. */
 function wholeRaceTile(race: EventRaceWithRoute, seasonSlug: string): Omit<RaceTile, 'title' | 'name'> {
+  const courses = raceCourseLines(race)
   return {
     key: race.slug,
     ...(isRacePublishable(race) ? { to: racePageLink(seasonSlug, race.slug) } : { reason: noRacePageReason(race) }),
-    courses: raceCourseLines(race),
+    courses,
+    distance: distanceLabel(courses),
     powerups: powerupsLabel(race.powerups),
     shape: race.silhouette
   }

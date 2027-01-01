@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { expectNoHorizontalOverflow, isListingResponse, navigateUnderOverlay, ready, rerank, visit } from './support'
+import { expectCourseUnderAnswer, expectNoHorizontalOverflow, isListingResponse, navigateUnderOverlay, ready, rerank, visit } from './support'
 
 /**
  * The segment recommendation journey (issues #203, #257): the same
@@ -81,7 +81,12 @@ test.describe('segment recommendation', () => {
       expect(card.x).toBeGreaterThanOrEqual(pick.x + pick.width - 1)
     }
     expect(answerBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
-    // The ranking follows the answer and precedes the course section.
+    // The course is between the two, and "Ridden as", the page's selection,
+    // stays above the answer.
+    await expectCourseUnderAnswer(page)
+    const ridden = (await rulesPicker(page).boundingBox())!
+    expect(ridden.y + ridden.height).toBeLessThanOrEqual(pick.y + 1)
+    // The ranking follows the answer paragraph and precedes the course analysis.
     expect(await page.evaluate(() => {
       const ranking = document.querySelector('#ride-ranking')!
       const analysis = document.querySelector('#course-analysis')!
