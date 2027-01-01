@@ -274,6 +274,9 @@ test.describe('route recommendation', () => {
     const before = await setups(page).count()
     const bars = () => setups(page).getByRole('meter', { name: /^Gap to the fastest/ }).evaluateAll(meters => meters.map(meter => meter.getAttribute('aria-valuenow')))
     const barsBefore = await bars()
+    const lines = page.locator('#ride-ranking h2 ~ p')
+    const linesBefore = await lines.allInnerTexts()
+    const scale = await table(page).locator('thead').innerText()
     const nextPage = page.waitForResponse(response => isListingResponse(response) && response.url().includes('offset='))
     await page.getByRole('button', { name: /^Show the next \d+$/ }).click()
     expect((await nextPage).ok()).toBe(true)
@@ -281,6 +284,35 @@ test.describe('route recommendation', () => {
     // The gap bars are scaled to the first page and never rescaled.
     const barsAfter = await bars()
     expect(barsAfter.slice(0, barsBefore.length)).toEqual(barsBefore)
+    expect(await table(page).locator('thead').innerText()).toBe(scale)
+    // The Close count is the first page's.
+    expect(await lines.allInnerTexts()).toEqual(linesBefore)
+  })
+
+  test('says how many frames are close, and names the wheels on every row', async ({ page }) => {
+    const { data } = await (async () => {
+      const listing = page.waitForResponse(isListingResponse)
+      await page.addInitScript(() => localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 })))
+      await visit(page, '/routes/figure-8')
+      return { data: await (await listing).json() as { closeCount: { frames: number }, combos: { wheelset?: { name: string } }[] } }
+    })()
+    const section = page.locator('#ride-ranking')
+    await expect(section).toContainText(`The ${data.closeCount.frames} fastest frames finish within 2 seconds of each other.`)
+    await expect(section).toContainText('Frames you don\'t own are timed at stage 5, yours at their own stage. Open a row')
+    for (const [index, combo] of data.combos.entries()) {
+      await expect(setups(page).nth(index).locator('td').nth(1)).toContainText(combo.wheelset?.name ?? 'Fixed disc wheels')
+    }
+  })
+
+  test('lays a row out on a phone with the gap over the time, without overflow', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'the phone layout')
+    await visit(page, ROUTE)
+    const cells = setups(page).nth(1).locator('tr').first().locator('td')
+    const [name, gap, time] = await Promise.all([1, 2, 4].map(index => cells.nth(index).boundingBox()))
+    expect(gap!.x).toBeGreaterThanOrEqual(name!.x + name!.width)
+    expect(time!.y).toBeGreaterThanOrEqual(gap!.y + gap!.height - 1)
+    await expect(cells.nth(3)).toBeHidden()
+    await expectNoHorizontalOverflow(page)
   })
 
   test('keeps "all columns" as a preference, scrolling inside the table, without touching the rest', async ({ page, isMobile }) => {

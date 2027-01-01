@@ -212,6 +212,65 @@ describe('runRecommendPipeline', () => {
     expect(ranked.fastestOverall?.deltaSec).toBeGreaterThan(0)
   })
 
+  describe('the Close count', () => {
+    const onePerFrame = { category: 'standard', includeHalo: 'false', maxWheelsetsPerFrame: '1' }
+
+    it('agrees with paging through the ranking, and changes none of it', async () => {
+      const first = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([]))
+      const { closeCount } = first
+      expect(closeCount).toMatchObject({ withinSec: 2, more: false })
+      const fastest = first.combos[0]!.finishTimeSec!
+
+      let within = 0
+      for (let offset = 0; offset < 54; offset += RECOMMEND_MAX_LIMIT) {
+        const page = offset === 0 ? first : await runRecommendPipeline(fakeEvent(), query({ ...onePerFrame, offset: String(offset) }), routeRide([]))
+        if (offset > 0) expect(page.closeCount).toBeUndefined()
+        within += page.combos.filter(combo => Math.round((combo.finishTimeSec! - fastest) * 100) <= 200).length
+      }
+      expect(closeCount!.frames).toBe(within)
+      expect(within).toBeGreaterThan(1)
+    })
+
+    it('is absent for a search, a drill-down, more than one wheel per frame and a page of one', async () => {
+      const first = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([]))
+      const frameId = String(first.combos[0]!.frame.id)
+      for (const params of [
+        { ...onePerFrame, search: 'zipp' },
+        { ...onePerFrame, wheelsForFrame: frameId },
+        { ...onePerFrame, maxWheelsetsPerFrame: '3' },
+        { ...onePerFrame, limit: '1' }
+      ]) {
+        expect((await runRecommendPipeline(fakeEvent(), query(params), routeRide([]))).closeCount).toBeUndefined()
+      }
+    })
+
+    it('says there may be more where the tail of the timed window is still close', async () => {
+      // A short sprint, where nearly every frame is inside a second.
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), segmentRide([]))
+      expect(result.closeCount).toMatchObject({ more: true })
+      expect(result.closeCount!.frames).toBeGreaterThan(50)
+    })
+
+    it('does not take one far frame at the end of the window for the end of the close ones', async () => {
+      // A short climb where frames the window never timed are within two seconds, behind timed ones that are not.
+      const reverse = routeWithMetaForSegment(fixtureSegment('titans-grove-kom-rev'))
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), loggedRide(rideForSegment(reverse, false), []))
+      expect(result.closeCount).toMatchObject({ more: true })
+    })
+
+    it('confirms the wheels of a row just past the limit before counting it out', async () => {
+      // 10 on the wheels the estimate picked.
+      const repeats = fixtureRoute('red-zone-repeats')
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([], { route: repeats }))
+      expect(result.closeCount).toEqual({ withinSec: 2, frames: 12, more: false })
+    })
+
+    it('counts the fastest alone on a long climb', async () => {
+      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), routeRide([], { route: climbRoute }))
+      expect(result.closeCount).toEqual({ withinSec: 2, frames: 1, more: false })
+    })
+  })
+
   it('lets a search reach combos the per-frame cap would have hidden', async () => {
     const capped = await runRecommendPipeline(fakeEvent(), query({ maxWheelsetsPerFrame: '1' }), routeRide([]))
     expect(new Set(capped.combos.map(combo => combo.frame.id)).size).toBe(capped.combos.length)

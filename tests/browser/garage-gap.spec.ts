@@ -242,6 +242,53 @@ test.describe('the Garage panel', () => {
   })
 })
 
+test.describe('the Garage row', () => {
+  const table = (page: Page) => page.getByRole('table', { name: 'Ranked setups' })
+  const yours = (page: Page) => table(page).locator('tfoot tr')
+
+  test('is last, outside the ranked rows, and stays one row through Show more', async ({ page }) => {
+    await seedGarage(page)
+    await visit(page, ROUTE)
+    await expect(yours(page)).toContainText(/Yours: .+Roval Rapide Sprint CLX, stage 3.*\+\d/s)
+    await expect(yours(page).getByRole('button')).toHaveCount(0)
+    await expect(table(page).locator('tbody').first()).not.toContainText('Yours:')
+    expect(await table(page).evaluate(element => element.lastElementChild!.tagName)).toBe('TFOOT')
+    const scale = await table(page).locator('thead').innerText()
+    await rerank(page, () => page.getByRole('button', { name: /^Show the next \d+$/ }).click())
+    expect(await table(page).locator('thead').innerText()).toBe(scale)
+    await expectNoHorizontalOverflow(page)
+  })
+
+  test('is hidden during a search and under "My garage only"', async ({ page }) => {
+    await seedGarage(page)
+    await visit(page, ROUTE)
+    await expect(yours(page)).toBeVisible()
+    await rerank(page, () => page.getByRole('textbox', { name: 'Search all frames and wheels' }).fill('Tarmac'))
+    await expect(yours(page)).toHaveCount(0)
+    await expect(page.locator('#ride-ranking')).toContainText('Gaps are measured to the fastest match.')
+    await rerank(page, () => page.getByRole('button', { name: 'Clear search' }).click())
+    await expect(yours(page)).toBeVisible()
+    await rerank(page, () => page.getByRole('switch', { name: 'My garage only' }).click())
+    await expect(yours(page)).toHaveCount(0)
+    await expect(table(page)).not.toContainText('Your fastest setup')
+  })
+
+  test('marks the row the setup is already on instead', async ({ page }) => {
+    await seedGarage(page)
+    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
+      const response = await route.fetch()
+      const json = await response.json()
+      const { best, garage } = json.garageComparison
+      Object.assign(garage, { setup: best, gapSec: 0, sameAsBest: true, split: undefined })
+      await route.fulfill({ response, json })
+    })
+    await visit(page, ROUTE)
+    await expect(table(page).locator('tbody').first()).toContainText('Your fastest setup')
+    await expect(table(page).locator('tbody', { hasText: 'Your fastest setup' })).toHaveCount(1)
+    await expect(yours(page)).toHaveCount(0)
+  })
+})
+
 test.describe('the folded Rider card', () => {
   test('is one line for a stored profile, and opens in place', async ({ page, isMobile }) => {
     await seedGarage(page)

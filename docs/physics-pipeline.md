@@ -86,6 +86,11 @@ flowchart TD
     SORT --> RESP(["JSON · combos + pagination"])
 ```
 
+The first page also answers `closeCount` (see **Close count** in
+`CONTEXT.md`): how many frames in the simulated window finish within
+`CLOSE_COUNT_WITHIN_SEC` of the page's fastest. It is counted last and moves no
+row and no time.
+
 Stage 4 only runs when the rider profile is complete and the `physics` mode is
 `dynamic` (the default); without a profile the pipeline stops after stage 3 and
 the 0-100 score is the only signal there is.

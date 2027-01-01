@@ -2,7 +2,9 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import { RECOMMEND_MAX_LIMIT } from '#shared/utils/recommendLimits'
 import { assignedBikeRankingLine, type AppliedRanking } from '../utils/recommendRequest'
-import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisTicks } from '../utils/gapAxis'
+import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisValueText } from '../utils/gapAxis'
+import { garageRow } from '../utils/garageRow'
+import { rankingLines } from '../utils/rankingLines'
 
 /**
  * The Ranking as a table, from rank 1 down (see **Ranking** in
@@ -18,12 +20,11 @@ import { gapAxisMax, gapAxisPosition, gapAxisTickLabel, gapAxisTicks } from '../
  * the rows already loaded. `selected` holds `comboKey`s in pick order; the
  * page turns them back into combos for the comparison.
  *
- * The Gap column is one seconds axis with a dot per row, scaled to the
- * largest gap on the first page of the Applied Ranking, rounded up to a nice
- * step (`gapAxisMax`). It is not rescaled as Show more appends rows, so no
- * dot moves under the rider; a later row past the scale is pinned to the
- * right edge as an open marker. A replaced Ranking (a new `requestKey`)
- * takes a new scale.
+ * The axis is one seconds scale with a dot per row, set by the largest gap on
+ * the first page of the Applied Ranking and by the Garage row's where that is
+ * larger (`gapAxisMax`). Neither moves on Show more, so no dot moves under the
+ * rider; a later row past the scale is pinned to the right edge as an open
+ * marker.
  */
 const props = defineProps<{
   ranking: AppliedRanking
@@ -53,20 +54,45 @@ function toggleCompare(combo: ComboScore) {
   selected.value = toggleComparison(selected.value, comboKey(combo))
 }
 
-function largestGap(ranking: AppliedRanking): number {
-  const fastest = ranking.fastestTimeSec
-  if (fastest === undefined) return 0
-  return ranking.combos.reduce((max, combo) => Math.max(max, (combo.finishTimeSec ?? fastest) - fastest), 0)
-}
-const axisMax = ref(gapAxisMax(largestGap(props.ranking)))
-watch(() => props.ranking.requestKey, () => {
-  axisMax.value = gapAxisMax(largestGap(props.ranking))
+const garage = computed(() => garageRow({
+  comparison: props.ranking.garageComparison,
+  combos: props.ranking.combos,
+  fastestTimeSec: props.ranking.fastestTimeSec,
+  search: props.ranking.restrictions.search,
+  garageOnly: props.ranking.restrictions.myBikesOnly
+}))
+
+const axisMax = computed(() => {
+  const { combos, fastestTimeSec } = props.ranking
+  const firstPage = fastestTimeSec === undefined
+    ? []
+    : combos.slice(0, RECOMMEND_MAX_LIMIT).map(combo => (combo.finishTimeSec ?? fastestTimeSec) - fastestTimeSec)
+  return gapAxisMax(Math.max(0, ...firstPage, garage.value?.gapSec ?? 0))
 })
-const axisTicks = computed(() => gapAxisTicks(axisMax.value))
+const axisTicks = computed(() => [0, axisMax.value])
 function axisFor(combo: ComboScore): { position: number, beyond: boolean } {
   if (combo.finishTimeSec === undefined || props.ranking.fastestTimeSec === undefined) return { position: 0, beyond: false }
   return gapAxisPosition(combo.finishTimeSec - props.ranking.fastestTimeSec, axisMax.value)
 }
+const garageAxis = computed(() => gapAxisPosition(garage.value?.gapSec ?? 0, axisMax.value))
+const garageAxisText = computed(() => garage.value?.kind === 'extra'
+  ? gapAxisValueText(garage.value.gap, axisMax.value)
+  : '')
+
+const lines = computed(() => {
+  const { combos, fastestTimeSec, closeCount, restrictions } = props.ranking
+  return rankingLines({
+    combos,
+    hasMore: props.hasMore,
+    fastestTimeSec,
+    closeCount,
+    search: restrictions.search,
+    assigned: Boolean(assignedBike.value),
+    garageOnly: restrictions.myBikesOnly,
+    ownsFrames: Object.keys(restrictions.owned).length > 0,
+    unownedStage: restrictions.defaultUnownedLevel
+  })
+})
 
 // One disclosure open at a time. Keyed by setup, so a row that keeps its
 // place through a refresh stays open and asks for its wheels again under
@@ -109,16 +135,24 @@ const headingId = useId()
     class="min-w-0 scroll-mt-24"
   >
     <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-      <div>
+      <div class="min-w-0 flex-1 basis-96">
         <h2
           :id="headingId"
           class="text-2xl font-semibold font-heading text-highlighted"
         >
           Every setup, ranked
         </h2>
-        <p class="mt-1 text-sm text-muted">
-          Gap to the fastest. Open a row for its wheels, upgrades and the numbers behind it.
-        </p>
+        <template v-if="ranking.combos.length">
+          <p
+            v-if="lines.close"
+            class="mt-1 text-base text-highlighted"
+          >
+            {{ lines.close }}
+          </p>
+          <p class="mt-1 text-sm text-muted">
+            {{ lines.about }}
+          </p>
+        </template>
       </div>
       <UInput
         v-if="!assignedBike"
@@ -145,44 +179,42 @@ const headingId = useId()
       </UInput>
     </div>
 
-    <RideEquipmentFilters
-      v-if="!assignedBike"
-      :applied-restrictions="ranking.restrictions"
-      :hide-tt-category="hideTtCategory"
-    />
-    <p
-      v-else
-      class="mt-3 flex items-center gap-2 text-sm text-muted"
-    >
-      <UIcon
-        name="i-lucide-lock-keyhole"
-        class="size-4 shrink-0"
+    <!-- The switch shares the chips' row where there is room for it. -->
+    <div class="flex flex-wrap items-start justify-between gap-x-6">
+      <RideEquipmentFilters
+        v-if="!assignedBike"
+        :applied-restrictions="ranking.restrictions"
+        :hide-tt-category="hideTtCategory"
       />
-      {{ assignedBikeRankingLine(assignedBike) }}
-    </p>
-
-    <div class="mt-3 flex flex-wrap items-center justify-between gap-3">
-      <button
-        v-if="selected.length"
-        type="button"
-        class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
-        @click="showComparison()"
+      <p
+        v-else
+        class="mt-4 flex items-center gap-2 py-1 text-sm text-muted"
       >
         <UIcon
-          name="i-lucide-columns-3"
-          class="size-4"
-        />Show comparison, {{ selected.length }} of {{ COMPARISON_LIMIT }}
-      </button>
-      <span
-        v-else
-        class="text-sm text-muted"
-      >Pick up to {{ COMPARISON_LIMIT }} setups in their rows to compare them.</span>
-      <USwitch
-        :model-value="allColumns"
-        label="All columns"
-        size="sm"
-        @update:model-value="(value: boolean) => setAllColumns(value)"
-      />
+          name="i-lucide-lock-keyhole"
+          class="size-4 shrink-0"
+        />
+        {{ assignedBikeRankingLine(assignedBike) }}
+      </p>
+      <div class="ml-auto mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 py-1">
+        <button
+          v-if="selected.length"
+          type="button"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+          @click="showComparison()"
+        >
+          <UIcon
+            name="i-lucide-columns-3"
+            class="size-4"
+          />Show comparison, {{ selected.length }} of {{ COMPARISON_LIMIT }}
+        </button>
+        <USwitch
+          :model-value="allColumns"
+          label="All columns"
+          size="sm"
+          @update:model-value="(value: boolean) => setAllColumns(value)"
+        />
+      </div>
     </div>
 
     <div
@@ -194,7 +226,7 @@ const headingId = useId()
            a table its semantics in some browsers (Safari's among them), so
            every part states its role; and the header row is visually hidden
            rather than removed, so each cell keeps a column name to be read
-           with. The two headers over columns a phone drops go with them. -->
+           with. The axis header goes with the column a phone drops. -->
       <table
         role="table"
         class="w-full border-collapse text-md"
@@ -228,13 +260,6 @@ const headingId = useId()
               scope="col"
               class="px-2.5 pb-2 text-right font-medium"
             >
-              Time
-            </th>
-            <th
-              role="columnheader"
-              scope="col"
-              class="px-2.5 pb-2 text-right font-medium"
-            >
               Gap
             </th>
             <th
@@ -249,7 +274,7 @@ const headingId = useId()
                 aria-hidden="true"
               >
                 <span
-                  v-for="tick in [axisTicks[0]!, axisTicks[axisTicks.length - 1]!]"
+                  v-for="tick in axisTicks"
                   :key="tick"
                 >{{ gapAxisTickLabel(tick) }}</span>
               </span>
@@ -257,20 +282,25 @@ const headingId = useId()
             <th
               role="columnheader"
               scope="col"
-              class="px-2.5 pb-2 font-medium"
-              :class="!allColumns && 'max-lg:hidden'"
+              class="px-2.5 pb-2 text-right font-medium"
             >
-              Aero / climb
-            </th>
-            <th
-              role="columnheader"
-              scope="col"
-              class="px-2.5 pb-2 font-medium"
-              :class="!allColumns && 'max-lg:hidden'"
-            >
-              Style
+              Time
             </th>
             <template v-if="allColumns">
+              <th
+                role="columnheader"
+                scope="col"
+                class="px-2.5 pb-2 font-medium"
+              >
+                Aero / climb
+              </th>
+              <th
+                role="columnheader"
+                scope="col"
+                class="px-2.5 pb-2 font-medium"
+              >
+                Style
+              </th>
               <th
                 role="columnheader"
                 scope="col"
@@ -318,12 +348,20 @@ const headingId = useId()
           :open="openKey === comboKey(combo)"
           :compared="selected.includes(comboKey(combo))"
           :compare-disabled="compareFull && !selected.includes(comboKey(combo))"
-          :bar="axisFor(combo).position"
+          :position="axisFor(combo).position"
           :beyond="axisFor(combo).beyond"
           :axis-max="axisMax"
           :all-columns="allColumns"
+          :yours="garage?.kind === 'marked' && garage.key === comboKey(combo)"
           @toggle="toggleRow(combo)"
           @toggle-compare="toggleCompare(combo)"
+        />
+        <RideRankingGarageRow
+          v-if="garage?.kind === 'extra'"
+          :row="garage"
+          :position="garageAxis.position"
+          :value-text="garageAxisText"
+          :all-columns="allColumns"
         />
       </table>
     </div>

@@ -1,3 +1,4 @@
+import type { ComboScore } from '#shared/types/catalog'
 import { formatDuration } from '#shared/utils/duration'
 import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 
@@ -5,9 +6,9 @@ import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageCompari
 
 type Part = GarageComparisonSplit['parts'][number]['part']
 
-const stageText = (setup: GarageComparisonSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
-const fullySupplied = (setup: GarageComparisonSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
-const suppliedFrame = (setup: GarageComparisonSetup) =>
+export const stageText = (setup: GarageComparisonSetup) => setup.upgradeStage === undefined ? '' : `stage ${setup.upgradeStage}`
+export const fullySupplied = (setup: GarageComparisonSetup) => setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
+export const suppliedFrame = (setup: GarageComparisonSetup) =>
   setup.frameSource === 'supplied' && !fullySupplied(setup) ? ' (frame supplied by the organiser)' : ''
 
 export function setupLabel(setup: GarageComparisonSetup): string {
@@ -24,7 +25,7 @@ function missingText(missing: Extract<GarageSide, { status: 'missing-parts' }>['
 }
 
 /** A length of time in display units: tenths of a second below a minute, whole seconds from a minute up. */
-const amount = (units: number, perSec: number) => perSec === 10
+export const amount = (units: number, perSec: number) => perSec === 10
   ? `${(units / 10).toFixed(1)} s`
   : units < 60 ? `${units} s` : formatDuration(units)
 
@@ -137,8 +138,8 @@ export function gapText(gapSec: number, direction: 'slower' | 'faster'): string 
   return `${amount(total, perSec)} ${direction}`
 }
 
-/** The setup the Recommendation is showing. */
-export interface RecommendedSetup {
+/** A ranked row, as a Garage comparison setup is matched against it. */
+export interface RankedSetup {
   frameId: number
   /** Absent with built-in wheels. */
   wheelKey?: string
@@ -147,15 +148,22 @@ export interface RecommendedSetup {
   upgradeStage?: number
 }
 
-const isShown = (recommended: RecommendedSetup, setup: GarageComparisonSetup) => recommended.frameId === setup.frameId
+export const rankedSetup = (combo: ComboScore): RankedSetup => ({
+  frameId: combo.frame.id,
+  wheelKey: combo.frame.hasFixedWheels ? undefined : combo.wheelset?.key,
+  finishTimeSec: combo.finishTimeSec,
+  upgradeStage: combo.frame.upgradeCurve ? combo.frame.level : undefined
+})
+
+export const isSameSetup = (ranked: RankedSetup, setup: GarageComparisonSetup) => ranked.frameId === setup.frameId
   // The same bike at another stage is another setup.
-  && recommended.upgradeStage === setup.upgradeStage
+  && ranked.upgradeStage === setup.upgradeStage
   // Colourways of one wheel share a time, and either may stand for it.
-  && (recommended.wheelKey === setup.wheelKey || Math.abs((recommended.finishTimeSec ?? NaN) - setup.finishTimeSec) < 0.005)
+  && (ranked.wheelKey === setup.wheelKey || Math.abs((ranked.finishTimeSec ?? NaN) - setup.finishTimeSec) < 0.005)
 
 export interface GaragePanelInput {
   comparison?: GarageComparison
-  recommended?: RecommendedSetup
+  recommended?: RankedSetup
   /** Whether the Applied Ranking is held to the Garage ("My garage only"). */
   garageOnly: boolean
   /** Whether the Garage holds a frame or wheels. */
@@ -210,7 +218,7 @@ export function garagePanel({ comparison, recommended, garageOnly, hasEquipment,
   // "My garage only" puts the Garage's own best in the Recommendation, so the
   // panel has the other side of the gap to show. A search can put it there too,
   // and that turns nothing round.
-  const showsFastestOutside = garageOnly && !isShown(recommended, best) && isShown(recommended, setup)
+  const showsFastestOutside = garageOnly && !isSameSetup(recommended, best) && isSameSetup(recommended, setup)
   const shown = showsFastestOutside ? best : setup
   const builtIn = best.wheelSource === 'built-in' || setup.wheelSource === 'built-in'
   const stage = stageText(shown)
@@ -221,7 +229,7 @@ export function garagePanel({ comparison, recommended, garageOnly, hasEquipment,
     gap: showsFastestOutside ? `${gapText(gapSec, 'faster')} than your fastest setup` : gapText(gapSec, 'slower'),
     frame: `${shown.frameName}${stage && `, ${stage}`}${suppliedFrame(shown)}`,
     wheels: shown.wheelsetName ? `${shown.wheelsetName} wheels` : 'Its own built-in wheels',
-    against: showsFastestOutside || isShown(recommended, best) ? undefined : `Measured against the fastest setup: ${setupLabel(best)}.`,
+    against: showsFastestOutside || isSameSetup(recommended, best) ? undefined : `Measured against the fastest setup: ${setupLabel(best)}.`,
     split: split && gapSec >= 0.05
       ? splitText({ gapSec, split, builtIn, bike: `${setup.frameSource === 'supplied' ? 'the' : 'your'} ${setup.frameName}`, showsFastestOutside })
       : {},

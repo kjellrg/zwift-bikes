@@ -1,4 +1,6 @@
 import type { ComboScore, RouteWithMeta } from '../../shared/types/catalog'
+import type { GarageComparison } from '../../shared/types/garageComparison'
+import type { CloseCount } from '../../shared/types/rideNotes'
 import type { AppliedRiderInputs, RecommendQuery, Ride, RideCourse, RiderInputs } from '#shared/utils/recommendQuery'
 
 /**
@@ -68,6 +70,10 @@ export interface AppliedRanking {
   readonly restrictions: RiderInputs
   /** The time every gap on the page is measured against; absent when nothing ranked carries a time. */
   readonly fastestTimeSec: number | undefined
+  /** How many frames are close to the fastest - see **Close count** in `CONTEXT.md`. */
+  readonly closeCount?: CloseCount
+  /** The Garage comparison these rows were answered with, where one was asked for. */
+  readonly garageComparison?: GarageComparison
   /**
    * The serialised query these rows were fetched for, for anything that has
    * to notice when the ride being ranked changes underneath it - the drawer

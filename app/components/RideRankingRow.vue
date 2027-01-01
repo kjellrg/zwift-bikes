@@ -2,12 +2,12 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import type { AppliedRanking } from '../utils/recommendRequest'
 import { comboPhysicsDelta, formatSignedDelta, otherPaintsLine } from '../utils/rankingResults'
-import { gapAxisTickLabel } from '../utils/gapAxis'
+import { gapAxisValueText } from '../utils/gapAxis'
 
 /**
  * One setup in the Ranking table, rank 1 included: a collapsed row of the
- * numbers that separate it from the others - time, gap, a gap bar, the
- * frame's aero and climb scores and its style - and, behind its disclosure,
+ * numbers that separate it from the others - gap, a gap bar and time, with
+ * more behind "All columns" - and, behind its disclosure,
  * the technical detail: its Wheel alternatives, its upgrade curve, its
  * physics against the stock bike, its stage, and the three actions a row
  * owns (the Equipment drawer, the Garage, the comparison pick). Everything a
@@ -29,11 +29,13 @@ const props = defineProps<{
   /** Whether the comparison is full and this row is not in it - the pick is then disabled rather than evicting one. */
   compareDisabled: boolean
   /** The gap's place on the table's seconds axis, 0..1 of its scale - see `RideRanking`. */
-  bar: number
+  position: number
   /** The axis's scale in seconds, for the meter's spoken value. */
   axisMax: number
   /** The gap is past the axis's scale, so the marker is pinned to its right edge and drawn open. */
   beyond: boolean
+  /** Whether this row is the rider's fastest Garage setup - see **Garage row**. */
+  yours?: boolean
   /** Whether the table shows every column, which also keeps rows as rows on a phone (the container scrolls instead). */
   allColumns: boolean
 }>()
@@ -66,7 +68,16 @@ const otherPaints = computed(() => otherPaintsLine(props.combo.frame.otherPaints
 const dataSource = computed(() => botTested.value ? 'Bot-tested' : 'Estimate')
 
 const detailId = useId()
-const columns = computed(() => props.allColumns ? 12 : 8)
+const columns = computed(() => props.allColumns ? 12 : 6)
+const gapText = computed(() => {
+  if (gapSec.value === undefined) return '-'
+  return isFastest.value ? 'fastest' : formatGapText(gapSec.value)
+})
+const axisText = computed(() => gapAxisValueText(
+  props.rank === 1 || gapSec.value === undefined ? 'fastest' : gapText.value,
+  props.axisMax,
+  props.beyond
+))
 
 /** A click on the row opens it, unless it landed on one of the row's own controls. */
 function onRowClick(event: MouseEvent) {
@@ -85,21 +96,30 @@ function onRowClick(event: MouseEvent) {
       role="row"
       class="cursor-pointer align-top transition-colors hover:bg-elevated"
       :class="[
-        open ? 'bg-elevated' : '',
-        !allColumns && 'max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:gap-x-2 max-md:py-3'
+        open || yours ? 'bg-elevated [--row-ground:var(--ui-bg-elevated)]' : 'hover:[--row-ground:var(--ui-bg-elevated)]',
+        yours && !allColumns && 'max-md:-mx-2 max-md:px-2',
+        !allColumns && 'max-md:grid max-md:grid-cols-[1.75rem_minmax(0,1fr)_auto_2rem] max-md:grid-rows-[auto_1fr] max-md:gap-x-2 max-md:py-3'
       ]"
       @click="onRowClick"
     >
       <td
         role="cell"
-        class="w-11 px-2.5 pt-4 text-right text-sm"
-        :class="[rank === 1 ? 'font-semibold text-primary' : 'text-muted', !allColumns && 'max-md:row-span-2 max-md:p-0 max-md:pt-1 max-md:text-left']"
+        class="w-11 px-2.5 pt-3 text-right text-sm leading-6"
+        :class="[rank === 1 ? 'font-semibold text-primary' : 'text-muted', !allColumns && 'max-md:row-span-2 max-md:p-0 max-md:text-left']"
       >
         {{ rankMarker(rank) }}
+        <!-- Under the number, which stays level with the frame's name. -->
+        <UIcon
+          v-if="yours"
+          name="i-lucide-warehouse"
+          class="block size-4 text-highlighted ml-auto"
+          :class="!allColumns && 'max-md:ml-0'"
+          aria-hidden="true"
+        />
       </td>
       <td
         role="cell"
-        class="min-w-0 px-2.5 py-3"
+        class="min-w-0 px-2.5 py-3 leading-6"
         :class="!allColumns && 'max-md:row-span-2 max-md:p-0'"
       >
         <button
@@ -122,88 +142,73 @@ function onRowClick(event: MouseEvent) {
             class="text-warning"
           > · estimate</span>
         </p>
+        <p
+          v-if="yours"
+          class="text-sm text-muted"
+        >
+          Your fastest setup
+        </p>
       </td>
       <td
         role="cell"
-        class="whitespace-nowrap px-2.5 py-3 text-right text-lg font-semibold font-heading text-highlighted"
-        :class="!allColumns && 'max-md:col-span-2 max-md:p-0'"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 font-semibold text-highlighted"
+        :class="!allColumns && 'max-md:col-start-3 max-md:row-start-1 max-md:p-0'"
+      >
+        {{ gapText }}
+      </td>
+      <td
+        role="cell"
+        class="min-w-28 px-2.5 pt-4"
+        :class="allColumns ? 'w-[18%]' : 'w-[32%] max-md:hidden'"
+      >
+        <GapAxisMeter
+          :position="position"
+          :beyond="beyond"
+          :value-text="axisText"
+          :tone="rank === 1 ? 'primary' : yours ? 'ink' : undefined"
+        />
+      </td>
+      <td
+        role="cell"
+        class="whitespace-nowrap px-2.5 pt-3 text-right leading-6 text-muted"
+        :class="!allColumns && 'max-md:col-start-3 max-md:row-start-2 max-md:p-0'"
       >
         {{ combo.finishTimeSec !== undefined ? formatDuration(combo.finishTimeSec) : `score ${combo.score}` }}
-      </td>
-      <td
-        role="cell"
-        class="whitespace-nowrap px-2.5 pt-4 text-right text-toned"
-        :class="!allColumns && 'max-md:col-start-3 max-md:row-start-2 max-md:p-0 max-md:pt-1 max-md:text-sm'"
-      >
-        {{ isFastest || gapSec === undefined ? 'fastest' : formatGapText(gapSec) }}
-      </td>
-      <td
-        role="cell"
-        class="w-[22%] min-w-28 px-2.5 pt-3.5"
-        :class="!allColumns && 'max-md:hidden'"
-      >
-        <!-- A meter on the table's seconds axis, so the dot's place is
-             something assistive tech can read too: the gap against the
-             scale, which is the largest gap on the first page rounded up
-             (see `RideRanking`). A row past the scale is pinned to the
-             right edge as an open marker. -->
-        <div
-          role="meter"
-          aria-label="Gap to the fastest, on the table's seconds axis"
-          :aria-valuenow="Math.round(bar * 100)"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          :aria-valuetext="rank === 1 || isFastest || gapSec === undefined ? 'fastest' : beyond ? `beyond the ${gapAxisTickLabel(axisMax)} scale` : `${formatGapText(gapSec).replace('+', '')} behind, on a ${gapAxisTickLabel(axisMax)} scale`"
-          class="relative mx-1.5 h-4"
-          :style="{ backgroundImage: 'linear-gradient(to right, var(--ui-border) 1px, transparent 1px)', backgroundSize: '25% 100%' }"
-        >
-          <span
-            class="absolute inset-y-0 right-0 w-px bg-rule"
-            aria-hidden="true"
-          />
-          <span
-            class="absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
-            :class="beyond ? 'border-2 border-ink-toned bg-default' : rank === 1 ? 'bg-primary' : 'bg-ink-toned'"
-            :style="{ left: `${(bar * 100).toFixed(1)}%` }"
-          />
-        </div>
-      </td>
-      <td
-        role="cell"
-        class="whitespace-nowrap px-2.5 pt-4 text-sm text-muted"
-        :class="!allColumns && 'max-lg:hidden'"
-      >
-        <span class="text-toned">{{ combo.frame.scores.aero }}</span> / <span class="text-toned">{{ combo.frame.scores.climb }}</span>
-      </td>
-      <td
-        role="cell"
-        class="whitespace-nowrap px-2.5 pt-4 text-sm text-muted"
-        :class="!allColumns && 'max-lg:hidden'"
-      >
-        {{ style ?? '-' }}
       </td>
       <template v-if="allColumns">
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-right text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-muted"
+        >
+          <span class="text-toned">{{ combo.frame.scores.aero }}</span> / <span class="text-toned">{{ combo.frame.scores.climb }}</span>
+        </td>
+        <td
+          role="cell"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-muted"
+        >
+          {{ style ?? '-' }}
+        </td>
+        <td
+          role="cell"
+          class="whitespace-nowrap px-2.5 pt-3 text-right text-sm leading-6 text-toned"
         >
           {{ delta ? `${formatSignedDelta(delta.cdaDeltaM2, 4)} m²` : '-' }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-right text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-right text-sm leading-6 text-toned"
         >
           {{ delta ? `${formatSignedDelta(delta.bikeMassDeltaKg, 2)} kg` : '-' }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm text-toned"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6 text-toned"
         >
           {{ wheelType }}
         </td>
         <td
           role="cell"
-          class="whitespace-nowrap px-2.5 pt-4 text-sm"
+          class="whitespace-nowrap px-2.5 pt-3 text-sm leading-6"
           :class="botTested ? 'text-success' : 'text-warning'"
         >
           {{ dataSource }}
@@ -211,8 +216,8 @@ function onRowClick(event: MouseEvent) {
       </template>
       <td
         role="cell"
-        class="w-10 px-1.5 pt-3"
-        :class="!allColumns && 'max-md:col-start-4 max-md:row-start-2 max-md:-mt-1 max-md:p-0'"
+        class="w-10 px-1.5 pt-2"
+        :class="!allColumns && 'max-md:col-start-4 max-md:row-start-1 max-md:-my-1 max-md:p-0'"
       >
         <button
           type="button"
@@ -313,6 +318,12 @@ function onRowClick(event: MouseEvent) {
               </dt>
               <dd class="text-right">
                 aero {{ combo.frame.scores.aero }} · climb {{ combo.frame.scores.climb }} · gravel {{ combo.frame.scores.gravel }}
+              </dd>
+              <dt class="text-toned">
+                Style
+              </dt>
+              <dd class="text-right">
+                {{ style ?? '-' }}
               </dd>
               <dt class="text-toned">
                 Data
