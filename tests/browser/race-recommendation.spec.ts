@@ -153,11 +153,11 @@ test.describe('race recommendation', () => {
     }
     expect(answerBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
     await expectCourseUnderAnswer(page)
-    // The ranking follows the answer paragraph and precedes the course analysis.
+    // The answer paragraph, after the ranking, precedes the course analysis.
     expect(await page.evaluate(() => {
-      const ranking = document.querySelector('#ride-ranking')!
+      const paragraph = document.querySelector('#ride-answer-heading')!
       const analysis = document.querySelector('#course-analysis')!
-      return Boolean(ranking.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING)
+      return Boolean(paragraph.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING)
     })).toBe(true)
     // The table starts at rank 1.
     expect(await rows(page).first().locator('tr').first().innerText()).toMatch(/^1\b/)
@@ -175,7 +175,9 @@ test.describe('race recommendation', () => {
     expect(query.get('excludeTT')).toBe('true')
     expect(query.get('category'), 'a stored TT category cannot narrow a race that bars TT frames').toBeNull()
 
-    await expect(rideNotes(page)).toContainText('Zwift disables TT frames for scratch races')
+    // Said by the answer and the Rider card, not under the Fact row too.
+    await expect(rideNotes(page)).not.toContainText('TT frames')
+    await expect(page.getByText('It ranks TT frames too.')).toBeVisible()
     await expect(answer(page)).toContainText('Zwift disables TT frames for scratch races.')
     await expect(categoryChip(page)).toHaveText('All categories')
     await expect(riderCard(page)).toContainText('Zwift disables TT frames for scratch races.')

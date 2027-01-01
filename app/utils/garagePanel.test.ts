@@ -158,6 +158,11 @@ describe('the Garage panel', () => {
     expect(panel({ comparison: negative({ frameSource: 'supplied' }) })).toMatchObject({ split: { sentence: expect.stringContaining(', the Mine would be') } })
   })
 
+  it('says on the frame that the organiser supplies it', () => {
+    const supplied: GarageComparison = { best, garage: { status: 'available', setup: { ...mine, frameSource: 'supplied' }, gapSec: 24.26, sameAsBest: false } }
+    expect(panel({ comparison: supplied })).toMatchObject({ frame: 'Mine, stage 3 (frame supplied by the organiser)', wheels: 'Slow wheels' })
+  })
+
   it('is absent where the Garage already holds the fastest setup, supplied or not, from either side', () => {
     for (const held of [best, { ...best, frameSource: 'supplied', wheelSource: 'built-in' } satisfies GarageComparisonSetup]) {
       const comparison: GarageComparison = { best, garage: { status: 'available', setup: held, gapSec: 0, sameAsBest: true } }

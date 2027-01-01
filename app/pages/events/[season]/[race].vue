@@ -54,7 +54,7 @@ const draftChoice = ref<DraftChoice>()
 const { showBriefing, linkPending, reveal } = useSetupComparison('race', () => `${seasonSlug.value}/${raceSlug.value}`)
 const ride = computed<Ride | undefined>(() => {
   const raced = raceRide(season.slug, race, categoryGroupIndex.value)
-  return raced && { ...raced, draftMode: draftChoice.value?.mode, ...(showBriefing.value ? { briefing: true } : {}) }
+  return raced && { ...raced, draftMode: draftChoice.value?.mode }
 })
 // The SELECTED group's course, which follows the selector the moment it
 // moves and is absent for a group with no catalog route; the course the
@@ -393,9 +393,9 @@ if (shareCard) {
           class="text-toned underline decoration-rule-strong hover:text-highlighted"
         >Fastest bike for {{ routeInfo.name }}</NuxtLink>.
         <!-- The route page knows nothing of this race, so it ranks the TT
-             frames this race bars. Better said than silently contradicted. -->
+             frames this race bars. -->
         <template v-if="statement.rules.ttFramesBarred">
-          It ranks every bike in the game, TT frames included – this race's rule is the race's, not the route's.
+          It ranks TT frames too.
         </template>
       </p>
     </template>

@@ -86,11 +86,11 @@ test.describe('segment recommendation', () => {
     await expectCourseUnderAnswer(page)
     const ridden = (await rulesPicker(page).boundingBox())!
     expect(ridden.y + ridden.height).toBeLessThanOrEqual(pick.y + 1)
-    // The ranking follows the answer paragraph and precedes the course analysis.
+    // The answer paragraph, after the ranking, precedes the course analysis.
     expect(await page.evaluate(() => {
-      const ranking = document.querySelector('#ride-ranking')!
+      const paragraph = document.querySelector('#ride-answer-heading')!
       const analysis = document.querySelector('#course-analysis')!
-      return Boolean(ranking.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING)
+      return Boolean(paragraph.compareDocumentPosition(analysis) & Node.DOCUMENT_POSITION_FOLLOWING)
     })).toBe(true)
     // The table starts at rank 1, which is the answer's setup.
     expect(await rows(page).first().locator('tr').first().innerText()).toMatch(/^1\b/)

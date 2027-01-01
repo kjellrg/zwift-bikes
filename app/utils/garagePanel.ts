@@ -1,7 +1,7 @@
 import { formatDuration } from '#shared/utils/duration'
 import type { GarageComparison, GarageComparisonGarage, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 
-/** The wording of the Garage comparison, for the Garage panel and the Briefing card. */
+/** The Garage panel: what it says about the Garage comparison, and when it shows. */
 
 type Part = GarageComparisonSplit['parts'][number]['part']
 
@@ -16,10 +16,10 @@ export function setupLabel(setup: GarageComparisonSetup): string {
   return `${setup.frameName}${stage && ` (${stage})`}${suppliedFrame(setup)}${wheels}${fullySupplied(setup) ? ' (supplied by the organiser)' : ''}`
 }
 
-export const INCONSISTENT_TEXT = 'Comparison is inconsistent: a setup here timed faster than the best, so no time or gap is shown.'
-export const NO_ELIGIBLE_TEXT = 'Nothing here is eligible for this ride.'
+const INCONSISTENT_TEXT = 'Comparison is inconsistent: a setup here timed faster than the best, so no time or gap is shown.'
+const NO_ELIGIBLE_TEXT = 'Nothing here is eligible for this ride.'
 
-export function missingText(missing: Extract<GarageComparisonGarage, { status: 'missing-parts' }>['missing']): string {
+function missingText(missing: Extract<GarageComparisonGarage, { status: 'missing-parts' }>['missing']): string {
   return `Missing ${missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.`
 }
 

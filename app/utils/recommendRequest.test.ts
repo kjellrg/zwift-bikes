@@ -81,8 +81,8 @@ describe('recommendChangeKind', () => {
     expect(recommendChangeKind(request(base), request(withFrames))).toBe('reload')
     expect(recommendChangeKind(request(base), request(withWheels))).toBe('reload')
     expect(recommendChangeKind(request(withFrames), request(base))).toBe('reload')
-    // Showing a Briefing asks for the comparison, and moves no row.
-    expect(recommendChangeKind(request(base), request(buildRecommendQuery(DEFAULT_RIDER_INPUTS, { ...ROUTE_RIDE, briefing: true })))).toBe('reload')
+    // Asking for the comparison moves no row.
+    expect(recommendChangeKind(request(base), request({ ...base, compareGarage: 'true' }))).toBe('reload')
   })
 
   it('is a refresh for any control above the list, the garage-only switch included', () => {

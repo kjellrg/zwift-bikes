@@ -69,12 +69,12 @@ test.describe('route recommendation', () => {
       expect(card.x).toBeGreaterThanOrEqual(pick.x + pick.width - 1)
       expect(pick.width).toBeGreaterThan(card.width)
     }
-    // The answer paragraph follows the course; the ranking follows it and
+    // The ranking follows the course; the answer paragraph follows it and
     // precedes the course analysis.
     const answerBox = (await answer(page).boundingBox())!
-    expect(answerBox.y).toBeGreaterThan(heroBox.y)
-    expect((await table(page).boundingBox())!.y).toBeGreaterThan(answerBox.y)
-    expect((await page.locator('#course-analysis').boundingBox())!.y).toBeGreaterThan((await table(page).boundingBox())!.y)
+    expect((await table(page).boundingBox())!.y).toBeGreaterThan(heroBox.y)
+    expect(answerBox.y).toBeGreaterThan((await table(page).boundingBox())!.y)
+    expect((await page.locator('#course-analysis').boundingBox())!.y).toBeGreaterThan(answerBox.y)
     await expectNoHorizontalOverflow(page)
   })
 

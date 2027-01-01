@@ -7,9 +7,9 @@ import { rankingEvidence } from '../utils/rankingResults'
 /**
  * The Ranking results: everything a ranking page shows ABOUT its Applied
  * Ranking - see the term in `CONTEXT.md`. The answer band (the
- * Recommendation, with the Garage panel and the page's Rider card), the answer the
- * page's title asks for, the Ranking table beneath, and what all of that
- * looks like while it is being refreshed or when nothing matched.
+ * Recommendation, with the Garage panel and the page's Rider card), the
+ * Ranking table, the answer the page's title asks for beneath it, and what
+ * all of that looks like while it is being refreshed or when nothing matched.
  *
  * One module for the route, segment and race pages, which is the whole point
  * of it: twelve of the seventeen commits that touched the route page since
@@ -20,8 +20,8 @@ import { rankingEvidence } from '../utils/rankingResults'
  * whether there is a ranking to show at all.
  *
  * The page's Fact row and Course hero are drawn here all the same, through
- * the `course` slot, because their place is between the answer and what
- * follows it: a rider reads the title, the answer, who it was timed for and
+ * the `course` slot, because their place is between the answer band and the
+ * Ranking: a rider reads the title, the answer, who it was timed for and
  * then the course. This component only places them, under "The course".
  *
  * There is deliberately no page-kind prop. Every page-specific difference
@@ -49,7 +49,7 @@ const props = defineProps<{
    * scrolls to.
    */
   comparison: ReturnType<typeof useComparison>
-  /** The answer under the results; the page holds it too, for its FAQ structured data, so the two texts are one. */
+  /** The answer under the ranking; the page holds it too, for its FAQ structured data, so the two texts are one. */
   answer: RecommendationAnswer | undefined
   /** The question the answer section's heading asks, in the page's own words. */
   faqQuestion: string | undefined
@@ -94,7 +94,7 @@ const evidence = computed(() => rankingEvidence({
 
   <!-- The answer band: the Recommendation, the Garage panel and the Rider
        card, in that order in the source and on a phone. `aria-busy` is on what
-       a refresh replaces - this band, the answer paragraph and the ranking -
+       a refresh replaces - this band, the ranking and the answer paragraph -
        and not on an element around the course, which waits for no Ranking.
        `ride-results` is the band's id, and its busy state stands for all
        three. -->
@@ -215,34 +215,6 @@ const evidence = computed(() => rankingEvidence({
   </section>
   <slot name="briefing" />
 
-  <!-- The answer the page's title asks for, in plain words, after the
-       course and the Briefing: these are the words a crawler quotes. Its
-       Ride rules lead, where the Ride has any. Set as a caption, not a
-       section of its own: it restates the answer band in a sentence, and at
-       full size it read as the same answer given twice. -->
-  <section
-    v-if="answer"
-    aria-labelledby="ride-answer-heading"
-    :aria-busy="isFirstLoad || isRefreshing"
-    class="mt-8 max-w-[72ch]"
-  >
-    <h2
-      id="ride-answer-heading"
-      class="text-md font-medium text-toned"
-    >
-      {{ faqQuestion }}
-    </h2>
-    <p class="mt-1 text-sm text-muted">
-      {{ answer.summary }}
-    </p>
-    <p
-      id="ride-answer-assumptions"
-      class="mt-1 text-xs text-muted"
-    >
-      {{ answer.assumptions }}
-    </p>
-  </section>
-
   <div
     v-if="!isFirstLoad"
     :aria-busy="isRefreshing"
@@ -263,4 +235,32 @@ const evidence = computed(() => rankingEvidence({
     />
     <slot name="report-link" />
   </div>
+
+  <!-- The answer the page's title asks for, in plain words, after the
+       ranking: these are the words a crawler quotes, so they are always in
+       the page. Its Ride rules lead, where the Ride has any. Set as a
+       caption, not a section of its own: it restates the answer band in a
+       sentence, and at full size it read as the same answer given twice. -->
+  <section
+    v-if="answer"
+    aria-labelledby="ride-answer-heading"
+    :aria-busy="isFirstLoad || isRefreshing"
+    class="mt-11 max-w-[72ch]"
+  >
+    <h2
+      id="ride-answer-heading"
+      class="text-md font-medium text-toned"
+    >
+      {{ faqQuestion }}
+    </h2>
+    <p class="mt-1 text-sm text-muted">
+      {{ answer.summary }}
+    </p>
+    <p
+      id="ride-answer-assumptions"
+      class="mt-1 text-xs text-muted"
+    >
+      {{ answer.assumptions }}
+    </p>
+  </section>
 </template>

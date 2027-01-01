@@ -130,11 +130,6 @@ export interface Ride {
    * segment is a sprint effort; everything else is race pace.
    */
   power?: 'race' | 'sprint'
-  /**
-   * Set where the page shows a Briefing, to have its comparison answered with
-   * the Ranking. Routes only; a segment has no Briefing.
-   */
-  briefing?: boolean
 }
 
 /**
@@ -365,10 +360,9 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     draftMode: draftMode === 'solo' ? undefined : draftMode,
     tttRiders: draftMode === 'ttt' ? inputs.tttRiders : undefined,
     tttClimbWkg: draftMode === 'ttt' ? inputs.tttClimbWkg : undefined,
-    // The Garage comparison: for a Briefing, and for the Garage panel once
-    // there is equipment to weigh. One flag, so showing a Briefing over a
-    // filled Garage asks nothing new.
-    compareGarage: ride?.briefing || ride?.assignedBike || Object.keys(inputs.owned).length || Object.keys(inputs.ownedWheels).length
+    // The Garage comparison, for the Garage panel: asked for once there is
+    // equipment to weigh. A prerendered page and an empty Garage ask nothing.
+    compareGarage: ride?.assignedBike || Object.keys(inputs.owned).length || Object.keys(inputs.ownedWheels).length
       ? 'true'
       : undefined
   }

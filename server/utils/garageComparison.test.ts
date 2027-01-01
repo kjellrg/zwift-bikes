@@ -57,21 +57,20 @@ interface Ask {
   assigned?: string
   extra?: Record<string, string | number>
   event?: H3Event
-  /** Whether the page shows a Briefing; `false` also leaves the comparison out. */
-  briefing?: boolean
+  /** Whether the comparison is asked for, whatever the Garage holds. */
+  compare?: boolean
   on?: string
 }
 
-/** Asks exactly as a route page does: its Ride and rider, through the query and the endpoint's schema. */
-async function ask({ inputs, assigned, extra, event, briefing = true, on = route.slug }: Ask = {}) {
+/** Asks as a route page does, through the query and the endpoint's schema, setting only `compareGarage` itself. */
+async function ask({ inputs, assigned, extra, event, compare = true, on = route.slug }: Ask = {}) {
   const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, {
     course: { kind: 'route', slug: on },
-    briefing,
     assignedBike: assigned ? { frameId: frame(assigned).id, name: assigned } : undefined
   })
   const outcome = await rankRideForQuery(
     { kind: 'route', route: getRouteBySlug(on)! },
-    recommendRouteQuerySchema.parse({ ...query, ...(briefing ? {} : { compareGarage: 'false' }), ...extra }),
+    recommendRouteQuerySchema.parse({ ...query, compareGarage: String(compare), ...extra }),
     { killSwitches: DEFAULT_SITE_FLAGS.killSwitches, event }
   )
   if (outcome.status !== 'answer') throw new Error(outcome.message)
@@ -112,7 +111,7 @@ describe('the Garage comparison in the recommend response', () => {
   })
 
   it('is left out unless asked for, and leaves the Ranking as it was', async () => {
-    const hidden = await ask({ inputs: slowGarage, briefing: false })
+    const hidden = await ask({ inputs: slowGarage, compare: false })
     const shown = await ask({ inputs: slowGarage })
     const { garageComparison, ...rest } = shown
     expect(garageComparison).toBeDefined()
@@ -164,7 +163,7 @@ describe('the Garage comparison in the recommend response', () => {
     const inputs = { ...slowGarage, myBikesOnly: true }
     const { garageComparison, ...rest } = await ask({ inputs })
     expect(garageComparison).toBeDefined()
-    expect(rest).toEqual(await ask({ inputs, briefing: false }))
+    expect(rest).toEqual(await ask({ inputs, compare: false }))
   })
 
   it('answers only the first page, and nothing without a rider', async () => {
@@ -252,10 +251,10 @@ describe('the Garage comparison in the recommend response', () => {
   })
 
   it('costs no extra integration when the Ranking already timed both winners', async () => {
-    const sims = async (briefing: boolean, inputs: Partial<RiderInputs>) => {
+    const sims = async (compare: boolean, inputs: Partial<RiderInputs>) => {
       const event = { path: '/api/recommend/test', context: {} } as unknown as H3Event
       startRequestTiming(event)
-      await ask({ inputs, briefing, event })
+      await ask({ inputs, compare, event })
       return Number(getRequestTiming(event)!.meta.sims)
     }
     // An empty Garage: the baseline is the Ranking's own window and wheel checks.
@@ -267,7 +266,7 @@ describe('the Garage comparison in the recommend response', () => {
   it('fits a Garage holding everything into the request', async () => {
     const owned = Object.fromEntries(getFrames().map(f => [f.id, 5]))
     const ownedWheels = Object.fromEntries(getWheelsets().map(w => [w.key, true as const]))
-    const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, owned, ownedWheels, bikeCategory: 'all' }, { course: { kind: 'route', slug: route.slug }, briefing: true })
+    const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, owned, ownedWheels, bikeCategory: 'all' }, { course: { kind: 'route', slug: route.slug } })
     const url = new URLSearchParams(Object.entries(query).filter(([, value]) => value !== undefined).map(([key, value]) => [key, String(value)])).toString()
     console.info(`full Garage: owned ${query.owned!.length}, ownedWheels ${query.ownedWheels!.length}, URL ${url.length} chars`)
     // The schema's own 5000-character caps, and Cloudflare's 16 KB URL limit.
@@ -492,10 +491,10 @@ describe('the comparison without the simulator, and with a stall in it', () => {
 
   it('costs only the comparison when a stage-5 baseline timing stalls', async () => {
     const inputs = { ...slowGarage, myBikesOnly: true }
-    const sims = async (briefing: boolean) => {
+    const sims = async (compare: boolean) => {
       const event = { path: '/api/recommend/test', context: {} } as unknown as H3Event
       startRequestTiming(event)
-      const ranking = await ask({ inputs, briefing, event })
+      const ranking = await ask({ inputs, compare, event })
       return { ranking, count: Number(getRequestTiming(event)!.meta.sims) }
     }
     const without = await sims(false)
@@ -521,7 +520,7 @@ describe('the comparison on both endpoints', () => {
     expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
   })
 
-  it('answers a segment, asked with the Garage and no Briefing', async () => {
+  it('answers a segment, asked with equipment in the Garage', async () => {
     const segment = getSegmentSummary('zwift-kom')!
     const askSegment = async (garage: Partial<RiderInputs>) => {
       const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...garage }, { course: { kind: 'segment', slug: segment.slug } })

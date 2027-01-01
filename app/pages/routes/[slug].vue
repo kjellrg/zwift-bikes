@@ -21,8 +21,7 @@ const { showBriefing, linkPending, reveal } = useSetupComparison('route', () => 
 const ride = computed<Ride>(() => ({
   course: { kind: 'route', slug: slug.value },
   laps: laps.value,
-  ...(includeLeadIn.value ? {} : { includeLeadIn: false }),
-  ...(showBriefing.value ? { briefing: true } : {})
+  ...(includeLeadIn.value ? {} : { includeLeadIn: false })
 }))
 
 // The route the rider has selected, which the Ride statement, the Fact row

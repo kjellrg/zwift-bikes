@@ -370,8 +370,9 @@ describe('the race document', () => {
   it('bars TT frames where the format does, and says so', async () => {
     const markdown = (await markdownDocumentFor(ROT)!(CONTEXT)).markdown
 
-    // The page's own notes under its Fact row, in the one wording.
-    expect(markdown).toContain('\nWTRL bans TT frames from a Race of Truth, so this is raced on road bikes, and they are the only thing ranked below.\n')
+    // The page's own notes under its Fact row, in the one wording. The TT bar
+    // is not one of them: the answer states it.
+    expect(markdown.match(/WTRL bans TT frames from a Race of Truth/g)).toHaveLength(1)
     expect(markdown).toContain('\nWTRL turns the draft off for a Race of Truth, so the ranking is ridden solo whatever your saved draft mode.\n')
     // The page's own rules line leads the answer here too.
     expect(markdown).toMatch(/WTRL bans TT frames from a Race of Truth\. WTRL turns the draft off for a Race of Truth, so the time is for riding solo\. ZwiftBikes predicts the .+ is the best bike and wheels for /)
@@ -503,7 +504,7 @@ describe('a twin says everything its page\'s Ride statement says', () => {
       return [
         ...pageStrings(statement),
         statement.coverageNote,
-        statement.rules.alert,
+        statement.ttNote,
         statement.assignedBikeLine,
         statement.rules.soloNote,
         statement.officialFiguresNote,

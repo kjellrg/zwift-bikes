@@ -64,7 +64,7 @@ The Ranking accepted for display, together with the rider and Ride, Directed sea
 _Avoid_: current results, result snapshot, accepted response
 
 **Briefing**:
-A short account of a Ride's Key sections and Finish, together with the rider's equipment comparison. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
+A short account of a Ride's Key sections and Finish, with the Setup comparison on them. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
 _Avoid_: race plan, prediction
 
 **Key section**:
@@ -76,7 +76,7 @@ The run-in to the end of the Ride, including its final metres, not the run-in to
 _Avoid_: sprint, predicted finish
 
 **Garage comparison**:
-The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when a Briefing shows, the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Briefing and the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
+The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
 _Avoid_: Briefing comparison, Garage fallback, purchase recommendation
 
 **Gap split**:

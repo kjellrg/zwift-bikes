@@ -643,7 +643,7 @@ async function renderRaceDocument(seasonSlug: string, raceSlug: string, context:
   const lines = [
     ...rankingHeader(statement.question, (ranking && ride && answerLine(ranking, ride, { rideName: statement.rideName, distanceKm: totals?.distanceKm })) ?? unavailable, canonical),
     '',
-    ...factRowLines(statement, [statement.coverageNote, statement.rules.alert, statement.assignedBikeLine, statement.rules.soloNote, statement.officialFiguresNote])
+    ...factRowLines(statement, [statement.coverageNote, statement.ttNote, statement.assignedBikeLine, statement.rules.soloNote, statement.officialFiguresNote])
   ]
 
   lines.push(...rankingSection(ranking, unavailable, rider, [

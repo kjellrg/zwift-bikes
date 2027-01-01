@@ -39,15 +39,15 @@ numbers are backed by verified test data or an estimate.*
   route.
 - **Ride what you own.** Keep a Garage of your bikes, wheels and frame
   upgrade levels, and filter recommendations down to it — or to "verified
-  only" results backed by real test data rather than estimates.
-- **Get a briefing for a route or race.** A card describes the finish, up to
-  three key sections (numbered on the course profile) and compares the best
-  setup within your filters with the best you own. Finish grades and sections
-  are only stated where the course data supports them, so some are missing or
-  marked unavailable. "Best in your Garage" requires you to own every part you
-  can choose, but not assigned frames or built-in wheels. Choose races only
-  (the default), races and routes, or off under Show briefings on the Profile
-  page.
+  only" results backed by real test data rather than estimates. The top of
+  each ranking page says how far the best you own is behind the fastest,
+  counting only parts in your Garage; assigned frames and built-in wheels need
+  no entry.
+- **Get a briefing for a route or race.** A card describes the finish and up
+  to three key sections (numbered on the course profile). Finish grades and
+  sections are only stated where the course data supports them, so some are
+  missing or marked unavailable. Choose races only (the default), races and
+  routes, or off under Show briefings on the Profile page.
 - **Compare two setups on one effort.** Open **Compare setups** in a briefing
   and pick a climb, sprint, key section or the final 1 km, 500 m or 300 m. It
   starts with the fastest setup over the whole ride against the fastest on
