@@ -64,7 +64,7 @@ The Ranking accepted for display, together with the rider and Ride, Directed sea
 _Avoid_: current results, result snapshot, accepted response
 
 **Briefing**:
-A short account of a Ride's Key sections and Finish, together with the rider's equipment comparison. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
+A short account of a Ride's Key sections and Finish, with the Setup comparison on them. A Race briefing describes the selected Category group's course; a Route briefing describes the route as the rider has chosen to ride it.
 _Avoid_: race plan, prediction
 
 **Key section**:
@@ -75,16 +75,16 @@ _Avoid_: decisive section, attack point
 The run-in to the end of the Ride, including its final metres, not the run-in to every lap banner. Its description distinguishes the approach from the gradient at the line.
 _Avoid_: sprint, predicted finish
 
-**Briefing comparison**:
-The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when a Briefing shows, the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Briefing and the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
-_Avoid_: Garage fallback, purchase recommendation
+**Garage comparison**:
+The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
+_Avoid_: Briefing comparison, Garage fallback, purchase recommendation
 
 **Gap split**:
-The Briefing comparison's gap cut into what closing it takes, counted in a fixed order and each timed on top of the one before, so the parts add up to the gap. A change that would not be faster is not made - an upgrade stage can be the slower one, on a flat course above all - so wheels and upgrades are never negative: wheels (the Garage's frame on the quickest wheels it can take), upgrades (that frame at the later of its own stage and the best setup's), then frame (the best setup itself, including its wheels where they are built in). The order matters to the sizes, so it is stated wherever they are. Where the best setup is the Garage's own frame, there is no frame part. The frame part can be negative, when the Garage's frame upgraded would beat the best setup; the others then add up to what the rider would gain on their own best today, which is how it is said.
+The Garage comparison's gap cut into what closing it takes, counted in a fixed order and each timed on top of the one before, so the parts add up to the gap. A change that would not be faster is not made - an upgrade stage can be the slower one, on a flat course above all - so wheels and upgrades are never negative: wheels (the Garage's frame on the quickest wheels it can take), upgrades (that frame at the later of its own stage and the best setup's), then frame (the best setup itself, including its wheels where they are built in). The order matters to the sizes, so it is stated wherever they are. Where the best setup is the Garage's own frame, there is no frame part. The frame part can be negative, when the Garage's frame upgraded would beat the best setup; the others then add up to what the rider would gain on their own best today, which is how it is said.
 _Avoid_: breakdown, attribution, savings
 
 **Garage panel**:
-The Briefing comparison as a ranking page's answer band tells it: the best setup in the Garage, how far behind the fastest it is and its Gap split, or what the Garage lacks to be compared. Where the Recommendation is the Garage's own best ("My garage only"), it shows the fastest setup outside the Garage instead, at the stage it is timed at - which may be the rider's own bike upgraded. Where the Garage already holds the fastest setup, an organiser's included - or its frame and wheels a stage short and no slower - there is no panel. It is Applied Ranking content.
+The Garage comparison as a ranking page's answer band tells it: the best setup in the Garage, how far behind the fastest it is and its Gap split, or what the Garage lacks to be compared. Where the Recommendation is the Garage's own best ("My garage only"), it shows the fastest setup outside the Garage instead, at the stage it is timed at - which may be the rider's own bike upgraded. Where the Garage already holds the fastest setup, an organiser's included - or its frame and wheels a stage short and no slower - there is no panel. It is Applied Ranking content.
 _Avoid_: garage card, upgrade panel
 
 **Target effort**:
@@ -93,7 +93,7 @@ _Avoid_: race strategy, decisive section
 
 **Setup comparison**:
 A comparison of two eligible setups over the Target effort and the whole Ride, with each setup ridden unchanged from start to finish. It leaves the whole-Ride Ranking intact.
-_Avoid_: Briefing comparison, bike swap
+_Avoid_: Garage comparison, bike swap
 
 **Cumulative gap**:
 The difference between two setups' elapsed times from the start of the Ride to the same point on the course.
@@ -208,7 +208,7 @@ The sentence in "Why this bike wins here" saying that rank 1's own wheels and th
 _Avoid_: disc note, wheel tip, disc or regular
 
 **Ranking results**:
-Everything a page shows about its Applied Ranking: the Recommendation, the Garage panel, the evidence lines that say what its time rests on, the answer the page's title asks for, the ranking beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
+Everything a page shows about its Applied Ranking: the Recommendation, the Garage panel, the evidence lines that say what its time rests on, the ranking, the answer the page's title asks for beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
 _Avoid_: the results column, results section, results area, recommendation block
 
 **Wheel alternatives**:

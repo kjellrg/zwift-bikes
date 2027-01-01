@@ -279,8 +279,8 @@ const riderProfileComplete = (query: { weightKg?: number, heightCm?: number, pow
  */
 const excludeTT = qBool(false)
 
-// Also answer the Briefing comparison. Off by default: a rider with an empty
-// Garage and no Briefing, and every other caller, pays nothing for it.
+// Also answer the Garage comparison. Off by default: the pages ask with
+// equipment in the Garage or an Assigned bike, and no other caller pays for it.
 const compareGarage = qBool(false)
 
 const recommendRouteShape = {

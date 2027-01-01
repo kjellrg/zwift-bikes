@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { BriefingComparison, BriefingSetup, BriefingSplit } from '#shared/types/briefing'
+import type { GarageComparison, GarageComparisonSetup, GarageComparisonSplit } from '#shared/types/garageComparison'
 import { gapText, garagePanel, roundedSplit, setupLabel, splitText, type GaragePanelInput } from './garagePanel'
 
-const parts = (wheels: number, upgrades: number, frame: number): BriefingSplit['parts'] =>
+const parts = (wheels: number, upgrades: number, frame: number): GarageComparisonSplit['parts'] =>
   [{ part: 'wheels', sec: wheels }, { part: 'upgrades', sec: upgrades }, { part: 'frame', sec: frame }]
-const split = (values: BriefingSplit['parts']): BriefingSplit => ({ parts: values, upgradeStage: 5 })
+const split = (values: GarageComparisonSplit['parts']): GarageComparisonSplit => ({ parts: values, upgradeStage: 5 })
 
 describe('rounding a split', () => {
   it('shares the remainder so the parts add up to the gap as shown', () => {
@@ -55,7 +55,7 @@ describe('the words of a split', () => {
   })
 
   it('states the order of two parts or more where the frame part is negative', () => {
-    const negative = (values: BriefingSplit['parts'], showsFastestOutside?: boolean) =>
+    const negative = (values: GarageComparisonSplit['parts'], showsFastestOutside?: boolean) =>
       splitText({ gapSec: values.reduce((total, part) => total + part.sec, 0), split: split(values), builtIn: false, bike: 'your Mine', showsFastestOutside }).order
     for (const outside of [false, true]) expect(negative(parts(10, 5, -2), outside)).toBe('Counted in order: wheels, then upgrades to stage 5.')
     expect(negative(parts(0, 5, -2))).toBeUndefined()
@@ -77,13 +77,13 @@ describe('the words of a split', () => {
   })
 })
 
-const setup = (over: Partial<BriefingSetup>): BriefingSetup => ({
+const setup = (over: Partial<GarageComparisonSetup>): GarageComparisonSetup => ({
   frameId: 1, frameName: 'Best', wheelsetName: 'Quick', wheelKey: 'quick', upgradeStage: 5,
   finishTimeSec: 1890, frameSource: 'unowned', wheelSource: 'unowned', ...over
 })
 const best = setup({})
 const mine = setup({ frameId: 2, frameName: 'Mine', wheelsetName: 'Slow', wheelKey: 'slow', upgradeStage: 3, finishTimeSec: 1914.26, frameSource: 'owned', wheelSource: 'owned' })
-const comparison: BriefingComparison = { best, garage: { status: 'available', setup: mine, gapSec: 24.26, sameAsBest: false, split: split(parts(11.72, 3.05, 9.49)) } }
+const comparison: GarageComparison = { best, garage: { status: 'available', setup: mine, gapSec: 24.26, sameAsBest: false, split: split(parts(11.72, 3.05, 9.49)) } }
 const panel = (over: Partial<GaragePanelInput>) => garagePanel({
   comparison, garageOnly: false, recommended: { frameId: 1, wheelKey: 'quick', finishTimeSec: 1890, upgradeStage: 5 }, hasEquipment: true, assigned: false, waiting: false, ...over
 })
@@ -150,7 +150,7 @@ describe('the Garage panel', () => {
   })
 
   it('names the Garage frame in the sentence, and not as the rider\'s when supplied', () => {
-    const negative = (over: Partial<BriefingSetup>): BriefingComparison => ({
+    const negative = (over: Partial<GarageComparisonSetup>): GarageComparison => ({
       best,
       garage: { status: 'available', setup: { ...mine, ...over }, gapSec: 3, sameAsBest: false, split: split(parts(10, 5, -12)) }
     })
@@ -158,15 +158,21 @@ describe('the Garage panel', () => {
     expect(panel({ comparison: negative({ frameSource: 'supplied' }) })).toMatchObject({ split: { sentence: expect.stringContaining(', the Mine would be') } })
   })
 
+  it('says on the frame that the organiser supplies it', () => {
+    const supplied: GarageComparison = { best, garage: { status: 'available', setup: { ...mine, frameSource: 'supplied' }, gapSec: 24.26, sameAsBest: false } }
+    expect(panel({ comparison: supplied })).toMatchObject({ frame: 'Mine, stage 3 (frame supplied by the organiser)', wheels: 'Slow wheels' })
+  })
+
   it('is absent where the Garage already holds the fastest setup, supplied or not, from either side', () => {
-    for (const held of [best, { ...best, frameSource: 'supplied', wheelSource: 'built-in' } satisfies BriefingSetup]) {
-      const comparison: BriefingComparison = { best, garage: { status: 'available', setup: held, gapSec: 0, sameAsBest: true } }
+    const supplied: GarageComparisonSetup[] = [{ ...best, frameSource: 'supplied', wheelSource: 'built-in' }, { ...best, frameSource: 'supplied', wheelSource: 'owned' }]
+    for (const held of [best, ...supplied]) {
+      const comparison: GarageComparison = { best, garage: { status: 'available', setup: held, gapSec: 0, sameAsBest: true } }
       for (const recommended of [{ frameId: 1, wheelKey: 'quick', upgradeStage: 5 }, { frameId: 9 }]) expect(panel({ comparison, recommended })).toBeUndefined()
     }
   })
 
   it('says what is missing, ineligible or inconsistent', () => {
-    const garage = (value: BriefingComparison['garage']) => panel({ comparison: { best, garage: value } })
+    const garage = (value: GarageComparison['garage']) => panel({ comparison: { best, garage: value } })
     expect(garage({ status: 'missing-parts', missing: ['wheels'] })).toEqual({ kind: 'missing', text: 'Missing wheels to compare.' })
     expect(garage({ status: 'no-eligible' })).toEqual({ kind: 'note', text: 'Nothing here is eligible for this ride.' })
     expect(garage({ status: 'available', setup: mine, gapSec: -3, sameAsBest: false })).toMatchObject({ text: expect.stringContaining('inconsistent') })

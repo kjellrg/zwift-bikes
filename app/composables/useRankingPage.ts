@@ -198,7 +198,7 @@ export function useRankingPage<S extends RideStatement>(inputs: RankingPageInput
     hasLongClimb,
     /** The TTT plan, under TTT drafting only - the Fact row's TTT line and the plan tab read it. */
     tttPlan,
-    /** The answer under the Recommendation. */
+    /** The answer under the ranking. */
     answer,
     /** The question the statement asks - the answer's heading and the FAQ entry's question. */
     faqQuestion,

@@ -1,4 +1,4 @@
-import type { BriefingComparison, BriefingGarage, BriefingSetup, BriefingSplit } from '../../shared/types/briefing'
+import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageComparisonSplit } from '../../shared/types/garageComparison'
 import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
 import { getFrameById } from '../../shared/utils/catalog'
 import { classifyBikeFrame } from '../../shared/utils/classifyBikeFrame'
@@ -8,7 +8,7 @@ import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
 import { capWheelsetsPerFrame, rankCombos } from '../../shared/utils/scoring'
 import { orderByEstimate } from './estimateOrder'
 
-export interface BriefingComparisonInput {
+export interface GarageComparisonInput {
   route: RouteWithMeta
   /** Every frame the Ride and the equipment filters allow, at the rider's stages, whoever owns it. */
   frames: ClassifiedBikeFrame[]
@@ -37,7 +37,7 @@ interface Timed {
  * confirmation - so the two agree, and every integration they share is run
  * once.
  */
-export function fastestSetup(combos: ComboScore[], simulate: BriefingComparisonInput['simulate']): Timed | undefined {
+export function fastestSetup(combos: ComboScore[], simulate: GarageComparisonInput['simulate']): Timed | undefined {
   if (!combos.length) return undefined
   if (!simulate) return { combo: combos[0]!, seconds: combos[0]!.finishTimeSec! }
 
@@ -71,10 +71,10 @@ const isSameEquipment = (a: ComboScore, b: ComboScore) => isSameFrame(a.frame, b
 const isSameStage = (a: ClassifiedBikeFrame, b: ClassifiedBikeFrame) => !a.upgradeCurve || a.level === b.level
 
 /**
- * The split of a positive gap (see `BriefingSplit`). `pool` is an
+ * The split of a positive gap (see `GarageComparisonSplit`). `pool` is an
  * estimate-ordered pool holding every wheel on the Garage's frame.
  */
-function splitGap(input: BriefingComparisonInput, pool: ComboScore[], best: Timed, owned: Timed): BriefingSplit {
+function splitGap(input: GarageComparisonInput, pool: ComboScore[], best: Timed, owned: Timed): GarageComparisonSplit {
   const { frame } = owned.combo
   // On the same bike the best's wheels and stage are the ones to reach, and
   // reaching both is the best itself: there is no frame to change.
@@ -84,9 +84,9 @@ function splitGap(input: BriefingComparisonInput, pool: ComboScore[], best: Time
   const upgrades = Boolean(frame.upgradeCurve) && stage > frame.level
   const time = (combo: ComboScore): Timed => ({ combo, seconds: (input.simulate ?? input.estimate)(combo) })
 
-  const split: BriefingSplit = { parts: [] }
+  const split: GarageComparisonSplit = { parts: [] }
   let reached = owned
-  const step = (part: BriefingSplit['parts'][number]['part'], next: Timed) => {
+  const step = (part: GarageComparisonSplit['parts'][number]['part'], next: Timed) => {
     split.parts.push({ part, sec: reached.seconds - next.seconds })
     reached = next
   }
@@ -118,11 +118,11 @@ function splitGap(input: BriefingComparisonInput, pool: ComboScore[], best: Time
   return split
 }
 
-export function compareWithGarage(input: BriefingComparisonInput): BriefingComparison {
+export function compareWithGarage(input: GarageComparisonInput): GarageComparison {
   const { route, frames, baselineFrames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys, estimate, simulate } = input
   const isOwned = (frame: ClassifiedBikeFrame) => frame.id.toString() in ownedStages
 
-  const toSetup = ({ combo, seconds }: Timed): BriefingSetup => {
+  const toSetup = ({ combo, seconds }: Timed): GarageComparisonSetup => {
     const { frame, wheelset } = combo
     return {
       frameId: frame.id,
@@ -148,7 +148,7 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
   const owned = fastestSetup(garagePool.filter(({ frame, wheelset }) =>
     frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key)), simulate)
 
-  let garage: BriefingGarage
+  let garage: GarageSide
   if (owned) {
     // The baseline stands on its own: a Garage setup its window missed shows
     // as a negative gap, which marks the result as inconsistent.
@@ -158,7 +158,7 @@ export function compareWithGarage(input: BriefingComparisonInput): BriefingCompa
     const sameAsBest = isSameEquipment(owned.combo, best!.combo)
       && (isSameStage(owned.combo.frame, best!.combo.frame) || behindSec <= 0)
     const gapSec = sameAsBest ? Math.max(0, behindSec) : behindSec
-    let split: BriefingSplit | undefined
+    let split: GarageComparisonSplit | undefined
     if (!sameAsBest && gapSec > 0) {
       try {
         split = splitGap(input, garagePool, best!, owned)

@@ -20,7 +20,8 @@ const page = (time: number, note: string): RecommendResponse => ({
   combos: [{ frame: { name: 'Test frame' }, finishTimeSec: time } as RecommendResponse['combos'][number]],
   physics: { mode: 'solo', note },
   fastestOverall: { frameName: `${note} frame`, category: 'tt', reason: 'category', deltaSec: 5 },
-  pagination: { hasMore: true }
+  pagination: { hasMore: true },
+  garageComparison: { best: { frameName: note } as NonNullable<RecommendResponse['garageComparison']>['best'], garage: { status: 'empty' } }
 })
 
 /**
@@ -249,6 +250,7 @@ describe('useRecommendRequest applied ranking', () => {
     await settle()
     expect(times(test)).toEqual([80, 85])
     expect(test.request.physics.value?.note).toBe('Latest physics')
+    expect(test.request.recommendData.value?.garageComparison?.best?.frameName).toBe('Latest physics')
     expect(test.request.appliedRestrictions.value.owned[12]).toBe(4)
   })
 
@@ -289,6 +291,7 @@ describe('useRecommendRequest applied ranking', () => {
     expect(times(test)).toEqual([100, 110])
     expect(test.answer.value?.text).toBe(previousAnswer)
     expect(test.request.physics.value?.note).toBe('Original physics')
+    expect(test.request.recommendData.value?.garageComparison?.best?.frameName).toBe('Original physics')
     expect(test.request.canShowMore.value).toBe(false)
     expect(test.request.resultsAnnouncement.value).toBe('')
     test.owned.value = { 12: 4 }
@@ -358,6 +361,7 @@ describe('useRecommendRequest applied ranking', () => {
     expect(times(test)).toEqual([100, 110])
     expect(test.request.appliedInputs.value.powerW).toBe(200)
     expect(test.request.physics.value?.note).toBe('Original physics')
+    expect(test.request.recommendData.value?.garageComparison?.best?.frameName).toBe('Original physics')
     expect(test.request.canShowMore.value).toBe(false)
     expect(test.request.resultsAnnouncement.value).toBe('')
     // The failure the rider is being shown is the latest request's; the

@@ -265,18 +265,17 @@ describe('riderInputsForRide', () => {
   })
 })
 
-describe('asking for the Briefing comparison', () => {
+describe('asking for the Garage comparison', () => {
   const route = { course: { kind: 'route' as const, slug: 'tempus-fugit' } }
   const segment = { course: { kind: 'segment' as const, slug: 'zwift-kom' } }
   const flag = (inputs: Partial<RiderInputs>, ride: Ride) => buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, ride).compareGarage
 
-  it('is left out for an empty Garage with no Briefing', () => {
+  it('is left out for an empty Garage, as on a prerendered page', () => {
     expect(flag({}, route)).toBeUndefined()
     expect(flag({}, segment)).toBeUndefined()
   })
 
-  it('is sent for a Briefing, equipment in the Garage or an Assigned bike, on either course', () => {
-    expect(flag({}, { ...route, briefing: true })).toBe('true')
+  it('is sent for equipment in the Garage or an Assigned bike, on either course', () => {
     expect(flag({ owned: { 1: 5 } }, route)).toBe('true')
     expect(flag({ owned: { 1: 5 } }, segment)).toBe('true')
     expect(flag({ ownedWheels: { wheel: true } }, segment)).toBe('true')

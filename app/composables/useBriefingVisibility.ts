@@ -1,7 +1,7 @@
 /**
  * Whether this page shows its Briefing. False until the stored preference has
- * been read on mount, so the server render and the first request carry no
- * Briefing work for a rider who has it hidden.
+ * been read on mount, so the server renders no Briefing for a rider who has
+ * it hidden.
  */
 export function useBriefingVisibility(page: 'route' | 'race') {
   const { showBriefings, load } = usePreferences()

@@ -92,9 +92,19 @@ describe('raceStatement', () => {
     expect(statementFor(week3, 1, makuri40).facts).toEqual(statementFor(week3, 1, null).facts)
   })
 
+  it('notes a TT bar only for a group with no ranking to state it', () => {
+    const unmapped = { ...week3, categories: [{ ...week3.categories[0]!, routeSlug: undefined }] }
+    expect(statementFor(unmapped, 0, null).ttNote).toBe('Zwift disables TT frames for points races.')
+    expect(statementFor(week3).ttNote).toBeUndefined()
+    // Allowed TT frames are noted either way.
+    const ttt = race('round-1-week-4')
+    expect(statementFor(ttt).ttNote).toContain('so they are included in the ranking below')
+  })
+
   it('states the format\'s rules and notes unmapped surfaces, as a route page does', () => {
     const rot = statementFor(race('round-1-week-1'))
-    expect(rot.rules.alert).toBe('WTRL bans TT frames from a Race of Truth, so this is raced on road bikes, and they are the only thing ranked below.')
+    // Barred: the answer and the Rider card say so, not the Fact row.
+    expect(rot.ttNote).toBeUndefined()
     expect(rot.rules.soloNote).toContain('WTRL turns the draft off for a Race of Truth')
     expect(rot.coverageNote).toBeUndefined()
     const unmapped = { ...makuri40, surface: { ...makuri40.surface, confidence: 'unverified' as const } }

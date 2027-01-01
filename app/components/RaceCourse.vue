@@ -41,7 +41,9 @@ const last300 = computed(() => {
     <li v-if="statement.coverageNote">
       {{ statement.coverageNote }}
     </li>
-    <li>{{ statement.rules.alert }}</li>
+    <li v-if="statement.ttNote">
+      {{ statement.ttNote }}
+    </li>
     <li v-if="statement.assignedBikeLine">
       {{ statement.assignedBikeLine }}
     </li>

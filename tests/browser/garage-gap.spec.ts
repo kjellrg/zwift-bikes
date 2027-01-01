@@ -6,14 +6,28 @@ import { dragThumb, expectNoHorizontalOverflow, expectTimeOnFirstScreen, isListi
 const ROUTE = '/routes/figure-8'
 const SEGMENT = '/segments/zwift-kom'
 const RACE = '/events/zrl-2026-27/round-1-week-3'
+/** A scratch race that puts every rider on one frame with built-in wheels. */
+const SUPPLIED_RACE = '/events/zracing-2026/december-stage-1'
 const PROFILE = { weightKg: 75, heightCm: 175, powerW: 225 }
 
-const panel = (page: Page) => page.getByRole('region', { name: 'Your garage' })
+// Exact: the Garage Overlay has an "In your garage" region of its own.
+const panel = (page: Page) => page.getByRole('region', { name: 'Your garage', exact: true })
 const riderCard = (page: Page) => page.getByRole('complementary', { name: /^Timed for/ })
 const weight = (page: Page) => page.getByRole('slider', { name: 'Rider weight in kilograms' })
+/** Holds every listing request from now on; calling the returned function fails them. */
+async function holdListings(page: Page) {
+  let release!: () => void
+  const held = new Promise<void>(resolve => void (release = resolve))
+  await page.route(url => isListingUrl(url.toString()), async (route) => {
+    await held
+    await route.fulfill({ status: 500, json: { statusCode: 500, message: 'Failed' } })
+  })
+  return release
+}
+
 const box = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!
 
-/** A frame at stage 3 and one wheelset, seeded once. */
+/** A frame at stage 3 and one wheelset, seeded on every load. */
 async function seedGarage(page: Page) {
   await page.addInitScript(() => {
     localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 }))
@@ -49,7 +63,7 @@ test.describe('the Garage panel', () => {
     await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
-      Object.assign(json.briefingComparison.garage, {
+      Object.assign(json.garageComparison.garage, {
         gapSec: 3,
         split: { parts: [{ part: 'wheels', sec: 10 }, { part: 'upgrades', sec: 5 }, { part: 'frame', sec: -12 }], upgradeStage: 5 }
       })
@@ -65,19 +79,89 @@ test.describe('the Garage panel', () => {
     await expect(panel(page)).toContainText('Counted in order: wheels, then upgrades to stage 5.')
   })
 
-  test('keeps the comparison it has through a failed refresh', async ({ page, isMobile }) => {
+  test('keeps the comparison it has while a rider change is pending and after it fails', async ({ page, isMobile }) => {
     await seedGarage(page)
     await visit(page, ROUTE)
     const heading = panel(page).getByRole('heading', { name: 'Best in your garage' })
     await expect(heading).toBeVisible()
     const shown = await panel(page).innerText()
-    await page.route(url => isListingUrl(url.toString()), route => route.fulfill({ status: 500, body: '' }))
-    const failed = page.waitForResponse(response => isListingUrl(response.url()) && response.status() === 500)
+    const release = await holdListings(page)
+    const asked = page.waitForRequest(request => isListingUrl(request.url()))
     await dragThumb(page, weight(page), isMobile ? 40 : 60)
-    await failed
+    await asked
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'true')
+    expect(await panel(page).innerText()).toBe(shown)
+    release()
     await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'false')
     await expect(heading).toBeVisible()
     expect(await panel(page).innerText()).toBe(shown)
+  })
+
+  test('keeps the comparison it has through a failed Garage change, and names a missing part', async ({ page }) => {
+    // Seeded once: the Garage the journey edits must not be put back.
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('seeded')) return
+      sessionStorage.setItem('seeded', 'true')
+      localStorage.setItem('zwift-bikes:garage', JSON.stringify({ 3371227947: 3 }))
+      localStorage.setItem('zwift-bikes:garage-wheels', JSON.stringify({ 'Roval Rapide Sprint CLX': true }))
+    })
+    await visit(page, ROUTE)
+    await expect(panel(page).getByRole('heading', { name: 'Best in your garage' })).toBeVisible()
+    const shown = await panel(page).innerText()
+
+    const release = await holdListings(page)
+    const asked = page.waitForRequest(request => isListingUrl(request.url()))
+    await page.getByRole('link', { name: 'Edit garage' }).click()
+    const garage = page.getByRole('dialog', { name: 'My Garage' })
+    await garage.getByRole('tab', { name: 'Wheels', exact: true }).click()
+    await garage.getByRole('textbox', { name: 'Search wheels' }).fill('Roval Rapide Sprint CLX')
+    await garage.getByRole('switch', { name: 'Mark Roval Rapide Sprint CLX as owned' }).click()
+    await page.keyboard.press('Escape')
+    await asked
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'true')
+    expect(await panel(page).innerText()).toBe(shown)
+    release()
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'false')
+    expect(await panel(page).innerText()).toBe(shown)
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await rerank(page, () => page.getByRole('button', { name: 'Try again' }).click())
+    await expect(panel(page)).toContainText('Missing wheels to compare.')
+    await expect(panel(page)).not.toContainText(/\d:\d\d/)
+    await expect(panel(page).getByRole('link', { name: 'Open your garage' })).toBeVisible()
+  })
+
+  test('keeps the panel with its Recommendation while another group loads and after it fails', async ({ page }) => {
+    await seedGarage(page)
+    await visit(page, RACE)
+    const recommendation = page.locator('section:has(#ride-recommendation-heading)')
+    const compare = panel(page).getByRole('button', { name: 'Compare the two setups' })
+    await expect(compare).toBeVisible()
+    // The shortcut comes and goes, so the comparison is read without it.
+    const comparison = async () => (await panel(page).innerText()).replace('Compare the two setups', '').replace(/\s+/g, ' ').trim()
+    const shown = { panel: await comparison(), recommendation: await recommendation.innerText() }
+    const dimmed = page.locator('#ride-results .opacity-60')
+
+    const release = await holdListings(page)
+    await page.getByRole('group', { name: 'Your race group' }).getByRole('button', { name: 'C/D' }).click()
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'true')
+    // The Recommendation's wrapper and the panel.
+    await expect(dimmed).toHaveCount(2)
+    await expect(compare).toHaveCount(0)
+    expect({ panel: await comparison(), recommendation: await recommendation.innerText() }).toEqual(shown)
+
+    release()
+    await expect(page.locator('#ride-refresh-notice')).toBeVisible()
+    await expect(page.locator('#ride-results')).toHaveAttribute('aria-busy', 'false')
+    await expect(dimmed).toHaveCount(0)
+    await expect(compare).toHaveCount(0)
+    expect({ panel: await comparison(), recommendation: await recommendation.innerText() }).toEqual(shown)
+
+    await page.unrouteAll({ behavior: 'wait' })
+    await rerank(page, () => page.getByRole('button', { name: 'Try again' }).click())
+    await expect(compare).toBeVisible()
+    expect(await comparison()).not.toBe(shown.panel)
+    expect(await recommendation.innerText()).not.toBe(shown.recommendation)
   })
 
   test('says so where the comparison could not be fetched at all', async ({ page }) => {
@@ -93,7 +177,7 @@ test.describe('the Garage panel', () => {
     await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
-      const { best, garage } = json.briefingComparison
+      const { best, garage } = json.garageComparison
       Object.assign(garage, { setup: best, gapSec: 0, sameAsBest: true, split: undefined })
       await route.fulfill({ response, json })
     })
@@ -109,6 +193,14 @@ test.describe('the Garage panel', () => {
       expect(answer.width).toBeGreaterThan(results.width - 2)
     }
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('is absent where the organiser supplies the whole setup', async ({ page }) => {
+    // The Assigned bike asks for the comparison with the page itself, so there
+    // is no request to wait for; without an answer the panel would say so.
+    await visit(page, SUPPLIED_RACE)
+    await expect(page.locator('#ride-finish-time')).toBeVisible()
+    await expect(panel(page)).toHaveCount(0)
   })
 
   test('opens the Garage from an empty one', async ({ page }) => {

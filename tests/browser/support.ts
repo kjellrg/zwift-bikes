@@ -187,7 +187,7 @@ export async function dragThumb(page: Page, thumb: Locator, dx: number, during?:
 /**
  * The order every ranking page reads in (see **Ranking page** in
  * `CONTEXT.md`): the answer and the Rider card, then the course with its Fact
- * row, then the answer paragraph. Shared because all three page kinds promise
+ * row, then the ranking and after it the answer paragraph. Shared because all three page kinds promise
  * the same one.
  */
 export async function expectCourseUnderAnswer(page: Page) {
@@ -202,7 +202,9 @@ export async function expectCourseUnderAnswer(page: Page) {
   const card = await box('aside:has(#rider-card-heading)')
   const courseBox = (await course.boundingBox())!
   expect(courseBox.y).toBeGreaterThanOrEqual(Math.max(pick.y + pick.height, card.y + card.height) - 1)
-  expect((await box('section:has(#ride-answer-heading)')).y).toBeGreaterThanOrEqual(courseBox.y + courseBox.height - 1)
+  const ranking = await box('#ride-ranking')
+  expect(ranking.y).toBeGreaterThanOrEqual(courseBox.y + courseBox.height - 1)
+  expect((await box('section:has(#ride-answer-heading)')).y).toBeGreaterThanOrEqual(ranking.y + ranking.height - 1)
 }
 
 /** The finish time is wholly on the first screen at the two sizes the redesign was measured at. */

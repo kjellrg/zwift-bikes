@@ -41,18 +41,17 @@ describe('raceFormatRules', () => {
     expect(rulesFor('ttt').rulesLine).toBe('Zwift enables TT frames – and gives them draft – for team time trials.')
   })
 
-  it('says under the Fact row what the rule does to the ranking, in those sentences', () => {
-    expect(rulesFor('points').alert).toBe('Zwift disables TT frames for points races, so they are excluded from the ranking below. Everything listed is a bike you can actually start on.')
-    expect(rulesFor('rot').alert).toBe('WTRL bans TT frames from a Race of Truth, so this is raced on road bikes, and they are the only thing ranked below.')
-    expect(rulesFor('ttt').alert).toBe('Zwift enables TT frames – and gives them draft – for team time trials, so they are included in the ranking below.')
+  it('notes what allowing TT frames does to the ranking, and nothing where they are barred', () => {
+    expect(rulesFor('ttt').ttAllowedNote).toBe('Zwift enables TT frames – and gives them draft – for team time trials, so they are included in the ranking below.')
+    for (const format of ['points', 'scratch', 'rot'] as const) expect(rulesFor(format).ttAllowedNote).toBeUndefined()
     expect(rulesFor('rot').soloNote).toBe('WTRL turns the draft off for a Race of Truth, so the ranking is ridden solo whatever your saved draft mode.')
     expect(rulesFor('points').soloNote).toBeUndefined()
   })
 
   it('has one wording of the Race of Truth\'s two rules, whatever it is saying', () => {
     const rot = rulesFor('rot')
-    const said = [rot.rulesLine, rot.alert, rot.soloNote, rot.ttBarredReason, rot.draftLockedReason].join(' ')
-    expect(said.match(/WTRL bans TT frames from a Race of Truth/g)).toHaveLength(3)
+    const said = [rot.rulesLine, rot.soloNote, rot.ttBarredReason, rot.draftLockedReason].join(' ')
+    expect(said.match(/WTRL bans TT frames from a Race of Truth/g)).toHaveLength(2)
     expect(said.match(/WTRL turns the draft off for a Race of Truth/g)).toHaveLength(3)
     expect(said).not.toMatch(/TT bikes|no draft|Drafting is off/i)
   })

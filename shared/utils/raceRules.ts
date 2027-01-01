@@ -19,8 +19,8 @@ export interface RaceFormatRules {
   draftLockedReason: string | undefined
   /** What leads the answer and the FAQ answer - see `rideRules` on `buildRecommendationAnswer`. */
   rulesLine: string
-  /** What the TT rule does to the ranking, as the race page's Fact row notes it. */
-  alert: string
+  /** What TT frames being allowed does to the ranking; nothing where they are barred. */
+  ttAllowedNote: string | undefined
   /** What the missing draft does to the ranking, when there is none. */
   soloNote: string | undefined
   /** What a scoring segment's link carries to the segment page (`?rules=`). */
@@ -63,11 +63,6 @@ export function raceFormatRules(
     : format === 'rot' ? `WTRL bans TT frames from a ${phrase}` : `Zwift disables TT frames for ${phrase}s`
   const draftClause = draftOff ? `WTRL turns the draft off for a ${phrase}` : undefined
 
-  const alert = !ttFramesBarred
-    ? `${ttClause}, so they are included in the ranking below.`
-    : draftOff
-      ? `${ttClause}, so this is raced on road bikes, and they are the only thing ranked below.`
-      : `${ttClause}, so they are excluded from the ranking below. Everything listed is a bike you can actually start on.`
   const linkTail = !ttFramesBarred ? '' : draftOff ? ', with TT frames left out of it and no draft' : ', with TT frames left out of it'
 
   return {
@@ -78,7 +73,7 @@ export function raceFormatRules(
     ttBarredReason: ttFramesBarred ? `${ttClause}.` : undefined,
     draftLockedReason: draftClause && `${draftClause}.`,
     rulesLine: `${ttClause}.${draftClause ? ` ${draftClause}, so the time is for riding solo.` : ''}`,
-    alert,
+    ttAllowedNote: ttFramesBarred ? undefined : `${ttClause}, so they are included in the ranking below.`,
     soloNote: draftClause && `${draftClause}, so the ranking is ridden solo whatever your saved draft mode.`,
     segmentLinkNote: `The link carries this race's format, so that ranking is ridden as a ${phrase} too${linkTail}.`
   }
