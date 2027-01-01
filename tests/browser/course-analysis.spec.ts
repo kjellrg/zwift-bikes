@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { isListingResponse, ready, rerank, visit } from './support'
+import { changeRider, isListingResponse, ready, rerank, visit } from './support'
 
 /**
  * The course analysis under the route and segment pages (issues #207, #257)
@@ -268,6 +268,7 @@ test.describe('course analysis tabs', () => {
 
   test('states the TTT sectors in the Fact row from the same plan the tab lists, through a lap refresh, and jumps to the tab', async ({ page }) => {
     await visitInTtt(page, HILLY)
+    await changeRider(page)
     const frameName = await topFrameName(page)
     // Hilly Route's 0.5 km lead-in is long enough to hold a sector but has no measured trace.
     const leadInCaveat = 'The 0.5 km lead-in is modelled from its distance and climbing totals, not a measured trace; sectors inside it are not flagged.'
@@ -311,6 +312,7 @@ test.describe('course analysis tabs', () => {
 
   test('discloses a long unmeasured lead-in on two laps, and nothing on a measured one', async ({ page }) => {
     await visitInTtt(page, VOLCANO)
+    await changeRider(page)
     await rerank(page, () => pickLaps(page, '2 laps'))
     const caveat = 'The 2.8 km lead-in is modelled from its distance and climbing totals, not a measured trace; sectors inside it are not flagged.'
     await expect(briefing(page)).toContainText(caveat)

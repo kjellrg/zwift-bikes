@@ -59,6 +59,11 @@ export async function seedRiderProfile(page: Page, profile: Record<string, unkno
   }, profile)
 }
 
+/** Opens the Rider card's levers, which a rider with a stored profile finds folded away. */
+export async function changeRider(page: Page) {
+  await page.getByRole('button', { name: 'Change rider' }).click()
+}
+
 /** Resolves once the page has hydrated - the earliest point a click reaches a handler. */
 export async function hydrated(page: Page) {
   await page.waitForFunction(() => {

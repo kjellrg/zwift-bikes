@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dragThumb, isListingResponse, isListingUrl, ready, rerank, seedRiderProfile, visit } from './support'
+import { changeRider, dragThumb, isListingResponse, isListingUrl, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
  * Rider settings and Shared views (issue #209): a slider commits on release
@@ -83,6 +83,7 @@ test.describe('rider settings', () => {
     await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 250, sprintPowerW: 900 })
     await visit(page, SPRINT)
     await expectExplained(page, { summary: ['80 kg', '900 W', 'sprint'], answer: ['80 kg / 180 cm / 900 W / solo'] })
+    await changeRider(page)
     await expect(riderCard(page)).toContainText('Sprint power')
 
     const { query } = await rerank(page, () => dragThumb(page, slider(page, 'Rider power in watts'), -60))
@@ -121,6 +122,7 @@ test.describe('rider settings', () => {
   test('keeps a link\'s draft mode for the visit - marked, carried to the next page, restorable - and never stores it', async ({ page }) => {
     await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 250, sprintPowerW: 700, draftMode: 'solo' })
     await visit(page, `${ROUTE}?draft=ttt`)
+    await changeRider(page)
     const stored = await storedProfile(page)
     expect(stored.draftMode).toBe('solo')
     await expectExplained(page, { summary: ['TTT paceline'], answer: ['250 W / TTT paceline (8 riders);'] })

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { rerank, resolvedColor, seedRiderProfile, visit } from './support'
+import { changeRider, rerank, resolvedColor, seedRiderProfile, visit } from './support'
 
 /**
  * Equipment eligibility and recovery (issue #205): what the ranking is
@@ -256,6 +256,7 @@ test.describe('equipment eligibility', () => {
     const rider = page.getByRole('group', { name: 'Rider' })
     await expect(rider).toContainText('68 kg · 181 cm')
     await expect(rider).toContainText('260 W')
+    await changeRider(page)
     await expect(page.getByRole('link', { name: 'Edit profile' })).toBeVisible()
     await expect(categoryChip(page)).toHaveText('All categories')
     await expect(verifiedChip(page)).toHaveAttribute('aria-checked', 'false')

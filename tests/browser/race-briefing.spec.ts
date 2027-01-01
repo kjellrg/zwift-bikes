@@ -33,7 +33,7 @@ async function rightEdge(locator: Locator) {
 
 /** Opens ROUTE and returns the best setup the API answered with. */
 async function visitForBest(page: Page) {
-  const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('briefing=true'))
+  const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('compareGarage=true'))
   await visit(page, ROUTE)
   const { briefingComparison } = await (await listing).json() as {
     briefingComparison: { best: { frameId: number, frameName: string, wheelsetName?: string, upgradeStage?: number } | null }
@@ -272,6 +272,13 @@ test.describe('race briefing', () => {
     for (const text of ['Standard (Road) bikes', 'Halo bikes hidden']) await expect(card(page)).toContainText(text)
   })
 
+  test('says the best setup is timed at stage 5 under "My garage only"', async ({ page }) => {
+    await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true }, 'preferences': { myBikesOnly: true } })
+    await visit(page, RACE)
+    await card(page).getByText('Ranking assumptions').click()
+    await expect(card(page).getByRole('listitem').filter({ hasText: 'Best setup timed at stage 5' })).toBeVisible()
+  })
+
   test('compares the Garage against the best, and names a missing part', async ({ page }) => {
     await seedStorage(page, { 'garage': { 3371227947: 3 }, 'garage-wheels': { 'Roval Rapide Sprint CLX': true } })
     await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 260 })
@@ -316,7 +323,7 @@ test.describe('race briefing', () => {
   test('tells the organiser\'s frame apart from the rider\'s own wheels on it', async ({ page }) => {
     const best = await visitForBest(page)
     // Every race's Assigned bike has built-in wheels, so the real API is asked as if one assigned this frame.
-    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('briefing'), (route) => {
+    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), (route) => {
       const url = new URL(route.request().url())
       url.searchParams.set('frameId', String(best.frameId))
       return route.continue({ url: url.toString() })
@@ -495,7 +502,7 @@ test.describe('race briefing', () => {
   })
 
   test('reports a negative gap as inconsistent and keeps the baseline', async ({ page }) => {
-    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('briefing'), async (route) => {
+    await page.route(url => isListingUrl(url.toString()) && url.searchParams.has('compareGarage'), async (route) => {
       const response = await route.fetch()
       const json = await response.json()
       const { best } = json.briefingComparison
@@ -524,7 +531,7 @@ test.describe('race briefing', () => {
     await visit(page, `${ROUTE}?showBriefings=all&briefings=all&briefing=true&laps=2`)
     await expect(card(page)).toHaveCount(0)
     await expect(markers(page)).toHaveCount(0)
-    expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
+    expect(requests.filter(url => url.searchParams.has('compareGarage'))).toEqual([])
     expect(await stored()).toBe('off')
   })
 
@@ -538,7 +545,7 @@ test.describe('race briefing', () => {
       await page.getByRole('menuitemcheckbox', { name: 'All categories' }).click()
     })
     expect(requests.length).toBeGreaterThan(0)
-    expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
+    expect(requests.filter(url => url.searchParams.has('compareGarage'))).toEqual([])
     await expect(card(page)).toHaveCount(0)
     await expect(markers(page)).toHaveCount(0)
 
@@ -557,14 +564,14 @@ test.describe('race briefing', () => {
     await visit(page, ROUTE)
     await expect(card(page)).toHaveCount(0)
     await expect(markers(page)).toHaveCount(0)
-    expect(requests.filter(url => url.searchParams.has('briefing'))).toEqual([])
+    expect(requests.filter(url => url.searchParams.has('compareGarage'))).toEqual([])
 
     await visit(page, RACE)
     await expect(bestHeading(page)).toBeVisible()
   })
 
   test('keeps the expanded ranking when briefings are switched off', async ({ page }) => {
-    const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('briefing=true'))
+    const listing = page.waitForResponse(response => isListingResponse(response) && response.url().includes('compareGarage=true'))
     await visit(page, ROUTE)
     await listing
     await expect(bestHeading(page)).toBeVisible()

@@ -99,8 +99,8 @@ export interface AppliedRanking {
   readonly course: RouteWithMeta | undefined
 }
 
-/** The query keys that leave the list where it is: the garage, and whether a Briefing is shown - see `recommendChangeKind`. */
-const RELOAD_QUERY_KEYS: readonly (keyof RecommendQuery)[] = ['owned', 'ownedWheels', 'briefing']
+/** The query keys that leave the list where it is: the garage, and whether it is compared - see `recommendChangeKind`. */
+const RELOAD_QUERY_KEYS: readonly (keyof RecommendQuery)[] = ['owned', 'ownedWheels', 'compareGarage']
 
 /**
  * The recommend endpoint that ranks a course: one spelling for both kinds,
@@ -193,12 +193,12 @@ export interface RecommendRequest {
 /**
  * What a query change means for the results already on screen.
  *
- * - `reload` - only the garage or Briefing visibility moved. The garage
+ * - `reload` - only the garage or `compareGarage` moved. The garage
  *   toggles live on the result cards themselves, so one can be fired from
  *   result 30; every expanded page is refetched and swapped in at its current
  *   length, because dropping back to nine cards would make the page abruptly
  *   shorter and leave the browser clamping the rider to the top, three pages
- *   from the bike they were looking at. Showing a Briefing changes no row.
+ *   from the bike they were looking at. Asking for the comparison changes no row.
  * - `refresh` - anything else, including the endpoint. Every other control
  *   sits ABOVE the list, where the rider already is, so the list resets to
  *   page one.

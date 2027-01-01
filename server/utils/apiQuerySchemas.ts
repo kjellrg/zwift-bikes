@@ -279,8 +279,13 @@ const riderProfileComplete = (query: { weightKg?: number, heightCm?: number, pow
  */
 const excludeTT = qBool(false)
 
+// Also answer the Briefing comparison. Off by default: a rider with an empty
+// Garage and no Briefing, and every other caller, pays nothing for it.
+const compareGarage = qBool(false)
+
 const recommendRouteShape = {
   ...recommendBaseShape,
+  compareGarage,
   // Bounded here; the handler still runs `clampLaps` for the route-dependent
   // parts (a point-to-point route is forced to 1 lap whatever was asked,
   // unless `race` repeats it, and the total ride is capped at
@@ -296,9 +301,6 @@ const recommendRouteShape = {
   // when the rider has explicitly left it out, and a route with no lead-in
   // ignores it. See **Lead-in** in `CONTEXT.md`.
   includeLeadIn: qBool(true),
-  // Also answer the Briefing comparison. Off by default: a rider who hides
-  // briefings, and every other caller, pays nothing for it.
-  briefing: qBool(false),
   excludeTT
 }
 
@@ -333,6 +335,7 @@ export type CompareRouteQuery = z.output<typeof compareRouteQuerySchema>
 // cleanly via the ignore-unknown-keys contract above.
 export const recommendSegmentQuerySchema = z.object({
   ...recommendBaseShape,
+  compareGarage,
   excludeTT
 }).superRefine(riderProfileComplete)
 

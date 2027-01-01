@@ -1,11 +1,19 @@
 import type { H3Event } from 'h3'
+import type { ClassifiedBikeFrame, ComboScore } from '../../shared/types/catalog'
 import { describe, expect, it, vi } from 'vitest'
 import { getFrames, getRouteBySlug } from '../../shared/utils/catalog'
+import { getSegmentSummary } from '../../shared/utils/routeSegments'
+import { classifyBikeFrame } from '../../shared/utils/classifyBikeFrame'
+import { resolveDraft } from '../../shared/utils/physics/draft'
+import { RouteSimulationStallError, simulateRoute } from '../../shared/utils/physics/simulator'
+import { estimateFinishTimeSec } from '../../shared/utils/finishTime'
+import { rideForRoute } from '../../shared/utils/recommendRide'
 import { buildRecommendQuery, DEFAULT_RIDER_INPUTS } from '../../shared/utils/recommendQuery'
 import type { RiderInputs } from '../../shared/utils/recommendQuery'
 import { DEFAULT_SITE_FLAGS } from '../../shared/utils/siteFlags'
 import { getWheelsets } from '../../shared/utils/wheelsets'
-import { recommendRouteQuerySchema } from './apiQuerySchemas'
+import { recommendRouteQuerySchema, recommendSegmentQuerySchema } from './apiQuerySchemas'
+import { compareWithGarage, type BriefingComparisonInput } from './briefingComparison'
 import { rankRideForQuery } from './rankRide'
 import { getRequestTiming, startRequestTiming } from './timing'
 
@@ -17,6 +25,19 @@ vi.mock('../../shared/utils/finishTime', async (importOriginal) => {
     ...actual,
     estimateFinishTimeSec: (...args: Parameters<typeof actual.estimateFinishTimeSec>) =>
       actual.estimateFinishTimeSec(...args) + (`${args[1].id}:${args[2]?.key}` === misestimated.setup ? 10_000 : 0)
+  }
+})
+
+// How many integrations run before the rider stalls in one.
+const stall = vi.hoisted(() => ({ after: Infinity, run: 0 }))
+vi.mock('../../shared/utils/physics/simulator', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../shared/utils/physics/simulator')>()
+  return {
+    ...actual,
+    simulateRoute: (...args: Parameters<typeof actual.simulateRoute>) => {
+      if (stall.run++ >= stall.after) throw new actual.RouteSimulationStallError({ weightKg: 75, heightCm: 175, powerW: 100 }, 0.1, 1, 2)
+      return actual.simulateRoute(...args)
+    }
   }
 })
 
@@ -36,19 +57,21 @@ interface Ask {
   assigned?: string
   extra?: Record<string, string | number>
   event?: H3Event
+  /** Whether the page shows a Briefing; `false` also leaves the comparison out. */
   briefing?: boolean
+  on?: string
 }
 
 /** Asks exactly as a route page does: its Ride and rider, through the query and the endpoint's schema. */
-async function ask({ inputs, assigned, extra, event, briefing = true }: Ask = {}) {
+async function ask({ inputs, assigned, extra, event, briefing = true, on = route.slug }: Ask = {}) {
   const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...inputs }, {
-    course: { kind: 'route', slug: route.slug },
+    course: { kind: 'route', slug: on },
     briefing,
     assignedBike: assigned ? { frameId: frame(assigned).id, name: assigned } : undefined
   })
   const outcome = await rankRideForQuery(
-    { kind: 'route', route },
-    recommendRouteQuerySchema.parse({ ...query, ...extra }),
+    { kind: 'route', route: getRouteBySlug(on)! },
+    recommendRouteQuerySchema.parse({ ...query, ...(briefing ? {} : { compareGarage: 'false' }), ...extra }),
     { killSwitches: DEFAULT_SITE_FLAGS.killSwitches, event }
   )
   if (outcome.status !== 'answer') throw new Error(outcome.message)
@@ -97,16 +120,51 @@ describe('the Briefing comparison in the recommend response', () => {
     expect(rest).toEqual(hidden)
   })
 
-  it('does not move with the Directed search, the page size or "My bikes only"', async () => {
+  it('does not move with the Directed search or the page size', async () => {
     const { briefingComparison } = await ask({ inputs: slowGarage })
     for (const asked of [
       { inputs: { ...slowGarage, search: slowFrame.name.toLowerCase() } },
       { inputs: { ...slowGarage, search: 'nothing is called this' } },
-      { inputs: { ...slowGarage, myBikesOnly: true } },
       { inputs: slowGarage, extra: { limit: 1, maxWheelsetsPerFrame: 3 } }
     ]) {
       expect((await ask(asked)).briefingComparison).toEqual(briefingComparison)
     }
+  })
+
+  it('times the baseline at the top stage under "My garage only", and the Garage at its own', async () => {
+    const everything = (await ask({ inputs: slowGarage })).briefingComparison!
+    const garageOnly = await ask({ inputs: { ...slowGarage, myBikesOnly: true } })
+    expect(available(garageOnly.briefingComparison).setup).toEqual(available(everything).setup)
+    expect(garageOnly.briefingComparison!.best).toMatchObject({ upgradeStage: 5 })
+
+    // Whatever stage unowned bikes are assumed at.
+    const low = { ...slowGarage, defaultUnownedLevel: 1 }
+    expect((await ask({ inputs: low })).briefingComparison!.best!.upgradeStage).toBe(1)
+    const lowGarageOnly = (await ask({ inputs: { ...low, myBikesOnly: true } })).briefingComparison!
+    expect(lowGarageOnly.best).toEqual(garageOnly.briefingComparison!.best)
+  })
+
+  it('counts an owned bike below the top stage at the top stage, under "My garage only"', async () => {
+    const winner = (await ask()).briefingComparison!.best!
+    const wheel = getWheelsets().find(w => w.name === winner.wheelsetName)!
+    const owning = (stage: number) => ({ owned: { [winner.frameId]: stage }, ownedWheels: { [wheel.key]: true as const }, myBikesOnly: true })
+
+    const { briefingComparison, combos } = await ask({ inputs: owning(3) })
+    const garage = available(briefingComparison)
+    expect(briefingComparison!.best).toMatchObject({ frameId: winner.frameId, upgradeStage: 5, finishTimeSec: winner.finishTimeSec, frameSource: 'owned' })
+    expect(garage.setup).toMatchObject({ frameId: winner.frameId, upgradeStage: 3, finishTimeSec: combos[0]!.finishTimeSec })
+    expect(garage.sameAsBest).toBe(false)
+    expect(garage.split!.parts).toEqual([{ part: 'upgrades', sec: garage.gapSec }])
+    expect(garage.split!.upgradeStage).toBe(5)
+
+    expect(available((await ask({ inputs: owning(5) })).briefingComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
+  })
+
+  it('leaves the Ranking as it was under "My garage only"', async () => {
+    const inputs = { ...slowGarage, myBikesOnly: true }
+    const { briefingComparison, ...rest } = await ask({ inputs })
+    expect(briefingComparison).toBeDefined()
+    expect(rest).toEqual(await ask({ inputs, briefing: false }))
   })
 
   it('answers only the first page, and nothing without a rider', async () => {
@@ -139,6 +197,7 @@ describe('the Briefing comparison in the recommend response', () => {
       expect(garage.gapSec).toBe(winner.finishTimeSec - alone.finishTimeSec)
       expect(garage.gapSec).toBeLessThan(0)
       expect(garage.sameAsBest).toBe(false)
+      expect(garage.split).toBeUndefined()
     } finally {
       misestimated.setup = ''
     }
@@ -216,5 +275,268 @@ describe('the Briefing comparison in the recommend response', () => {
     expect(url.length).toBeLessThan(16_000)
     const { briefingComparison } = await ask({ inputs: { owned, ownedWheels, bikeCategory: 'all' } })
     expect(available(briefingComparison)).toMatchObject({ gapSec: 0, sameAsBest: true })
+  })
+})
+
+describe('the split of the gap', () => {
+  const road = getFrames().filter(f => f.category === 'standard' && !f.hasFixedWheels && f.upgradeCurve)
+  const [mine, theirs] = [road[0]!, road[1]!]
+  const blade = frame('Cannondale R4000 Roller Blade')
+  const plain = getFrames().find(f => f.category === 'standard' && !f.hasFixedWheels && !f.upgradeCurve)!
+  const [slowWheels, quickWheels] = getWheelsets().filter(w => w.crrClass === 'road').slice(0, 2)
+
+  const at = (base: ClassifiedBikeFrame, stage: number) => classifyBikeFrame(base, stage)
+
+  /** A made-up clock: a second per number, so every part of a split is known. */
+  function clock(frameSec: Record<number, number>, wheelSec: Record<string, number> = { [slowWheels!.key]: 10, [quickWheels!.key]: 0 }) {
+    return ({ frame, wheelset }: ComboScore) =>
+      1000 + frameSec[frame.id]! - (frame.upgradeCurve ? frame.level : 0) + (frame.hasFixedWheels ? 0 : wheelSec[wheelset!.key]!)
+  }
+
+  function compare(input: Partial<BriefingComparisonInput> & Pick<BriefingComparisonInput, 'frames' | 'estimate'>) {
+    const { garage } = compareWithGarage({ route, wheelsets: [slowWheels!, quickWheels!], ownedStages: {}, ownedWheelKeys: new Set(), ...input })
+    if (garage.status !== 'available') throw new Error(garage.status)
+    return garage
+  }
+
+  const owning = (entry: ClassifiedBikeFrame, wheel = slowWheels!) => ({ ownedStages: { [entry.id]: entry.level }, ownedWheelKeys: new Set([wheel.key]) })
+  const sum = (parts: { sec: number }[]) => parts.reduce((total, part) => total + part.sec, 0)
+  const names = (parts: { part: string }[]) => parts.map(part => part.part)
+
+  it('splits one bike into its wheels and upgrades, with no frame part', () => {
+    const owned = at(mine, 3)
+    const upgraded = { baselineFrames: [at(mine, 5)] }
+    const both = compare({ frames: [owned], estimate: clock({ [mine.id]: 0 }), ...upgraded, ...owning(owned) })
+    expect(both.split).toEqual({
+      parts: [{ part: 'wheels', sec: 10 }, { part: 'upgrades', sec: 2 }], upgradeStage: 5
+    })
+
+    const stageOnly = compare({ frames: [owned], estimate: clock({ [mine.id]: 0 }), ...upgraded, ...owning(owned, quickWheels) })
+    expect(stageOnly).toMatchObject({ sameAsBest: false, gapSec: 2, split: { parts: [{ part: 'upgrades', sec: 2 }], upgradeStage: 5 } })
+  })
+
+  it('counts wheels, then upgrades, then frame, and adds up to the gap', () => {
+    const owned = at(mine, 3)
+    const garage = compare({ frames: [owned, at(theirs, 5)], estimate: clock({ [mine.id]: 20, [theirs.id]: 0 }), ...owning(owned) })
+    // Garage 1000+20-3+10, best 1000-5: 32 s apart.
+    expect(garage.gapSec).toBe(32)
+    expect(garage.split).toEqual({
+      parts: [{ part: 'wheels', sec: 10 }, { part: 'upgrades', sec: 2 }, { part: 'frame', sec: 20 }],
+      upgradeStage: 5
+    })
+    expect(sum(garage.split!.parts)).toBeCloseTo(garage.gapSec, 9)
+  })
+
+  it('has nothing to split when the Garage holds the best', () => {
+    const owned = at(mine, 5)
+    const garage = compare({ frames: [owned], estimate: clock({ [mine.id]: 0 }), ...owning(owned, quickWheels) })
+    expect(garage).toMatchObject({ gapSec: 0, sameAsBest: true })
+    expect(garage.split).toBeUndefined()
+  })
+
+  it('puts the whole gap on the wheels for the same frame, timing nothing more', () => {
+    const owned = at(mine, 5)
+    const timed: number[] = []
+    const estimate = clock({ [mine.id]: 0 })
+    const garage = compare({ frames: [owned], estimate, simulate: (combo) => {
+      timed.push(combo.frame.level)
+      return estimate(combo)
+    }, ...owning(owned) })
+    expect(garage.split).toEqual({ parts: [{ part: 'wheels', sec: 10 }] })
+    // The two setups, and no third.
+    expect(timed.every(level => level === 5)).toBe(true)
+  })
+
+  it('gives the wheels nothing when the Garage already holds the quickest', () => {
+    const owned = at(mine, 3)
+    const garage = compare({ frames: [owned, at(theirs, 5)], estimate: clock({ [mine.id]: 20, [theirs.id]: 0 }), ...owning(owned, quickWheels) })
+    expect(garage.split!.parts).toEqual([{ part: 'wheels', sec: 0 }, { part: 'upgrades', sec: 2 }, { part: 'frame', sec: 20 }])
+  })
+
+  it('has no wheels part for a Garage frame with built-in wheels', () => {
+    const owned = at(blade, 0)
+    const garage = compare({ frames: [owned, at(theirs, 5)], estimate: clock({ [blade.id]: 30, [theirs.id]: 0 }), ownedStages: { [blade.id]: 0 } })
+    expect(names(garage.split!.parts)).not.toContain('wheels')
+    expect(sum(garage.split!.parts)).toBeCloseTo(garage.gapSec, 9)
+  })
+
+  it('splits against a best with built-in wheels', () => {
+    const owned = at(mine, 3)
+    const garage = compare({ frames: [owned, at(blade, 5)], estimate: clock({ [mine.id]: 40, [blade.id]: 0 }), ...owning(owned) })
+    expect(names(garage.split!.parts)).toEqual(['wheels', 'upgrades', 'frame'])
+    expect(sum(garage.split!.parts)).toBeCloseTo(garage.gapSec, 9)
+  })
+
+  it('has no upgrades part at the stage already, or for a frame with no stages', () => {
+    const owned = at(mine, 5)
+    const full = compare({ frames: [owned, at(theirs, 5)], estimate: clock({ [mine.id]: 20, [theirs.id]: 0 }), ...owning(owned) })
+    expect(names(full.split!.parts)).toEqual(['wheels', 'frame'])
+    expect(full.split!.upgradeStage).toBeUndefined()
+
+    const stageless = compare({ frames: [plain, at(theirs, 5)], estimate: clock({ [plain.id]: 20, [theirs.id]: 0 }), ...owning(plain) })
+    expect(names(stageless.split!.parts)).toEqual(['wheels', 'frame'])
+  })
+
+  it('never upgrades down to a best timed at a lower stage', () => {
+    const owned = at(mine, 3)
+    const garage = compare({ frames: [owned, at(theirs, 1)], estimate: clock({ [mine.id]: 20, [theirs.id]: 0 }), ...owning(owned) })
+    expect(names(garage.split!.parts)).toEqual(['wheels', 'frame'])
+  })
+
+  it('leaves only the wheels to an Assigned bike', () => {
+    const owned = at(mine, 2)
+    const garage = compare({ frames: [owned], assignedFrameId: mine.id, estimate: clock({ [mine.id]: 0 }), ...owning(owned) })
+    expect(garage.split!.parts).toEqual([{ part: 'wheels', sec: 10 }])
+  })
+
+  it('keeps the sign of a frame that would beat the best once upgraded', () => {
+    // As bought it is 3 s behind the best; at stage 5, 2 s ahead of it.
+    const owned = at(mine, 0)
+    const garage = compare({ frames: [owned, at(theirs, 5)], estimate: clock({ [mine.id]: 8, [theirs.id]: 10 }), ...owning(owned) })
+    expect(garage.gapSec).toBe(13)
+    expect(garage.split!.parts).toEqual([{ part: 'wheels', sec: 10 }, { part: 'upgrades', sec: 5 }, { part: 'frame', sec: -2 }])
+  })
+
+  it('loses only the split to a stall in one of its own timings', () => {
+    const owned = at(mine, 3)
+    const estimate = clock({ [mine.id]: 20, [theirs.id]: 0 })
+    const garage = compare({ frames: [owned, at(theirs, 5)], estimate, simulate: (combo) => {
+      if (combo.frame.id === mine.id && combo.frame.level === 5) throw new RouteSimulationStallError({ weightKg: 75, heightCm: 175, powerW: 100 }, 0.1, 1, 2)
+      return estimate(combo)
+    }, ...owning(owned) })
+    expect(garage.gapSec).toBe(32)
+    expect(garage.split).toBeUndefined()
+  })
+})
+
+describe('stages that are slower upgraded', () => {
+  const disc = getWheelsets().find(w => w.name === 'Reserve Infinity Disc-set')!
+  const holding = (name: string, stage: number) => ({ owned: { [frame(name).id]: stage }, ownedWheels: { [disc.key]: true as const } })
+
+  // Stage 5 is slower than stage 4 for many frames on a flat course.
+  it('leaves out an upgrades part that would not be faster', async () => {
+    const { split, gapSec } = available((await ask({ inputs: holding('Specialized S-Works Tarmac SL8', 4) })).briefingComparison)
+    expect(split!.parts.map(part => part.part)).toEqual(['wheels', 'frame'])
+    expect(split!.upgradeStage).toBeUndefined()
+    expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
+  })
+
+  it('counts the same bike and wheels a stage short, and no slower, as the fastest already held', async () => {
+    const inputs = { ...holding('Factor ONE 2026', 4), myBikesOnly: true }
+    const garage = available((await ask({ inputs, on: 'twilight-harbor' })).briefingComparison)
+    expect(garage).toMatchObject({ gapSec: 0, sameAsBest: true })
+  })
+
+  // Directly, with two rivals and three wheels, so that every stage can be tried.
+  it('never makes wheels or upgrades negative, and adds the parts up to the gap', () => {
+    const rider = { weightKg: 75, heightCm: 175, powerW: 225 }
+    const wheels = [disc, slowWheel, getWheelsets().find(w => w.name === 'Roval Rapide Sprint CLX')!]
+    const bikes = ['Specialized S-Works Tarmac SL8', 'Specialized S-Works Tarmac SL9', 'Factor ONE 2026', slowFrame.name, 'Cannondale R4000 Roller Blade']
+      .map(name => frame(name))
+    const broken: string[] = []
+    let splits = 0
+    for (const on of ['tempus-fugit', 'twilight-harbor', 'road-to-sky']) {
+      const ride = rideForRoute(getRouteBySlug(on)!)
+      const { timeCombo } = ride.prepare(simulateRoute, rider)
+      const draft = resolveDraft({ mode: 'solo' }, ride.planGeometry(), rider)
+      const times = new Map<string, number>()
+      const simulate = (combo: ComboScore) => {
+        const key = `${combo.frame.id}:${combo.frame.level}:${combo.wheelset?.key}`
+        if (!times.has(key)) times.set(key, timeCombo!({ frame: combo.frame, wheelset: combo.wheelset, draft }).finishSec)
+        return times.get(key)!
+      }
+      const estimate = (combo: ComboScore) => estimateFinishTimeSec(ride.route, combo.frame, combo.wheelset, rider.weightKg, rider.heightCm, rider.powerW, ride.laps, draft.estimate)
+      for (const mine of bikes) {
+        for (let stage = 0; stage <= 5; stage++) {
+          const held = classifyBikeFrame(mine, stage)
+          for (const rival of bikes.filter(other => other !== mine)) {
+            for (const wheel of wheels) {
+              // Both sides at the rider's stages, and "My garage only" with its top-stage baseline.
+              for (const baselineFrames of [undefined, [classifyBikeFrame(mine, 5), classifyBikeFrame(rival, 5)]]) {
+                const { garage } = compareWithGarage({
+                  route: ride.route, frames: [held, classifyBikeFrame(rival, 5)], baselineFrames, wheelsets: wheels,
+                  ownedStages: { [mine.id]: stage }, ownedWheelKeys: new Set([wheel.key]), estimate, simulate
+                })
+                if (garage.status !== 'available' || !garage.split) continue
+                splits++
+                const { parts } = garage.split
+                const total = parts.reduce((sum, part) => sum + part.sec, 0)
+                if (parts.some(part => part.part !== 'frame' && part.sec < 0) || Math.abs(total - garage.gapSec) > 1e-6) {
+                  broken.push(`${on} ${mine.name} ${stage} v ${rival.name} ${wheel.name} ${JSON.stringify(parts)} of ${garage.gapSec}`)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    expect(splits).toBeGreaterThan(500)
+    expect(broken).toEqual([])
+  }, 120_000)
+})
+
+describe('the comparison without the simulator, and with a stall in it', () => {
+  it('compares and splits by the estimate under the legacy model', async () => {
+    const legacy = { physics: 'legacy' }
+    const ranking = await ask({ inputs: slowGarage, extra: legacy })
+    expect(ranking.physics!.mode).toBe('legacy')
+    const garage = available(ranking.briefingComparison)
+    expect(ranking.briefingComparison!.best!.finishTimeSec).toBe(ranking.combos[0]!.finishTimeSec)
+    expect(garage.gapSec).toBeGreaterThan(0)
+    expect(garage.split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(garage.gapSec, 6)
+
+    const garageOnly = (await ask({ inputs: { ...slowGarage, myBikesOnly: true }, extra: legacy })).briefingComparison!
+    expect(garageOnly.best).toMatchObject({ upgradeStage: 5 })
+    expect(available(garageOnly).gapSec).toBeGreaterThan(0)
+  })
+
+  it('costs only the comparison when a stage-5 baseline timing stalls', async () => {
+    const inputs = { ...slowGarage, myBikesOnly: true }
+    const sims = async (briefing: boolean) => {
+      const event = { path: '/api/recommend/test', context: {} } as unknown as H3Event
+      startRequestTiming(event)
+      const ranking = await ask({ inputs, briefing, event })
+      return { ranking, count: Number(getRequestTiming(event)!.meta.sims) }
+    }
+    const without = await sims(false)
+    // Every integration past the Ranking's own is the comparison's.
+    stall.after = without.count
+    stall.run = 0
+    try {
+      const { ranking } = await sims(true)
+      expect(ranking.briefingComparison).toBeUndefined()
+      expect(ranking.combos).toEqual(without.ranking.combos)
+    } finally {
+      stall.after = Infinity
+    }
+  })
+})
+
+describe('the comparison on both endpoints', () => {
+  it('splits a real gap into parts that add up to it', async () => {
+    const { briefingComparison } = await ask({ inputs: slowGarage })
+    const { split, gapSec } = available(briefingComparison)
+    expect(split!.parts.map(part => part.part)).toEqual(['wheels', 'upgrades', 'frame'])
+    expect(split!.upgradeStage).toBe(5)
+    expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
+  })
+
+  it('answers a segment, asked with the Garage and no Briefing', async () => {
+    const segment = getSegmentSummary('zwift-kom')!
+    const askSegment = async (garage: Partial<RiderInputs>) => {
+      const query = buildRecommendQuery({ ...DEFAULT_RIDER_INPUTS, ...garage }, { course: { kind: 'segment', slug: segment.slug } })
+      const outcome = await rankRideForQuery({ kind: 'segment', segment }, recommendSegmentQuerySchema.parse(query), { killSwitches: DEFAULT_SITE_FLAGS.killSwitches })
+      if (outcome.status !== 'answer') throw new Error(outcome.message)
+      return { query, ranking: outcome.ranking }
+    }
+    const empty = await askSegment({})
+    expect(empty.query.compareGarage).toBeUndefined()
+    expect(empty.ranking.briefingComparison).toBeUndefined()
+
+    const filled = await askSegment(slowGarage)
+    expect(filled.query.compareGarage).toBe('true')
+    const { split, gapSec } = available(filled.ranking.briefingComparison)
+    expect(split!.parts.reduce((total, part) => total + part.sec, 0)).toBeCloseTo(gapSec, 6)
+    expect(filled.ranking.combos).toEqual(empty.ranking.combos)
   })
 })

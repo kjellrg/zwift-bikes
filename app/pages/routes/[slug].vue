@@ -184,6 +184,7 @@ onMounted(() => {
         <RiderCard
           v-model:laps="laps"
           v-model:include-lead-in="includeLeadIn"
+          :folded="card.folded"
           :rider="card.rider"
           :refreshing="card.refreshing"
           :has-long-climb="card.hasLongClimb"

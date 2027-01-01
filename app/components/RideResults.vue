@@ -7,7 +7,7 @@ import { rankingEvidence } from '../utils/rankingResults'
 /**
  * The Ranking results: everything a ranking page shows ABOUT its Applied
  * Ranking - see the term in `CONTEXT.md`. The answer band (the
- * Recommendation, with the page's Rider card beside it), the answer the
+ * Recommendation, with the Garage panel and the page's Rider card), the answer the
  * page's title asks for, the Ranking table beneath, and what all of that
  * looks like while it is being refreshed or when nothing matched.
  *
@@ -55,6 +55,8 @@ const props = defineProps<{
   faqQuestion: string | undefined
   /** Whether the ride bars TT frames - the chips above the table drop the TT value. */
   hideTtCategory?: boolean
+  /** Whether the Rider card is one line - see `useRiderFold`. */
+  riderFolded?: boolean
 }>()
 
 const {
@@ -62,6 +64,8 @@ const {
   isFirstLoad, isRefreshing, refreshFailed, hasRanking, retry,
   bikeSearch, hasMore, canShowMore, loadingMore, expansionFailed, showMore
 } = props.request
+
+const garageView = useGaragePanel(props.request, () => topCombo.value)
 const { keys: comparisonKeys } = props.comparison
 
 const { setBikeCategory, setIncludeHaloBikes } = usePreferences()
@@ -88,8 +92,8 @@ const evidence = computed(() => rankingEvidence({
     @retry="retry"
   />
 
-  <!-- The answer band: the Recommendation first in source order and first on
-       a phone, the Rider card beside it on a desktop. `aria-busy` is on what
+  <!-- The answer band: the Recommendation, the Garage panel and the Rider
+       card, in that order in the source and on a phone. `aria-busy` is on what
        a refresh replaces - this band, the answer paragraph and the ranking -
        and not on an element around the course, which waits for no Ranking.
        `ride-results` is the band's id, and its busy state stands for all
@@ -97,9 +101,13 @@ const evidence = computed(() => rankingEvidence({
   <div
     id="ride-results"
     :aria-busy="isFirstLoad || isRefreshing"
-    class="mt-3 grid grid-cols-1 gap-5 border-t border-default pt-3 sm:mt-9 sm:gap-7 sm:pt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12"
+    class="mt-3 grid grid-cols-1 gap-5 border-t border-default pt-3 sm:mt-9 sm:gap-7 sm:pt-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-x-12"
   >
-    <div class="min-w-0">
+    <!-- The whole width where a folded Rider card leaves no panel beside it. -->
+    <div
+      class="min-w-0 lg:col-start-1 lg:row-start-1"
+      :class="{ 'lg:col-span-2': riderFolded && !isFirstLoad && !garageView }"
+    >
       <RideRecommendationSkeleton v-if="isFirstLoad" />
       <div
         v-else
@@ -168,7 +176,25 @@ const evidence = computed(() => rankingEvidence({
         </section>
       </div>
     </div>
-    <slot name="rider" />
+    <!-- Beside the answer once the rider's card is folded to one line, and a
+         row of its own under the full card otherwise. -->
+    <GaragePanel
+      v-if="!isFirstLoad && garageView"
+      :request="request"
+      :view="garageView"
+      class="transition-opacity"
+      :class="[
+        riderFolded ? 'lg:col-start-2 lg:row-start-1 lg:self-start lg:border-t-0 lg:pt-0' : 'lg:col-span-2 lg:row-start-2',
+        { 'opacity-60': isRefreshing }
+      ]"
+    />
+    <div
+      v-if="$slots.rider"
+      class="min-w-0"
+      :class="riderFolded ? 'lg:col-span-2 lg:row-start-2' : 'lg:col-start-2 lg:row-start-1'"
+    >
+      <slot name="rider" />
+    </div>
   </div>
 
   <!-- The course and then the Briefing, both below the answer band, so

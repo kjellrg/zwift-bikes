@@ -7,6 +7,7 @@ import { formatDuration, formatGapSeconds } from '#shared/utils/duration'
 import { DEFAULT_FINISH_TARGET } from '#shared/utils/targetEfforts'
 import type { RecommendRequestState } from '../composables/useRecommendRequest'
 import { setupComparisonKey } from '../composables/useSetupComparison'
+import { INCONSISTENT_TEXT, missingText, NO_ELIGIBLE_TEXT, setupLabel } from '../utils/garagePanel'
 import { DEFAULT_RIDER_INPUTS, rideCourseKey, type Ride } from '../utils/recommendRequest'
 
 /**
@@ -23,7 +24,8 @@ const props = defineProps<{
   scoring?: boolean
 }>()
 
-const { recommendData, appliedRide, appliedInputs, appliedRestrictions, isFirstLoad, isRefreshing, refreshFailed, retry } = props.request
+const { recommendData, appliedRide, appliedInputs, appliedRestrictions, isFirstLoad, isRefreshing, isOutdated, refreshFailed, retry } = props.request
+const { openGarage } = useOverlays()
 const { show } = useCourseAnalysisTab()
 
 const gradientHeadingId = useId()
@@ -46,8 +48,10 @@ const comparison = computed<BriefingComparison | undefined>(() => appliedRide.va
   : undefined)
 
 const status = computed(() => {
-  // Until a request that asked for the comparison is applied, one is still to come.
-  const waiting = isFirstLoad.value || isRefreshing.value || (!refreshFailed.value && (!appliedRide.value?.briefing || rideCourseKey(appliedRide.value) !== rideCourseKey(props.ride)))
+  // Until the request on the page is applied, its comparison is still to come.
+  // Not read off `Ride.briefing`: a filled Garage asks for it without one.
+  const waiting = isFirstLoad.value || isRefreshing.value || (!refreshFailed.value
+    && (isOutdated.value || !appliedRide.value || rideCourseKey(appliedRide.value) !== rideCourseKey(props.ride)))
   if (comparison.value) {
     if (waiting) return 'Updating the equipment comparison…'
     return refreshFailed.value ? 'Couldn\'t update the equipment comparison. Showing the previous one.' : undefined
@@ -55,14 +59,6 @@ const status = computed(() => {
   if (waiting) return 'Comparing setups…'
   return refreshFailed.value ? 'Couldn\'t load the equipment comparison.' : 'The equipment comparison is unavailable for this ride.'
 })
-
-function setupLabel(setup: BriefingSetup) {
-  const fullySupplied = setup.frameSource === 'supplied' && setup.wheelSource === 'built-in'
-  const stage = setup.upgradeStage === undefined ? '' : ` (stage ${setup.upgradeStage})`
-  const supplied = setup.frameSource === 'supplied' && !fullySupplied ? ' (frame supplied by the organiser)' : ''
-  const wheels = setup.wheelsetName ? ` + ${setup.wheelsetName}` : ''
-  return `${setup.frameName}${stage}${supplied}${wheels}${fullySupplied ? ' (supplied by the organiser)' : ''}`
-}
 
 const restrictions = computed(() => {
   const { category } = appliedInputs.value
@@ -74,26 +70,31 @@ const restrictions = computed(() => {
   ].filter((part): part is string => part !== undefined)
 })
 
+/** What a Garage setup that is also the best has to say for itself. */
+function sameAsBestText(setup: BriefingSetup): string {
+  if (setup.frameSource !== 'supplied') return 'Already in your Garage.'
+  return setup.wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Your wheels on the organiser\'s frame.'
+}
+
 /** The Garage's side of the verdict; only a setup behind the best carries its own time. */
-function garageSide({ best, garage }: BriefingComparison): { detail: string, time?: string, readout?: string } {
-  if (garage.status === 'empty') return { detail: 'Empty. Add equipment to compare.' }
-  if (garage.status === 'no-eligible') return { detail: 'Nothing here is eligible for this ride.' }
-  if (garage.status === 'missing-parts') {
-    return { detail: `Missing ${garage.missing.map(part => part === 'frame' ? 'a frame' : 'wheels').join(' and ')} to compare.` }
-  }
+function garageSide({ best, garage }: BriefingComparison): { detail: string, time?: string, readout?: string, opensGarage?: boolean } {
+  if (garage.status === 'empty') return { detail: 'Empty. Add equipment to compare.', opensGarage: true }
+  if (garage.status === 'no-eligible') return { detail: NO_ELIGIBLE_TEXT }
+  if (garage.status === 'missing-parts') return { detail: missingText(garage.missing), opensGarage: true }
   const { setup, gapSec, sameAsBest } = garage
   // A Garage setup beating the best means the two were not timed from the same inputs.
-  if (gapSec < 0) return { detail: 'Comparison is inconsistent: a setup here timed faster than the best, so no time or gap is shown.' }
-  if (sameAsBest) {
-    const detail = setup.frameSource !== 'supplied'
-      ? 'Already in your Garage.'
-      : setup.wheelSource === 'built-in' ? 'Supplied by the organiser.' : 'Your wheels on the organiser\'s frame.'
-    return { detail, readout: 'Same as best' }
-  }
+  if (gapSec < 0) return { detail: INCONSISTENT_TEXT }
+  if (sameAsBest) return { detail: sameAsBestText(setup), readout: 'Same as best' }
   const time = formatDuration(setup.finishTimeSec)
   const readout = time === formatDuration(best!.finishTimeSec) ? 'Within 1 s of best' : `+${formatGapSeconds(gapSec)} vs. best`
   return { detail: setupLabel(setup), time, readout }
 }
+
+const assumptions = computed(() => [
+  ...restrictions.value,
+  // The one thing "My garage only" changes about the best side.
+  ...(appliedRestrictions.value.myBikesOnly ? ['Best setup timed at stage 5'] : [])
+])
 
 const sideId = useId()
 
@@ -310,7 +311,16 @@ const COMPARE_CLASS = `${ACTION_CLASS} ms-auto shrink-0`
                     {{ side.heading }}
                   </h4>
                   <p class="mt-1 break-words text-toned">
-                    {{ side.detail }}
+                    <a
+                      v-if="side.opensGarage"
+                      href="/garage"
+                      aria-haspopup="dialog"
+                      class="underline decoration-rule-strong hover:text-highlighted"
+                      @click="openGarage"
+                    >{{ side.detail }}</a>
+                    <template v-else>
+                      {{ side.detail }}
+                    </template>
                   </p>
                 </div>
                 <div class="text-right">
@@ -338,14 +348,14 @@ const COMPARE_CLASS = `${ACTION_CLASS} ms-auto shrink-0`
               Ranking assumptions
             </summary>
             <ul
-              v-if="restrictions.length"
+              v-if="assumptions.length"
               class="list-inside list-disc text-toned"
             >
               <li
-                v-for="restriction in restrictions"
-                :key="restriction"
+                v-for="assumption in assumptions"
+                :key="assumption"
               >
-                {{ restriction }}
+                {{ assumption }}
               </li>
             </ul>
             <p

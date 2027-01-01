@@ -76,8 +76,16 @@ The run-in to the end of the Ride, including its final metres, not the run-in to
 _Avoid_: sprint, predicted finish
 
 **Briefing comparison**:
-The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership.
+The time difference between the best eligible setup and the best one the rider can field from the Garage under the same rules. Equipment supplied by the event or built into a frame needs no separate ownership; Garage fallback never counts as ownership. It is asked for when a Briefing shows, the Garage holds anything or the Ride has an Assigned bike, on route, segment and race pages alike, and is told by the Briefing and the Garage panel. It ignores the Directed search. "My garage only" leaves the Garage side as it is and times the other side with every eligible frame at Upgrade stage 5, owned or not: the Ranking on screen is then the Garage's own, and the comparison says what there is to gain on it.
 _Avoid_: Garage fallback, purchase recommendation
+
+**Gap split**:
+The Briefing comparison's gap cut into what closing it takes, counted in a fixed order and each timed on top of the one before, so the parts add up to the gap. A change that would not be faster is not made - an upgrade stage can be the slower one, on a flat course above all - so wheels and upgrades are never negative: wheels (the Garage's frame on the quickest wheels it can take), upgrades (that frame at the later of its own stage and the best setup's), then frame (the best setup itself, including its wheels where they are built in). The order matters to the sizes, so it is stated wherever they are. Where the best setup is the Garage's own frame, there is no frame part. The frame part can be negative, when the Garage's frame upgraded would beat the best setup; the others then add up to what the rider would gain on their own best today, which is how it is said.
+_Avoid_: breakdown, attribution, savings
+
+**Garage panel**:
+The Briefing comparison as a ranking page's answer band tells it: the best setup in the Garage, how far behind the fastest it is and its Gap split, or what the Garage lacks to be compared. Where the Recommendation is the Garage's own best ("My garage only"), it shows the fastest setup outside the Garage instead, at the stage it is timed at - which may be the rider's own bike upgraded. Where the Garage already holds the fastest setup, an organiser's included - or its frame and wheels a stage short and no slower - there is no panel. It is Applied Ranking content.
+_Avoid_: garage card, upgrade panel
 
 **Target effort**:
 One pass of a mapped climb or sprint, a Key section or the Finish that the rider chooses to prioritise when comparing equipment. Its time is measured within the Ride, not as a standalone effort.
@@ -184,7 +192,7 @@ The same bike under another name and paint: two frames Zwift sells separately th
 _Avoid_: twin (a Twin is a page's markdown), alias, duplicate, variant, cosmetic re-skin
 
 **Recommendation**:
-Rank 1 of the Ranking, shown as the page's answer: the setup, its estimated finish time, the evidence lines that say what the time rests on, and the paths deeper into it (the Equipment drawer, the Garage, the note on a quicker setup the rules exclude, the Climb trade). It is not a judgement separate from the ranking; whatever the ranking puts first is the recommendation, so anything that reorders the ranking moves the recommendation with it. The controls that belong to a row - comparison, disclosure, Wheel alternatives - are on rank 1's row in the table, not repeated here.
+Rank 1 of the Ranking, shown as the page's answer: the setup, its estimated finish time, the evidence lines that say what the time rests on, with the Garage panel beside or under it, and the paths deeper into it (the Equipment drawer, the Garage, the note on a quicker setup the rules exclude, the Climb trade). It is not a judgement separate from the ranking; whatever the ranking puts first is the recommendation, so anything that reorders the ranking moves the recommendation with it. The controls that belong to a row - comparison, disclosure, Wheel alternatives - are on rank 1's row in the table, not repeated here.
 _Avoid_: top combo, hero card, winner, best bike
 
 **Climb time**:
@@ -200,7 +208,7 @@ The sentence in "Why this bike wins here" saying that rank 1's own wheels and th
 _Avoid_: disc note, wheel tip, disc or regular
 
 **Ranking results**:
-Everything a page shows about its Applied Ranking: the Recommendation, the evidence lines that say what its time rests on, the answer the page's title asks for, the ranking beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
+Everything a page shows about its Applied Ranking: the Recommendation, the Garage panel, the evidence lines that say what its time rests on, the answer the page's title asks for, the ranking beneath it, and what all of that looks like while it is refreshing or when nothing matched. It is one thing, shown the same way wherever a ride is ranked, so what a rider learns on a route page is true on a segment or a race page. What a page states on its own is not part of it, even where it is drawn between two parts of it - its header, its selection control, its fact row, its course hero, and the decision of whether there is a ranking to show at all; nor is the analysis of rank 1 that a Ranking page shows beneath them.
 _Avoid_: the results column, results section, results area, recommendation block
 
 **Wheel alternatives**:
@@ -212,7 +220,7 @@ The Overlay that shows everything known about one ranked setup: its numbers on t
 _Avoid_: bike drawer, bike detail, slideover, modal
 
 **Rider card**:
-The Applied rider beside the Recommendation on every ranking page (under it on a phone), above the course: the weight, height, power, draft mode, lap count and frame category the times on screen were computed for, whether they are the defaults or the rider's own, and the levers that change them. A lever writes the stored profile the moment it is released, so the card, the profile Overlay and the profile page edit one rider; there is no unsaved state to explain. The draft lever is the exception on a Ride with a Race format: it starts from the format's draft, says so, and changes that page only. While a refresh is in flight the card says so and keeps showing the Applied values until the times change. A value a link supplied is marked as the link's, with the way back to the rider's own, or for a race's draft to the format's; a race's draft the rider changed is marked as changed, with the same way back.
+The Applied rider on every ranking page, above the course. A rider whose profile was stored when the page loaded gets it folded to one line under the Recommendation and the Garage panel, with "Change rider" opening the levers in place; anyone else gets the whole card beside the Recommendation (after the Garage panel on a phone), and it never folds under their hand. It says the weight, height, power, draft mode, lap count and frame category the times on screen were computed for, whether they are the defaults or the rider's own, and the levers that change them. A lever writes the stored profile the moment it is released, so the card, the profile Overlay and the profile page edit one rider; there is no unsaved state to explain. The draft lever is the exception on a Ride with a Race format: it starts from the format's draft, says so, and changes that page only. While a refresh is in flight the card says so and keeps showing the Applied values until the times change. A value a link supplied is marked as the link's, with the way back to the rider's own, or for a race's draft to the format's; a race's draft the rider changed is marked as changed, with the same way back.
 _Avoid_: rider strip, adjust effort, slider box, settings panel
 
 **Fact row**:

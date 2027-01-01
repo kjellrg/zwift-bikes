@@ -101,7 +101,7 @@ watch(jumps, async () => {
 
 const requestQuery = computed(() => {
   if (!target.value) return undefined
-  const { briefing: _briefing, offset: _offset, limit: _limit, ...query } = appliedQuery.value as Record<string, unknown>
+  const { compareGarage: _compareGarage, offset: _offset, limit: _limit, ...query } = appliedQuery.value as Record<string, unknown>
   return { ...query, target: target.value.id, ...pins.value }
 })
 const requestKey = computed(() => requestQuery.value && JSON.stringify([props.ride.course.slug, requestQuery.value]))

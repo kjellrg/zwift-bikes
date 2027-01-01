@@ -220,6 +220,7 @@ if (statement.value) {
       <template #rider="card">
         <RiderCard
           v-model:draft-choice="draftChoice"
+          :folded="card.folded"
           :rider="card.rider"
           :refreshing="card.refreshing"
           :has-long-climb="card.hasLongClimb"
