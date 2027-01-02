@@ -2,8 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { changeRider, dragThumb, isListingResponse, isListingUrl, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
- * Rider settings and Shared views (issue #209): a slider commits once the rider is done
- * and nothing else, a sprint ranks at the sprint power the rider saved, the
+ * Rider settings and Shared views (issue #209): a slider commits when
+ * the rider is done with it and never per step, a sprint ranks at the sprint power the rider saved, the
  * draft controls reach the request, and a value a link supplied lasts for the
  * visit - marked, carried to the next ranking page, restorable - without ever
  * being stored. After every change the Rider card's summary line, the

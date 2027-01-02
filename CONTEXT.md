@@ -56,7 +56,7 @@ Content shown over the page the rider is on, without leaving it. When that conte
 _Avoid_: modal, dialog, slideover, popup
 
 **Applied**:
-The rider values and Ride that the results on screen were computed from: weight, height, the power the ride was ridden at, the draft mode, the lap count and the category once made legal for the ride. The controls can run ahead of them - between a slider's release and the response that answers it, the live value and the applied value differ - and everything that explains a finish time (the rider strip, the answer, the equipment-dependent analysis) reads the applied value, so a time is never explained by inputs it was not computed from. The applied values catch up exactly when the times do; a failed refresh leaves them where they were.
+The rider values and Ride that the results on screen were computed from: weight, height, the power the ride was ridden at, the draft mode, the lap count and the category once made legal for the ride. The controls can run ahead of them - between a lever taking effect and the response that answers it, the live value and the applied value differ - and everything that explains a finish time (the rider strip, the answer, the equipment-dependent analysis) reads the applied value, so a time is never explained by inputs it was not computed from. The applied values catch up exactly when the times do; a failed refresh leaves them where they were.
 _Avoid_: current settings, live values, pending values, request inputs
 
 **Applied Ranking**:
@@ -240,8 +240,8 @@ The Applied rider on every ranking page, above the course. A rider whose profile
 _Avoid_: rider strip, adjust effort, slider box, settings panel
 
 **Lever**:
-A control on the Rider card or the Profile that sets one of the rider's own values. It shows the new value while it is being moved and stores it once the rider is done: when they let go, or when the arrow keys have been still for a moment. A value that was never set is shown as not set. The filters on a Discovery page are not levers: they cut a list and say nothing about the rider.
-_Avoid_: rider setting, effort control, slider
+A control on the Rider card or the Profile that changes what the times are computed for. It shows the new value while it is being moved and takes effect once the rider is done: when they let go, or when the arrow keys have been still for a moment. Most levers set one of the rider's own values, which is then stored. Two on the Rider card can instead be about the Ride, and are not: the lap count, and the draft on a Ride with a Race format. The filters on a Discovery page are not levers: they cut a list and say nothing about the rider.
+_Avoid_: rider setting, effort control, slider (that is the widget)
 
 **Fact row**:
 The numbers a rider chooses a Ride by, as one plain line on the course section's heading: distance (with the lead-in or the lap count), elevation, laps on a race, climb ratio, or a segment's length and average grade. The Ride-only notes follow beneath it (a segment's timing scope and host routes, the TTT line); the surface shares are the legend under the Course hero. It renders from the Ride alone, so it is there with zero matches and during a refresh, and it carries no badges: classification is text, only status is coloured.
