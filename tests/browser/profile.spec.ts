@@ -63,6 +63,37 @@ test.describe('rider profile', () => {
     await expect(riderSummary(page)).not.toContainText('Using default rider')
   })
 
+  test('keeps the weight the arrow keys show, even when the page is left at once', async ({ page }) => {
+    await visitPage(page, '/profile')
+    await weightSlider(page).focus()
+    const before = Number(await weightSlider(page).getAttribute('aria-valuenow'))
+    for (let press = 0; press < 5; press++) await page.keyboard.press('ArrowRight')
+    await expect(weightLabel(page)).toHaveText(`Rider weight: ${before + 5} kg`)
+    await expect.poll(async () => (await storedProfile(page)).weightKg).toBe(before + 5)
+    await expect(weightSlider(page)).toHaveAttribute('aria-valuenow', String(before + 5))
+
+    await page.keyboard.press('PageUp')
+    await visitPage(page, '/profile')
+    await expect(weightSlider(page)).toHaveAttribute('aria-valuenow', String(before + 15))
+  })
+
+  test('keeps a climb pace clicked right after the power was changed by keyboard', async ({ page }) => {
+    await seedProfile(page, { weightKg: 75, heightCm: 175, powerW: 225, sprintPowerW: 700, draftMode: 'ttt' })
+    await visitPage(page, '/profile')
+    const pace = page.getByRole('slider', { name: 'Team climb pace in watts per kilogram' })
+    await pace.scrollIntoViewIfNeeded()
+    const thumb = (await pace.boundingBox())!
+    // Not set, the pace follows the power, so the power has to be saved
+    // before the click and not by it.
+    await page.getByRole('slider', { name: 'Race power in watts' }).evaluate((element: HTMLElement) => element.focus({ preventScroll: true }))
+    await page.keyboard.press('ArrowRight')
+    await page.mouse.click(thumb.x + thumb.width / 2 + 150, thumb.y + thumb.height / 2)
+    await expect.poll(async () => (await storedProfile(page)).powerW).toBe(230)
+    const shown = Number(await pace.getAttribute('aria-valuenow'))
+    expect(shown).toBeGreaterThan(4)
+    expect((await storedProfile(page)).tttClimbWkg).toBe(shown)
+  })
+
   test('reranks the page underneath from the Overlay, then hands focus back to the link that opened it', async ({ page }) => {
     await seedProfile(page, { weightKg: 80, heightCm: 180, powerW: 250, sprintPowerW: 700, draftMode: 'solo' })
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' })

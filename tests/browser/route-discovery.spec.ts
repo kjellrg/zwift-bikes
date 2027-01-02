@@ -158,6 +158,47 @@ test.describe('route discovery', () => {
     expect(await reportedCount(page)).toBe(both)
   })
 
+  test('filters by the distance and elevation the arrow keys show', async ({ page }) => {
+    await visitPage(page, '/')
+    const everything = await reportedCount(page)
+    const shortest = page.getByRole('group', { name: 'Distance range in kilometres' }).getByRole('slider').first()
+    await shortest.focus()
+    for (let press = 0; press < 4; press++) await page.keyboard.press('ArrowRight')
+    await expect(shortest).toHaveAttribute('aria-valuenow', '20')
+    await expect(page).toHaveURL(/[?&]dist=20-/)
+    await expect(shortest).toHaveAttribute('aria-valuenow', '20')
+    expect(await reportedCount(page)).toBeLessThan(everything)
+
+    const flattest = page.getByRole('group', { name: 'Elevation range in metres' }).getByRole('slider').first()
+    await flattest.focus()
+    for (let press = 0; press < 3; press++) await page.keyboard.press('ArrowRight')
+    await expect(page).toHaveURL(/[?&]elev=150-/)
+  })
+
+  test('filters by the range shown when its two ends meet or swap', async ({ page }) => {
+    const ends = page.getByRole('group', { name: 'Distance range in kilometres' }).getByRole('slider')
+    await visitPage(page, '/?dist=10-40')
+    // Home moves the lower end from either thumb, and takes the focus there.
+    await ends.nth(1).focus()
+    await page.keyboard.press('Home')
+    await expect(ends.nth(0)).toHaveAttribute('aria-valuenow', '0')
+    await expect(page).toHaveURL(/[?&]dist=0-40/)
+
+    await visitPage(page, '/?dist=10-40')
+    await ends.nth(1).scrollIntoViewIfNeeded()
+    const thumb = (await ends.nth(1).boundingBox())!
+    const y = thumb.y + thumb.height / 2
+    let x = thumb.x + thumb.width / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    // To the very step where they meet: one further and they have swapped.
+    while (await ends.nth(1).getAttribute('aria-valuenow') !== '10') await page.mouse.move(x -= 2, y)
+    await page.mouse.up()
+    await expect(ends.nth(1)).toHaveAttribute('aria-valuenow', '10')
+    await expect(ends.nth(0)).toHaveAttribute('aria-valuenow', '10')
+    await expect(page).toHaveURL(/[?&]dist=10-10/)
+  })
+
   test('says when the filters leave nothing, and Reset brings the whole catalog back', async ({ page }) => {
     await visitPage(page, '/')
     const everything = await reportedCount(page)

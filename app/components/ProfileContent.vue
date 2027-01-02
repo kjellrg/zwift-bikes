@@ -31,14 +31,14 @@ onMounted(() => {
   pendingClimbWkg.value = climbSliderWkg.value
 })
 
-// EVERY slider here commits on release (USlider's `change`), never per drag
-// tick, and every one of them needs to: the modal opens over route, segment
+// EVERY slider here commits once the rider is done with it (`SettledSlider`),
+// never per step, and every one of them needs to: the modal opens over route, segment
 // and event pages, where `useRecommendRequest` refetches from one watcher on
 // the serialised query, and weight, height, power, draft mode, TTT riders
 // and team climb pace are all part of it. A per-tick commit therefore writes
 // localStorage and fires a recommend request per step crossed - dragging
 // weight 75->100 kg costs 25 of each (issue #155). Same pending-ref shape as
-// `RiderProfileControls.vue`, deliberately written out per control rather
+// `RiderCard.vue`, deliberately written out per control rather
 // than abstracted: the climb-pace one below has its own seeding and
 // undefined-guard rules that a shared helper would have to special-case.
 const pendingWeightKg = ref(weightKg.value)
@@ -109,7 +109,7 @@ const powerWkg = computed(() => powerW.value / weightKg.value)
 //
 // - A `USelectMenu` puts its `id` on the trigger button, so `for`/`id` is a
 //   real label association and clicking the label focuses the control.
-// - A `USlider` puts its `id` on the track, not on the thumb that carries
+// - A slider puts its `id` on the track, not on the thumb that carries
 //   `role="slider"`, so `for` would point at nothing labelable. Its label is
 //   the live readout ("Rider weight: 82 kg"), which it forwards to the thumb
 //   as `aria-describedby` - one of the few attributes it does forward. The
@@ -152,7 +152,7 @@ const tttClimbLabelId = useId()
           :id="weightLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >Rider weight: {{ pendingWeightKg }} kg</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingWeightKg"
           :min="40"
           :max="130"
@@ -160,7 +160,7 @@ const tttClimbLabelId = useId()
           aria-label="Rider weight in kilograms"
           :aria-describedby="weightLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
-          @change="commitWeight"
+          @commit="commitWeight"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>40 kg</span><span>130 kg</span>
@@ -175,7 +175,7 @@ const tttClimbLabelId = useId()
           :id="heightLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >Rider height: {{ pendingHeightCm }} cm</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingHeightCm"
           :min="100"
           :max="220"
@@ -183,7 +183,7 @@ const tttClimbLabelId = useId()
           aria-label="Rider height in centimetres"
           :aria-describedby="heightLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
-          @change="commitHeight"
+          @commit="commitHeight"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>100 cm</span><span>220 cm</span>
@@ -198,7 +198,7 @@ const tttClimbLabelId = useId()
           :id="powerLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >Race power (FTP): {{ pendingPowerW }} W</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingPowerW"
           :min="POWER_W_RANGE.min"
           :max="POWER_W_RANGE.max"
@@ -206,7 +206,7 @@ const tttClimbLabelId = useId()
           aria-label="Race power in watts"
           :aria-describedby="powerLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
-          @change="commitPower"
+          @commit="commitPower"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>{{ POWER_W_RANGE.min }} W</span><span>{{ POWER_W_RANGE.max }} W</span>
@@ -221,7 +221,7 @@ const tttClimbLabelId = useId()
           :id="sprintPowerLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >Sprint power: {{ pendingSprintPowerW }} W</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingSprintPowerW"
           :min="SPRINT_POWER_W_RANGE.min"
           :max="SPRINT_POWER_W_RANGE.max"
@@ -229,7 +229,7 @@ const tttClimbLabelId = useId()
           aria-label="Sprint power in watts"
           :aria-describedby="sprintPowerLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingSprintPowerW = sliderValue(value, pendingSprintPowerW) }"
-          @change="commitSprintPower"
+          @commit="commitSprintPower"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>{{ SPRINT_POWER_W_RANGE.min }} W</span><span>{{ SPRINT_POWER_W_RANGE.max }} W</span>
@@ -363,7 +363,7 @@ const tttClimbLabelId = useId()
           :id="tttRidersLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >TTT riders: {{ pendingRiders }}</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingRiders"
           :min="TTT_MIN_RIDERS"
           :max="TTT_MAX_RIDERS"
@@ -371,7 +371,7 @@ const tttClimbLabelId = useId()
           aria-label="Riders in the paceline"
           :aria-describedby="tttRidersLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
-          @change="commitRiders"
+          @commit="commitRiders"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>{{ TTT_MIN_RIDERS }} riders</span><span>{{ TTT_MAX_RIDERS }} riders</span>
@@ -389,7 +389,7 @@ const tttClimbLabelId = useId()
           :id="tttClimbLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
         >Team climb pace: {{ pendingClimbWkg.toFixed(1) }} W/kg{{ tttClimbWkg === undefined ? ' (not set – your normal power)' : '' }}</label>
-        <USlider
+        <SettledSlider
           :model-value="pendingClimbWkg"
           :min="TTT_MIN_CLIMB_WKG"
           :max="TTT_MAX_CLIMB_WKG"
@@ -397,7 +397,7 @@ const tttClimbLabelId = useId()
           aria-label="Team climb pace in watts per kilogram"
           :aria-describedby="tttClimbLabelId"
           @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
-          @change="commitClimbWkg"
+          @commit="commitClimbWkg"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
           <span>{{ TTT_MIN_CLIMB_WKG }} W/kg</span><span>{{ TTT_MAX_CLIMB_WKG }} W/kg</span>

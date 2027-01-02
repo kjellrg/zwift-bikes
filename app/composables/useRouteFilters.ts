@@ -13,8 +13,8 @@ export const TERRAIN_FILTER_VALUES = ['flat', 'rolling', 'hilly', 'mountainous']
  * sort on top.
  *
  * Two values per range: the `pending` one the slider drags against, and the
- * committed one the list and the URL read. The committed value moves once, on
- * `change` (value-commit, i.e. pointer release), the same treatment the
+ * committed one the list and the URL read. The committed value moves once,
+ * when the rider is done with the slider (`SettledSlider`), the same treatment the
  * homepage's search gets from its debounce: the list and the count settle on
  * what the rider chose rather than reshuffling under every step of a drag
  * (issue #155, when each step was a request).

@@ -331,7 +331,7 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
   /**
    * The rider the combos on screen were computed for - see **Applied** in
    * `CONTEXT.md`. Same rule and same lifecycle as `appliedRide`: the
-   * controls run ahead of it between a slider's release and the response,
+   * controls run ahead of it between a lever taking effect and the response,
    * so the strip, the answer and the equipment-dependent analysis read this
    * rather than the stored profile, and a failed refresh leaves it where it
    * was, beside the results it still describes.

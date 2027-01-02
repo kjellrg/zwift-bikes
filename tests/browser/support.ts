@@ -161,8 +161,8 @@ export async function tabTo(page: Page, target: Locator, limit = 25) {
 
 /**
  * A real pointer drag on a slider thumb: press, move across steps, release.
- * Reka's slider moves the value on every pointer move and commits (`change`)
- * on the release, which is the contract the rider-settings and profile
+ * Reka's slider moves the value on every pointer move, and ours commits
+ * (`SettledSlider`) on the release, which is the contract the rider-settings and profile
  * journeys check - so no keyboard shortcuts and no `fill`. `during` runs
  * after each move, while the pointer is still down.
  */
