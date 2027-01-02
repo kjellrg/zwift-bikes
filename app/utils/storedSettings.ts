@@ -30,6 +30,9 @@ export const SETTINGS_STORAGE_KEYS = {
 
 export type SettingsSection = keyof typeof SETTINGS_STORAGE_KEYS
 
+/** Said wherever the site says settings are stored, while a change is waiting to be. */
+export const SETTINGS_REFUSED_MESSAGE = 'This browser won\'t let the site save settings, so your changes last until you reload or close this page. Check that it isn\'t blocking site data.'
+
 /** Frame id -> upgrade stage. */
 export type StoredGarage = Record<number, number>
 /** `Wheelset.key` -> owned. */

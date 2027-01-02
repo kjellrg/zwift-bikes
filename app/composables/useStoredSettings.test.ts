@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useGarage } from './useGarage'
 import { usePreferences } from './usePreferences'
 import { useRiderProfile } from './useRiderProfile'
+import { useSettingsRefused } from './useStoredSettings'
 import { SETTINGS_STORAGE_KEYS, type SettingsSection } from '../utils/storedSettings'
 
 /** One browser's localStorage, shared by every tab, which can be told to refuse. */
@@ -34,14 +35,18 @@ const stored = (section: SettingsSection) => {
 }
 
 /**
- * One tab of the app: its own `useState` and mount hooks, over the shared
+ * One tab of the app: its own `useState`, mount hooks, window and document, over the shared
  * storage. `hydrating` is a first load of a served page, as against a page
  * reached by a link inside the app.
  */
 function openTab({ hydrating = false } = {}) {
   const state = new Map<string, ReturnType<typeof ref>>()
   const mounted: (() => void)[] = []
+  const window = new EventTarget()
+  const document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
   function enter() {
+    vi.stubGlobal('window', window)
+    vi.stubGlobal('document', document)
     vi.stubGlobal('useNuxtApp', () => ({ isHydrating: hydrating }))
     vi.stubGlobal('onMounted', (hook: () => void) => void mounted.push(hook))
     vi.stubGlobal('useState', <T>(key: string, init: () => T) => {
@@ -53,6 +58,18 @@ function openTab({ hydrating = false } = {}) {
     })
   }
   return {
+    document,
+    /** The browser telling the tab something: the rider coming back to it, or leaving. */
+    fire(target: 'window' | 'document', type: string, detail: object = {}) {
+      enter()
+      const event = Object.assign(new Event(type), detail)
+      if (target === 'window') window.dispatchEvent(event)
+      else document.dispatchEvent(event)
+    },
+    /** The rider clicking back into the tab. */
+    comeBack() {
+      this.fire('window', 'focus')
+    },
     /** Runs the mount hooks registered since the last call. */
     mount() {
       enter()
@@ -64,7 +81,7 @@ function openTab({ hydrating = false } = {}) {
       const garage = useGarage()
       const profile = useRiderProfile()
       const preferences = usePreferences()
-      return { garage, profile, preferences }
+      return { garage, profile, preferences, refused: useSettingsRefused() }
     }
   }
 }
@@ -274,5 +291,155 @@ describe('loading stored settings', () => {
     put('profile', { weightKg: 90 })
     tab.use()
     expect(first.profile.weightKg.value).toBe(68)
+  })
+})
+
+describe('coming back to a tab', () => {
+  function tabWith() {
+    const tab = openTab()
+    return { tab, ...tab.use() }
+  }
+
+  it.each([
+    ['another tab', 'document', 'visibilitychange', {}],
+    ['another window', 'window', 'focus', {}],
+    ['the back button', 'window', 'pageshow', { persisted: true }]
+  ] as const)('reads what changed when the rider returns from %s', (_from, target, type, detail) => {
+    const { tab, profile, preferences, garage } = tabWith()
+    const other = use()
+    other.profile.setWeightKg(80)
+    other.preferences.setShowBriefings('off')
+    other.garage.setOwned(1, 2)
+    other.garage.setWheelOwned('Zipp 404', true)
+    expect(profile.weightKg.value).toBe(75)
+    tab.fire(target, type, detail)
+    expect(profile.weightKg.value).toBe(80)
+    expect(profile.hasStoredProfile.value).toBe(true)
+    expect(preferences.showBriefings.value).toBe('off')
+    expect(garage.owned.value).toEqual({ 1: 2 })
+    expect(garage.ownedWheels.value).toEqual({ 'Zipp 404': true })
+  })
+
+  it('reads nothing while the tab is hidden', () => {
+    const { tab, profile } = tabWith()
+    use().profile.setWeightKg(80)
+    tab.document.visibilityState = 'hidden'
+    tab.fire('document', 'visibilitychange')
+    tab.comeBack()
+    expect(profile.weightKg.value).toBe(75)
+  })
+
+  it('keeps the very same garage when nothing changed', () => {
+    put('garage', { 2: 5, 1: 3 })
+    put('wheels', { 'Zipp 808': true, 'Zipp 404': true })
+    const { tab, garage } = tabWith()
+    garage.setOwned(3, 0)
+    garage.setWheelOwned('Zipp 303', true)
+    const { value: owned } = garage.owned
+    const { value: wheels } = garage.ownedWheels
+    tab.comeBack()
+    expect(garage.owned.value).toBe(owned)
+    expect(garage.ownedWheels.value).toBe(wheels)
+  })
+
+  it('gives the default rider and an empty garage when the settings were cleared', () => {
+    put('profile', { weightKg: 80 })
+    put('preferences', { allColumns: true })
+    put('garage', { 1: 5 })
+    const { tab, profile, preferences, garage } = tabWith()
+    storage.items.clear()
+    tab.comeBack()
+    expect(profile.weightKg.value).toBe(75)
+    expect(profile.hasStoredProfile.value).toBe(false)
+    expect(preferences.allColumns.value).toBe(false)
+    expect(garage.owned.value).toEqual({})
+  })
+
+  it('keeps what it has when storage can\'t be read', () => {
+    put('profile', { weightKg: 80 })
+    put('garage', { 1: 5 })
+    const { tab, profile, garage } = tabWith()
+    storage.refusing.reads = true
+    tab.comeBack()
+    expect(profile.weightKg.value).toBe(80)
+    expect(garage.owned.value).toEqual({ 1: 5 })
+  })
+
+  it('follows a climb pace cleared elsewhere', () => {
+    put('profile', { weightKg: 75, tttClimbWkg: 4 })
+    const { tab, profile } = tabWith()
+    use().profile.setTttClimbWkg(undefined)
+    tab.comeBack()
+    expect(profile.tttClimbWkg.value).toBeUndefined()
+  })
+
+  it('keeps the changes still waiting to be stored, over what was stored since', () => {
+    put('profile', { weightKg: 75, heightCm: 175 })
+    const { tab, profile, garage } = tabWith()
+    storage.refusing.writes = true
+    profile.setWeightKg(80)
+    garage.setOwned(1, 2)
+    storage.refusing.writes = false
+    put('profile', { weightKg: 90, heightCm: 190 })
+    tab.comeBack()
+    expect(profile.weightKg.value).toBe(80)
+    expect(profile.heightCm.value).toBe(190)
+    expect(garage.owned.value).toEqual({ 1: 2 })
+  })
+
+  // A link that happens to carry the stored value still wins for the visit.
+  it.each([
+    ['differs from', 'tt', 'ttt'],
+    ['equals', 'gravel', 'race']
+  ] as const)('keeps a link\'s value that %s the stored one, and never stores it', (_how, category, draftMode) => {
+    put('preferences', { bikeCategory: 'gravel' })
+    put('profile', { draftMode: 'race' })
+    const { tab, profile, preferences } = tabWith()
+    preferences.showLinkedCategory(category)
+    profile.showLinkedDraftMode(draftMode)
+    put('preferences', { bikeCategory: 'all' })
+    put('profile', { draftMode: 'solo' })
+    tab.comeBack()
+    expect(preferences.bikeCategory.value).toBe(category)
+    expect(profile.draftMode.value).toBe(draftMode)
+    expect(preferences.savedBikeCategory.value).toBe('all')
+    expect(preferences.categoryFromLink.value).toBe(true)
+    expect(profile.savedDraftMode.value).toBe('solo')
+    preferences.setAllColumns(true)
+    profile.setWeightKg(70)
+    expect(stored('preferences').bikeCategory).toBe('all')
+    expect(stored('profile').draftMode).toBe('solo')
+  })
+
+  it('follows the stored value again once the rider restores or chooses one', () => {
+    const { tab, profile, preferences } = tabWith()
+    preferences.showLinkedCategory('tt')
+    profile.showLinkedDraftMode('ttt')
+    preferences.restoreBikeCategory()
+    profile.setDraftMode('solo')
+    put('preferences', { bikeCategory: 'gravel' })
+    put('profile', { draftMode: 'race' })
+    tab.comeBack()
+    expect(preferences.bikeCategory.value).toBe('gravel')
+    expect(profile.draftMode.value).toBe('race')
+  })
+})
+
+describe('a browser that won\'t save', () => {
+  it('is reported from a refused save until one works', () => {
+    const { profile, garage, refused } = use()
+    expect(refused.value).toBe(false)
+    storage.refusing.writes = true
+    profile.setWeightKg(80)
+    expect(refused.value).toBe(true)
+    storage.refusing.writes = false
+    garage.setOwned(1, 5)
+    expect(refused.value).toBe(false)
+  })
+
+  it('is not reported for the rename of a wheel, which the rider didn\'t ask for', () => {
+    put('wheels', { 'Shimano C50': true })
+    storage.refusing.writes = true
+    expect(use().refused.value).toBe(false)
   })
 })

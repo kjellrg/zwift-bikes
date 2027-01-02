@@ -50,11 +50,16 @@ export function useRiderProfile() {
   /**
    * The rider's own draft mode, as last read or set through `setDraftMode`.
    * `draftMode` itself can hold a value a link supplied for the visit
-   * (`useSharedView` assigns the ref directly, on purpose), which must never
-   * be stored (issue #198), so only this copy is the rider's. Seeded from
+   * (`showLinkedDraftMode`), which must never be stored (issue #198), so
+   * only this copy is the rider's. Seeded from
    * the ref for the same reason as in `usePreferences`.
    */
   const storedDraftMode = useState<DraftMode>('rider-draft-mode-stored', () => draftMode.value)
+  /**
+   * Set while a link's draft mode is on screen, even one that equals the
+   * rider's own: reading storage again must not move it.
+   */
+  const draftModeSetByLink = useState<boolean>('rider-draft-mode-from-link', () => false)
   /** Whether `draftMode` is one a link supplied rather than the rider's own. A page told a Race format ranks in neither - see `rideDraftMode`. */
   const draftModeFromLink = computed(() => draftMode.value !== storedDraftMode.value)
   /** The rider's own draft mode, for a control that edits the default rather than the visit - the profile page's select. */
@@ -70,7 +75,7 @@ export function useRiderProfile() {
     powerW.value = stored.powerW
     sprintPowerW.value = stored.sprintPowerW
     defaultUnownedLevel.value = stored.defaultUnownedLevel
-    draftMode.value = stored.draftMode
+    if (!draftModeSetByLink.value) draftMode.value = stored.draftMode
     storedDraftMode.value = stored.draftMode
     tttRiders.value = stored.tttRiders
     tttClimbWkg.value = stored.tttClimbWkg
@@ -110,6 +115,7 @@ export function useRiderProfile() {
   }
 
   function setDraftMode(value: DraftMode) {
+    draftModeSetByLink.value = false
     draftMode.value = value === 'ttt' || value === 'race' ? value : 'solo'
     storedDraftMode.value = draftMode.value
     keep({ draftMode: draftMode.value })
@@ -121,7 +127,14 @@ export function useRiderProfile() {
    * a link changed it, and a moved ref is what refetches the ranking.
    */
   function restoreDraftMode() {
+    draftModeSetByLink.value = false
     draftMode.value = storedDraftMode.value
+  }
+
+  /** Shows a link's draft mode for the visit, without making it the rider's. */
+  function showLinkedDraftMode(value: DraftMode) {
+    draftModeSetByLink.value = true
+    draftMode.value = value
   }
 
   function setTttRiders(value: number) {
@@ -156,6 +169,7 @@ export function useRiderProfile() {
     setDefaultUnownedLevel,
     setDraftMode,
     restoreDraftMode,
+    showLinkedDraftMode,
     setTttRiders,
     setTttClimbWkg
   }

@@ -37,13 +37,18 @@ export function usePreferences() {
   /**
    * The rider's own choice, as last read or set through `setBikeCategory`.
    * `bikeCategory` itself can hold a value a link supplied for the visit
-   * (`useSharedView` assigns the ref directly, on purpose), which must never
-   * be stored (issue #198), so only this copy is the rider's.
+   * (`showLinkedCategory`), which must never be stored (issue #198), so only
+   * this copy is the rider's.
    * Seeded from the ref so the default above stays the one place it is
    * written: a copy that drifted from it would report a link on every
    * fresh visit.
    */
   const storedBikeCategory = useState<BikeCategory | 'all'>('pref-bike-category-stored', () => bikeCategory.value)
+  /**
+   * Set while a link's category is on screen, even one that equals the rider's
+   * own: reading storage again must not move it.
+   */
+  const categorySetByLink = useState<boolean>('pref-bike-category-from-link', () => false)
   /** Whether the page shows a category a link supplied rather than the rider's own. */
   const categoryFromLink = computed(() => bikeCategory.value !== storedBikeCategory.value)
   /** The rider's own category, for a control that edits the default rather than the visit - the profile page's select. */
@@ -94,7 +99,7 @@ export function usePreferences() {
   const { save } = useStoredSection('preferences', (stored) => {
     verifiedOnly.value = stored.verifiedOnly
     myBikesOnly.value = stored.myBikesOnly
-    bikeCategory.value = stored.bikeCategory
+    if (!categorySetByLink.value) bikeCategory.value = stored.bikeCategory
     storedBikeCategory.value = stored.bikeCategory
     showUpcomingRaces.value = stored.showUpcomingRaces
     includeHaloBikes.value = stored.includeHaloBikes
@@ -119,6 +124,7 @@ export function usePreferences() {
   // crawler - from firing a redundant recommend refetch right after
   // hydration. Don't mirror this into a second page-local ref.
   function setBikeCategory(value: BikeCategory | 'all') {
+    categorySetByLink.value = false
     bikeCategory.value = value
     storedBikeCategory.value = value
     save({ bikeCategory: value })
@@ -131,7 +137,14 @@ export function usePreferences() {
    * moved ref is what refetches the ranking.
    */
   function restoreBikeCategory() {
+    categorySetByLink.value = false
     bikeCategory.value = storedBikeCategory.value
+  }
+
+  /** Shows a link's category for the visit, without making it the rider's. */
+  function showLinkedCategory(value: BikeCategory | 'all') {
+    categorySetByLink.value = true
+    bikeCategory.value = value
   }
 
   function setShowUpcomingRaces(value: boolean) {
@@ -154,5 +167,5 @@ export function usePreferences() {
     save({ showBriefings: value })
   }
 
-  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns, setShowBriefings }
+  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, showLinkedCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns, setShowBriefings }
 }

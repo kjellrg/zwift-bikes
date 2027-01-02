@@ -6,6 +6,7 @@ import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
 import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
+import { SETTINGS_REFUSED_MESSAGE } from '../utils/storedSettings'
 import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/sharedView'
 
 /**
@@ -91,6 +92,7 @@ const {
 } = useRiderProfile()
 const { bikeCategory, categoryFromLink, setBikeCategory, restoreBikeCategory } = usePreferences()
 const { openProfile } = useOverlays()
+const settingsRefused = useSettingsRefused()
 
 const activePowerW = computed(() => props.sprintPower ? sprintPowerW.value : powerW.value)
 const powerRange = computed(() => props.sprintPower ? SPRINT_POWER_W_RANGE : POWER_W_RANGE)
@@ -259,6 +261,16 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
         class="mt-1.5 text-sm text-warning"
       >
         Default rider. Set yours and every time on the site updates.
+      </p>
+      <!-- Folded, the line that says where the rider is stored is hidden with
+           the levers, and a bike added from a row below can still be refused.
+           Empty, it takes no room, and stays a region that can announce. -->
+      <p
+        v-if="closed"
+        :class="settingsRefused ? 'w-full text-xs text-warning' : 'sr-only'"
+        role="status"
+      >
+        {{ settingsRefused ? SETTINGS_REFUSED_MESSAGE : '' }}
       </p>
     </div>
 
@@ -535,7 +547,14 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           aria-hidden="true"
         />
         {{ refreshing ? 'Updating the times…' : 'Times update when you let go' }}
-        <span class="ml-1.5">{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
+        <span
+          v-if="settingsRefused"
+          class="text-warning"
+        >{{ SETTINGS_REFUSED_MESSAGE }}</span>
+        <span
+          v-else
+          class="ml-1.5"
+        >{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
       </p>
     </div>
   </aside>

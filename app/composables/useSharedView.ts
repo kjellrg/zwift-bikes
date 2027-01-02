@@ -101,13 +101,12 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  *
  * - **Read once, after mount.** By then the rider's stored preferences have
  *   been read (`useStoredSettings`), so a value in the link wins
- *   over the stored one for this visit. Assigned to the state refs directly
- *   rather than through the setters on purpose: a link someone sent must
- *   not overwrite the rider's saved category or draft mode. The composables
- *   keep that promise on their side too - they store their own copy of
- *   those two fields, never the ref, so an unrelated setter during the
- *   visit cannot store the link's value (issue #198), and they read storage
- *   only once, so a control mounting later cannot reassign the ref from it.
+ *   over the stored one for this visit. Shown through `showLinkedCategory`
+ *   and `showLinkedDraftMode` rather than the setters on purpose: a link
+ *   someone sent must not overwrite the rider's saved category or draft
+ *   mode. The composables keep that promise on their side too - they store
+ *   their own copy of those two fields, never the one on screen (issue #198),
+ *   and reading storage again moves only that copy.
  *   `categoryFromLink` / `draftModeFromLink` report the divergence, and
  *   `restoreBikeCategory` / `restoreDraftMode` end it. Everything is
  *   assigned in one tick, so the view costs one request.
@@ -128,8 +127,8 @@ export function useSharedView<Value extends string = string>(
   { leadIn, filtersLocked = false, formatDraft }: SharedViewOptions = {}
 ) {
   const { param, replaceQuery } = useUrlState(useRoute(), useRouter())
-  const { bikeCategory, categoryFromLink } = usePreferences()
-  const { draftMode, draftModeFromLink } = useRiderProfile()
+  const { bikeCategory, categoryFromLink, showLinkedCategory } = usePreferences()
+  const { draftMode, draftModeFromLink, showLinkedDraftMode } = useRiderProfile()
 
   /** The draft the page ranks in: the page's own under a format, the rider's without one. */
   function liveDraft(): DraftMode {
@@ -156,11 +155,11 @@ export function useSharedView<Value extends string = string>(
       request.bikeSearch.value = view.bike
       request.bikeSearchDebounced.value = view.bike.trim()
     }
-    if (view.category !== undefined && !filtersLocked) bikeCategory.value = view.category
+    if (view.category !== undefined && !filtersLocked) showLinkedCategory(view.category)
     // Asked after the selection above, which on a segment page is the format.
     const format = formatDraft?.format()
     if (view.draft !== undefined) {
-      if (!format || !formatDraft) draftMode.value = view.draft
+      if (!format || !formatDraft) showLinkedDraftMode(view.draft)
       else formatDraft.choice.value = draftChoiceFor(format, view.draft, true)
     }
 

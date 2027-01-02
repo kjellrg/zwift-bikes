@@ -3,7 +3,7 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
-import type { BriefingVisibility } from '../utils/storedSettings'
+import { SETTINGS_REFUSED_MESSAGE, type BriefingVisibility } from '../utils/storedSettings'
 
 // Shared by `ProfileModal.vue` (in-app UX) and `pages/profile.vue` (the
 // deep-linkable copy). Keep this component free of modal-specific markup so
@@ -20,6 +20,7 @@ const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode
 // can hold a value a link supplied for the visit, and this page edits the
 // default. Choosing here moves both, which also ends the link's override.
 const { savedBikeCategory, showUpcomingRaces, showBriefings, setBikeCategory, setShowUpcomingRaces, setShowBriefings } = usePreferences()
+const settingsRefused = useSettingsRefused()
 // Registered after the composables above, whose own hooks read storage first.
 onMounted(() => {
   pendingWeightKg.value = weightKg.value
@@ -129,9 +130,21 @@ const tttClimbLabelId = useId()
 
 <template>
   <div class="space-y-6">
-    <SiteNotice title="Stored on this device only">
-      <p>Your profile is saved in this browser's local storage – there's no account system. To use it on another device or browser, copy a settings code at the bottom of this page.</p>
-    </SiteNotice>
+    <!-- A live region, so a refused save is announced where the notice changes. -->
+    <div role="status">
+      <SiteNotice
+        v-if="settingsRefused"
+        tone="warning"
+      >
+        <p>{{ SETTINGS_REFUSED_MESSAGE }}</p>
+      </SiteNotice>
+      <SiteNotice
+        v-else
+        title="Stored on this device only"
+      >
+        <p>Your profile is saved in this browser's local storage – there's no account system. To use it on another device or browser, copy a settings code at the bottom of this page.</p>
+      </SiteNotice>
+    </div>
 
     <div class="divide-y divide-default border-y border-default [&>*]:py-5">
       <div class="[&>*]:max-w-md">
