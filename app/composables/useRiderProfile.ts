@@ -63,7 +63,7 @@ export function useRiderProfile() {
   // Optional "avg W/kg on climbs over 3-4 min" (TTT only) - undefined means
   // the rider's normal power applies everywhere, climbs included.
   const tttClimbWkg = useState<number | undefined>('rider-ttt-climb-wkg', () => DEFAULT_PROFILE.tttClimbWkg)
-  const { load, save } = useStoredSection('profile', (stored, isStored) => {
+  const { save } = useStoredSection('profile', (stored, isStored) => {
     hasStoredProfile.value = isStored
     weightKg.value = stored.weightKg
     heightCm.value = stored.heightCm
@@ -149,7 +149,6 @@ export function useRiderProfile() {
     savedDraftMode,
     tttRiders,
     tttClimbWkg,
-    load,
     setWeightKg,
     setHeightCm,
     setPowerW,

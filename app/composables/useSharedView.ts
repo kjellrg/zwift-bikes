@@ -99,12 +99,12 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  * a value a link supplied on the previous ranking page is written into this
  * page's URL on mount when the URL lacks it, so the view lasts the visit.
  *
- * - **Read once, after mount.** By then the child controls' own `onMounted`
- *   has loaded the rider's stored preferences, so a value in the link wins
+ * - **Read once, after mount.** By then the rider's stored preferences have
+ *   been read (`useStoredSettings`), so a value in the link wins
  *   over the stored one for this visit. Assigned to the state refs directly
  *   rather than through the setters on purpose: a link someone sent must
  *   not overwrite the rider's saved category or draft mode. The composables
- *   keep that promise on their side too - they persist a stored copy of
+ *   keep that promise on their side too - they store their own copy of
  *   those two fields, never the ref, so an unrelated setter during the
  *   visit cannot store the link's value (issue #198), and they read storage
  *   only once, so a control mounting later cannot reassign the ref from it.
@@ -120,7 +120,7 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  * and the selection come from the page because they are the page's own, not
  * stored.
  * Called after `useRecommendRequest`, so its `onMounted` runs after the
- * request's own `load()` calls.
+ * stored settings are read.
  */
 export function useSharedView<Value extends string = string>(
   request: Pick<ReturnType<typeof useRecommendRequest>, 'bikeSearch' | 'bikeSearchDebounced'>,

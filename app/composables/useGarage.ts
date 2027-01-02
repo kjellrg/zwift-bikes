@@ -31,11 +31,6 @@ export function useGarage() {
     if (!sameEntries(stored, ownedWheels.value)) ownedWheels.value = stored
   })
 
-  function load() {
-    frames.load()
-    wheels.load()
-  }
-
   /** Marks a frame as owned at the given level (0-5), or removes it when `level` is null. */
   function setOwned(frameId: number, level: number | null) {
     const stage = level === null ? undefined : toUpgradeStage(level)
@@ -64,5 +59,5 @@ export function useGarage() {
     return key in ownedWheels.value
   }
 
-  return { owned, ownedWheels, load, setOwned, isOwned, setWheelOwned, isWheelOwned }
+  return { owned, ownedWheels, setOwned, isOwned, setWheelOwned, isWheelOwned }
 }

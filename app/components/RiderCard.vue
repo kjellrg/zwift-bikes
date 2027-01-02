@@ -35,11 +35,10 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * own choice (`v-model:draft-choice`), so the stored draft mode is neither
  * shown nor changed there.
  *
- * `load()` runs here, in the child's `onMounted` - which fires before the
- * page's - immediately followed by the pending-slider seeding, preserving
- * the load-then-seed order the old slider box kept: a stored profile with a
- * different power but no committed team climb pace still seeds the climb
- * slider from the loaded power, not the default.
+ * The pending-slider values are seeded in `onMounted`, after the composables'
+ * own hooks have read storage: a stored profile with a different power but no
+ * committed team climb pace seeds the climb slider from the stored power, not
+ * the default.
  */
 const props = withDefaults(defineProps<{
   /** Whether the card starts as one line, its levers behind "Change rider" - see `useRiderFold`. */
@@ -88,9 +87,9 @@ const leadInLabel = computed(() => {
 
 const {
   weightKg, heightCm, powerW, sprintPowerW, draftMode, draftModeFromLink, tttRiders, tttClimbWkg, hasStoredProfile,
-  load: loadRiderProfile, setWeightKg, setPowerW, setSprintPowerW, setHeightCm, setDraftMode, restoreDraftMode, setTttRiders, setTttClimbWkg
+  setWeightKg, setPowerW, setSprintPowerW, setHeightCm, setDraftMode, restoreDraftMode, setTttRiders, setTttClimbWkg
 } = useRiderProfile()
-const { bikeCategory, categoryFromLink, load: loadPreferences, setBikeCategory, restoreBikeCategory } = usePreferences()
+const { bikeCategory, categoryFromLink, setBikeCategory, restoreBikeCategory } = usePreferences()
 const { openProfile } = useOverlays()
 
 const activePowerW = computed(() => props.sprintPower ? sprintPowerW.value : powerW.value)
@@ -111,8 +110,6 @@ const pendingClimbWkg = ref(seedClimbWkg())
 const pendingRiders = ref(tttRiders.value)
 
 onMounted(() => {
-  loadRiderProfile()
-  loadPreferences()
   pendingWeightKg.value = weightKg.value
   pendingHeightCm.value = heightCm.value
   pendingPowerW.value = activePowerW.value

@@ -16,9 +16,6 @@ import type { RiderInputs } from '../utils/recommendRequest'
  * value shared with the Rider card and the profile, and a page-local mirror
  * of it is where a spurious refetch loop would come from. "On" is drawn in
  * the ink, not the primary, which is spent on the answer.
- *
- * `load()` runs here because a child's `onMounted` fires before its
- * parent's, so the stored values are in state before the page reads them.
  */
 const props = defineProps<{
   appliedRestrictions: RiderInputs
@@ -31,16 +28,10 @@ const props = defineProps<{
   hideTtCategory?: boolean
 }>()
 
-const { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, includeHaloBikes, load: loadPreferences, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setIncludeHaloBikes } = usePreferences()
-const { load: loadGarage } = useGarage()
+const { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, includeHaloBikes, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setIncludeHaloBikes } = usePreferences()
 // A real href for deep links and modifier-clicks; a plain click opens the
 // garage Overlay - see `useOverlays`.
 const { openGarage } = useOverlays()
-
-onMounted(() => {
-  loadPreferences()
-  loadGarage()
-})
 
 const displayCategory = computed(() => props.hideTtCategory && bikeCategory.value === 'tt' ? 'all' : bikeCategory.value)
 const categoryLabel = (value: BikeCategory | 'all') => value === 'all' ? 'All categories' : BIKE_CATEGORY_LABELS[value]

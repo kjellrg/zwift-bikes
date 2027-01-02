@@ -12,17 +12,16 @@ import type { BriefingVisibility } from '../utils/storedSettings'
 // header and would mark whatever page the modal happens to be open on as
 // noindex. That call stays on `pages/profile.vue`.
 
-const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode, savedDraftMode, tttRiders, tttClimbWkg, load, setWeightKg, setHeightCm, setPowerW, setSprintPowerW, setDefaultUnownedLevel, setDraftMode, setTttRiders, setTttClimbWkg } = useRiderProfile()
+const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode, savedDraftMode, tttRiders, tttClimbWkg, setWeightKg, setHeightCm, setPowerW, setSprintPowerW, setDefaultUnownedLevel, setDraftMode, setTttRiders, setTttClimbWkg } = useRiderProfile()
 // Bike category is a display filter rather than a rider attribute, so it
 // lives in `usePreferences` alongside the other filters - but it's set here,
 // because it's a default the rider picks once, not a per-route toggle.
 // The two "Default ..." selects show the SAVED value, not the ref: the ref
 // can hold a value a link supplied for the visit, and this page edits the
 // default. Choosing here moves both, which also ends the link's override.
-const { savedBikeCategory, showUpcomingRaces, showBriefings, load: loadPreferences, setBikeCategory, setShowUpcomingRaces, setShowBriefings } = usePreferences()
+const { savedBikeCategory, showUpcomingRaces, showBriefings, setBikeCategory, setShowUpcomingRaces, setShowBriefings } = usePreferences()
+// Registered after the composables above, whose own hooks read storage first.
 onMounted(() => {
-  load()
-  loadPreferences()
   pendingWeightKg.value = weightKg.value
   pendingHeightCm.value = heightCm.value
   pendingPowerW.value = powerW.value

@@ -25,9 +25,9 @@ export function useReportContext(ride?: () => string | undefined) {
   const route = useRoute()
   const colorMode = useColorMode()
   const config = useRuntimeConfig()
-  const { bikeCategory, verifiedOnly, myBikesOnly, includeHaloBikes, load: loadPreferences } = usePreferences()
-  const { weightKg, heightCm, powerW, draftMode, tttRiders, defaultUnownedLevel, load: loadProfile } = useRiderProfile()
-  const { owned, ownedWheels, load: loadGarage } = useGarage()
+  const { bikeCategory, verifiedOnly, myBikesOnly, includeHaloBikes } = usePreferences()
+  const { weightKg, heightCm, powerW, draftMode, tttRiders, defaultUnownedLevel } = useRiderProfile()
+  const { owned, ownedWheels } = useGarage()
 
   /** Opt-in, default off. Owned by the form; exposed so it can be a checkbox. */
   const includeProfile = ref(false)
@@ -39,17 +39,9 @@ export function useReportContext(ride?: () => string | undefined) {
    * render identical, so the block doesn't trip a hydration mismatch on
    * `/report` (which is prerendered) - the same rule the `bikeCategory`
    * default in `usePreferences` is written to satisfy.
-   *
-   * The `load()` calls are what make a report opened from `/report` itself
-   * describe the rider's actual settings: the route and segment pages load
-   * these on mount, but that page has no reason to, and an unloaded profile
-   * would quietly report defaults as though the rider had chosen them.
    */
   const isReady = ref(false)
   onMounted(() => {
-    loadPreferences()
-    loadProfile()
-    loadGarage()
     isReady.value = true
   })
 

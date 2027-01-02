@@ -16,7 +16,6 @@ withDefaults(defineProps<{ headingLevel?: 2 | 3 }>(), { headingLevel: 2 })
 const {
   owned,
   ownedWheels,
-  load,
   setOwned,
   isOwned,
   setWheelOwned,
@@ -80,7 +79,7 @@ const {
 // Stage 0 while the card added at the default: the same action persisted a
 // different stage depending on where it was clicked. The stage picker
 // alongside is there for riders who haven't upgraded yet.
-const { defaultUnownedLevel, load: loadRiderProfile } = useRiderProfile()
+const { defaultUnownedLevel } = useRiderProfile()
 function toggleOwned(frame: ClassifiedBikeFrame, value: boolean) {
   setOwned(frame.id, value ? defaultUnownedLevel.value : null)
 }
@@ -132,12 +131,9 @@ const {
   ownedKeys: () => Object.keys(ownedWheels.value)
 })
 
-// The stored garage is only readable once mounted, after the lists above may
-// already have been built from the catalog. The profile too, for the stage a
-// ticked bike is added at: nothing else on `/garage` reads it.
+// The stored garage may only be read at the mount, after the lists above were
+// built from the catalog. Registered after `useGarage`, whose hook reads first.
 onMounted(() => {
-  load()
-  loadRiderProfile()
   snapshotOwnedFrames()
   snapshotOwnedWheels()
 })

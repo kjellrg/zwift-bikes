@@ -81,13 +81,13 @@ function setup(cached?: { envelope: RecommendEnvelope<RecommendResponse>, hydrat
     appliedIdentity = identity
     return { course: computed(() => courseLookup.value) }
   })
-  vi.stubGlobal('useGarage', () => ({ owned, ownedWheels, load: vi.fn() }))
+  vi.stubGlobal('useGarage', () => ({ owned, ownedWheels }))
   vi.stubGlobal('useRiderProfile', () => ({
     weightKg: ref(75), heightCm: ref(175), powerW, sprintPowerW: ref(500),
-    defaultUnownedLevel: ref(5), draftMode: ref('solo'), tttRiders: ref(4), tttClimbWkg: ref(undefined), load: vi.fn()
+    defaultUnownedLevel: ref(5), draftMode: ref('solo'), tttRiders: ref(4), tttClimbWkg: ref(undefined)
   }))
   vi.stubGlobal('usePreferences', () => ({
-    verifiedOnly, myBikesOnly: ref(true), bikeCategory, includeHaloBikes, load: vi.fn()
+    verifiedOnly, myBikesOnly: ref(true), bikeCategory, includeHaloBikes
   }))
   vi.stubGlobal('useAsyncData', (key: string, handler: () => Promise<RecommendEnvelope<RecommendResponse>>, options: {
     getCachedData: (key: string, app: unknown, context: { cause: string }) => RecommendEnvelope<RecommendResponse> | undefined

@@ -29,7 +29,7 @@ export function usePreferences() {
    * This default is also what web crawlers see. There is no localStorage at
    * render time, so a server-rendered pass always uses this initial value -
    * which is exactly why it must stay identical to the value a fresh client
-   * ends up with after `load()` finds nothing. If the two ever diverge,
+   * ends up with after reading an empty storage. If the two ever diverge,
    * hydration flips the visible content and the rendered DOM stops matching
    * the prerendered HTML.
    */
@@ -88,10 +88,10 @@ export function usePreferences() {
   const allColumns = useState<boolean>('pref-all-columns', () => DEFAULT_PREFERENCES.allColumns)
   /**
    * Where briefings show. A display choice only: it reaches no ranking
-   * request, and no link can set it. Holds the default until `load()` has run.
+   * request, and no link can set it. Holds the default until storage is read.
    */
   const showBriefings = useState<BriefingVisibility>('pref-show-briefings', () => DEFAULT_PREFERENCES.showBriefings)
-  const { load, save } = useStoredSection('preferences', (stored) => {
+  const { save } = useStoredSection('preferences', (stored) => {
     verifiedOnly.value = stored.verifiedOnly
     myBikesOnly.value = stored.myBikesOnly
     bikeCategory.value = stored.bikeCategory
@@ -154,5 +154,5 @@ export function usePreferences() {
     save({ showBriefings: value })
   }
 
-  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings, load, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns, setShowBriefings }
+  return { verifiedOnly, myBikesOnly, bikeCategory, categoryFromLink, savedBikeCategory, showUpcomingRaces, includeHaloBikes, allColumns, showBriefings, setVerifiedOnly, setMyBikesOnly, setBikeCategory, restoreBikeCategory, setShowUpcomingRaces, setIncludeHaloBikes, setAllColumns, setShowBriefings }
 }

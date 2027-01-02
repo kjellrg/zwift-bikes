@@ -67,7 +67,7 @@ const filters = computed(() => ({
 // both read only after mount, so the served order is the one with both on.
 const today = useToday()
 const upcomingDays = computed(() => upcomingRouteDays(getPublishableRaces(), today.value))
-const { showUpcomingRaces, load: loadPreferences } = usePreferences()
+const { showUpcomingRaces } = usePreferences()
 const { eventsVisible, load: loadSiteFlags } = useSiteFlags()
 const upcomingAvailable = computed(() => showUpcomingRaces.value && eventsVisible.value)
 const defaultSort = computed<RouteSort>(() => upcomingAvailable.value ? 'upcoming' : 'name')
@@ -127,9 +127,8 @@ const nearRoutes = computed(() => unmatchedTerm.value && !termSegments.value.len
 
 // Whose rider the times on the site are for, under the search - the default
 // is never silent. Read after mount like everything stored.
-const { weightKg, powerW, hasStoredProfile, load: loadRiderProfile } = useRiderProfile()
+const { weightKg, powerW, hasStoredProfile } = useRiderProfile()
 const { openProfile } = useOverlays()
-onMounted(loadRiderProfile)
 
 const routeFinderHeading = useTemplateRef<HTMLElement>('routeFinderHeading')
 // The URL write the watcher below last started, for `openRide` to wait on.
@@ -178,7 +177,6 @@ watch([filters, effectiveSort], () => {
 const { param, enumParam, searchParam, slugParam, replaceQuery } = useUrlState(useRoute(), useRouter())
 const urlSort = computed(() => effectiveSort.value === defaultSort.value ? undefined : effectiveSort.value)
 onMounted(() => {
-  loadPreferences()
   loadSiteFlags()
   const q = searchParam('q')
   if (q) {

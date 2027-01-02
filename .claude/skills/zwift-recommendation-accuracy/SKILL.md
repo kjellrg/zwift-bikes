@@ -43,10 +43,10 @@ This bit the project hard, twice, in the same session:
 
 ## 5. All user preferences/settings must persist to localStorage, client-side only
 
-There is no backend/account system - `useGarage`, `useRiderProfile`, and `usePreferences` all follow the same pattern: a `useState` reactive ref, a `load()` that reads `localStorage` guarded by `import.meta.client`, and setters that update state then call a `persist()` writing back to `localStorage`. Any new setting (a new filter, a new default, a new toggle) must follow this exact pattern:
+There is no backend/account system - `useGarage`, `useRiderProfile`, and `usePreferences` all follow the same pattern: a `useState` reactive ref, a `useStoredSection` (`app/composables/useStoredSettings.ts`) that reads the stored value into it, and setters that update state then `save` only the field they changed. The parsing, defaults and saving rules are in `app/utils/storedSettings.ts`. Any new setting (a new filter, a new default, a new toggle) must follow this exact pattern:
 
 - Add it to the relevant composable (or a new one if it's a genuinely new domain), not component-local `ref()` state, if it needs to survive a page reload.
-- Wire `load()` into the page's `onMounted`.
+- Give it a rule in its parser and, where there is one, a default in `DEFAULT_PROFILE` / `DEFAULT_PREFERENCES`. Using the composable loads it; no page or component calls a load. Copy a value into component state in an `onMounted` registered after the composable call.
 - Wire a `watch(...)` on the new state if it should trigger a data refresh (see how `myBikesOnly`/`owned`/`ownedWheels` are watched in `routes/[slug].vue` and `segments/[slug].vue`).
 - Never assume a default level/value at the API layer that could silently diverge from what a composable already exposes (e.g. quick-add-to-garage must reuse `defaultUnownedLevel` from `useRiderProfile`, not hardcode `1`).
 

@@ -85,9 +85,8 @@ const subjects = computed(() => props.kind === 'bikes'
 // table, so the caption stays while the race table is on its way - and said
 // again to a rider whose own profile the route pages use instead. Read after
 // mount like everything stored.
-const { weightKg, heightCm, powerW, hasStoredProfile, load: loadRiderProfile } = useRiderProfile()
+const { weightKg, heightCm, powerW, hasStoredProfile } = useRiderProfile()
 const { openProfile } = useOverlays()
-onMounted(loadRiderProfile)
 const profileDiffers = computed(() => hasStoredProfile.value
   && profileDiffersFromRider({ weightKg: weightKg.value, heightCm: heightCm.value, powerW: powerW.value }, rider.value))
 

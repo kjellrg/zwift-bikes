@@ -33,10 +33,17 @@ const stored = (section: SettingsSection) => {
   return raw === undefined ? undefined : JSON.parse(raw)
 }
 
-/** One tab of the app: its own `useState`, over the shared storage. */
-function openTab() {
+/**
+ * One tab of the app: its own `useState` and mount hooks, over the shared
+ * storage. `hydrating` is a first load of a served page, as against a page
+ * reached by a link inside the app.
+ */
+function openTab({ hydrating = false } = {}) {
   const state = new Map<string, ReturnType<typeof ref>>()
+  const mounted: (() => void)[] = []
   function enter() {
+    vi.stubGlobal('useNuxtApp', () => ({ isHydrating: hydrating }))
+    vi.stubGlobal('onMounted', (hook: () => void) => void mounted.push(hook))
     vi.stubGlobal('useState', <T>(key: string, init: () => T) => {
       const existing = state.get(key)
       if (existing) return existing
@@ -46,15 +53,17 @@ function openTab() {
     })
   }
   return {
+    /** Runs the mount hooks registered since the last call. */
+    mount() {
+      enter()
+      mounted.splice(0).forEach(hook => hook())
+    },
     /** Calls the composables as a component of this tab would. */
     use() {
       enter()
       const garage = useGarage()
       const profile = useRiderProfile()
       const preferences = usePreferences()
-      garage.load()
-      profile.load()
-      preferences.load()
       return { garage, profile, preferences }
     }
   }
@@ -231,5 +240,39 @@ describe('reading stored settings', () => {
     storage.refusing.writes = false
     preferences.setVerifiedOnly(false)
     expect(stored('wheels')).toEqual({ 'Shimano C50': true })
+  })
+})
+
+describe('loading stored settings', () => {
+  beforeEach(() => {
+    put('profile', { weightKg: 68 })
+    put('preferences', { allColumns: true })
+    put('garage', { 1: 5 })
+    put('wheels', { 'Zipp 404': true })
+  })
+
+  const values = ({ garage, profile, preferences }: ReturnType<typeof use>) =>
+    [profile.weightKg.value, preferences.allColumns.value, garage.owned.value, garage.ownedWheels.value]
+
+  it('is done by using a composable', () => {
+    expect(values(use())).toEqual([68, true, { 1: 5 }, { 'Zipp 404': true }])
+  })
+
+  it('waits for the mount while a served page hydrates', () => {
+    const tab = openTab({ hydrating: true })
+    const composables = tab.use()
+    expect(values(composables)).toEqual([75, false, {}, {}])
+    expect(composables.profile.hasStoredProfile.value).toBe(false)
+    tab.mount()
+    expect(values(composables)).toEqual([68, true, { 1: 5 }, { 'Zipp 404': true }])
+    expect(composables.profile.hasStoredProfile.value).toBe(true)
+  })
+
+  it('happens once, so a component mounting later changes nothing', () => {
+    const tab = openTab()
+    const first = tab.use()
+    put('profile', { weightKg: 90 })
+    tab.use()
+    expect(first.profile.weightKg.value).toBe(68)
   })
 })

@@ -24,9 +24,8 @@ const barredByRide = computed(() => props.view.standing === 'barred')
 /** True while a stage change has pushed it below every loaded row. */
 const droppedFromRanking = computed(() => props.view.standing === 'dropped')
 
-const { owned, load, setOwned, setWheelOwned, isWheelOwned } = useGarage()
+const { owned, setOwned, setWheelOwned, isWheelOwned } = useGarage()
 const { defaultUnownedLevel, powerW } = useRiderProfile()
-onMounted(() => load())
 
 /**
  * A bike that a level change pushed off every loaded row is on no row to
