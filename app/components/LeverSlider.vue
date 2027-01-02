@@ -13,5 +13,6 @@ defineProps<{ lever: Lever }>()
     :step="lever.step"
     @update:model-value="lever.move"
     @commit="lever.commit"
+    @settle="lever.release"
   />
 </template>

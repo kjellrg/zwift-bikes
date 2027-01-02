@@ -9,9 +9,10 @@ type SliderValue = number | number[] | undefined
  * - Moved by pointer: done on `release`, however long the pointer rests.
  * - Moved by keys: done after `SLIDER_SETTLE_MS` without a move, or on `leave`.
  *
- * A slider that ends where it started commits nothing.
+ * A slider that ends where it started commits nothing. `settle` is called
+ * either way, after any commit: nothing is being moved any more.
  */
-export function sliderCommit(commit: () => void) {
+export function sliderCommit(commit: () => void, settle: () => void = () => {}) {
   let pressed = false
   let timer: ReturnType<typeof setTimeout> | undefined
   /** The value before the first uncommitted move, and after the last. */
@@ -21,7 +22,9 @@ export function sliderCommit(commit: () => void) {
     clearTimeout(timer)
     const moved = waiting
     waiting = undefined
-    if (moved && String(moved.from) !== String(moved.to)) commit()
+    if (!moved) return
+    if (String(moved.from) !== String(moved.to)) commit()
+    settle()
   }
 
   return {

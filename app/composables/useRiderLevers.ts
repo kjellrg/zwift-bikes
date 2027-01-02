@@ -1,4 +1,3 @@
-import { ref } from 'vue'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { HEIGHT_CM_RANGE, POWER_W_RANGE, SPRINT_POWER_W_RANGE, WEIGHT_KG_RANGE } from '#shared/utils/riderBounds'
 import { sliderValue } from '../utils/sliderValue'
@@ -13,6 +12,8 @@ export interface Lever {
   readonly shown: number
   move: (value: number | number[] | undefined) => void
   commit: () => void
+  /** The rider let go: back to showing their own value, whatever it has become. */
+  release: () => void
 }
 
 export interface ClimbPaceLever extends Lever {
@@ -50,17 +51,14 @@ export function useRiderLevers(): { weight: Lever, height: Lever, power: Lever, 
         return moving.value !== undefined
       },
       move(value: number | number[] | undefined) {
-        const next = sliderValue(value, moving.value ?? own())
-        // A slider that ends where it started commits nothing (`sliderCommit`),
-        // so nothing else would let go of it.
-        moving.value = next === own() ? undefined : next
+        moving.value = sliderValue(value, moving.value ?? own())
       },
       commit() {
         if (moving.value === undefined) return
         set(moving.value)
         moving.value = undefined
       },
-      drop() {
+      release() {
         moving.value = undefined
       }
     }
@@ -86,6 +84,7 @@ export function useRiderLevers(): { weight: Lever, height: Lever, power: Lever, 
     step: pace.step,
     move: pace.move,
     commit: pace.commit,
+    release: pace.release,
     get shown() {
       return pace.shown
     },
@@ -100,7 +99,7 @@ export function useRiderLevers(): { weight: Lever, height: Lever, power: Lever, 
       return notSet() ? powerW.value : Math.round(pace.shown * weight.shown)
     },
     clear() {
-      pace.drop()
+      pace.release()
       setTttClimbWkg(undefined)
     }
   }

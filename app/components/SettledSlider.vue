@@ -5,6 +5,7 @@ import { sliderCommit } from '../utils/sliderCommit'
  * A `USlider` that says when its value is worth keeping. `update:modelValue`
  * is every step, for the label and the thumb; `commit` is the rider being
  * done, and is the only one to save, request or filter on (issue #155).
+ * `settle` is the same moment, also when there is nothing new to keep.
  * `sliderCommit` decides when that is. Keys are given a moment to settle, so
  * a held key does not commit per repeat: recommend requests are rate limited.
  *
@@ -19,9 +20,10 @@ const props = defineProps<{ modelValue: number | number[] }>()
 const emit = defineEmits<{
   'update:modelValue': [value: number | number[] | undefined]
   'commit': []
+  'settle': []
 }>()
 
-const { press, move, release, leave, finish } = sliderCommit(() => emit('commit'))
+const { press, move, release, leave, finish } = sliderCommit(() => emit('commit'), () => emit('settle'))
 
 function onMove(value: number | number[] | undefined) {
   move(props.modelValue, value)

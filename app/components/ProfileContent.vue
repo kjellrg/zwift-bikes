@@ -10,7 +10,7 @@ import { SETTINGS_REFUSED_MESSAGE, type BriefingVisibility } from '../utils/stor
 // header and would mark whatever page the modal happens to be open on as
 // noindex. That call stays on `pages/profile.vue`.
 
-const { weightKg, powerW, defaultUnownedLevel, savedDraftMode, tttClimbWkg, setDefaultUnownedLevel, setDraftMode } = useRiderProfile()
+const { weightKg, powerW, defaultUnownedLevel, savedDraftMode, setDefaultUnownedLevel, setDraftMode } = useRiderProfile()
 const { weight, height, power, sprintPower, riders, climbPace } = useRiderLevers()
 // Bike category is a display filter rather than a rider attribute, so it
 // lives in `usePreferences` alongside the other filters - but it's set here,
@@ -308,7 +308,7 @@ const tttClimbLabelId = useId()
           <span>{{ climbPace.min }} W/kg</span><span>{{ climbPace.max }} W/kg</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
-          What the team averages on stretches slow enough that the rotation stops (roughly 2.5+ minutes below ~21 km/h), where drafting gives almost nothing. <template v-if="tttClimbWkg === undefined">
+          What the team averages on stretches slow enough that the rotation stops (roughly 2.5+ minutes below ~21 km/h), where drafting gives almost nothing. <template v-if="climbPace.notSet">
             Untouched, so climbs are ridden at your normal power – the slider starts there.
           </template><template v-else>
             Set independently of your FTP: changing your power above won't move it. <button

@@ -79,9 +79,7 @@ const leadInLabel = computed(() => {
   return `Include ${km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`} lead-in`
 })
 
-const {
-  draftMode, draftModeFromLink, tttClimbWkg, hasStoredProfile, setDraftMode, restoreDraftMode
-} = useRiderProfile()
+const { draftMode, draftModeFromLink, hasStoredProfile, setDraftMode, restoreDraftMode } = useRiderProfile()
 const { weight, height, power, sprintPower: sprint, riders, climbPace } = useRiderLevers()
 const { bikeCategory, categoryFromLink, setBikeCategory, restoreBikeCategory } = usePreferences()
 const { openProfile } = useOverlays()
@@ -450,19 +448,19 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Team average power on long climbs in watts per kilogram"
           />
-          <!-- As tall whatever it says, or empty while a pace is being set: two lines on a phone. -->
-          <p class="mt-1 min-h-[1lh] text-xs text-muted max-sm:min-h-[2lh]">
+          <!-- As tall whatever it says: two lines on a phone. -->
+          <p class="mt-2 min-h-[1lh] text-xs text-muted max-sm:min-h-[2lh]">
+            <template v-if="climbPace.notSet">
+              Not set – your normal power
+            </template>
             <button
-              v-if="tttClimbWkg !== undefined"
+              v-else
               type="button"
               class="text-primary underline"
               @click="climbPace.clear()"
             >
               Use my normal power
             </button>
-            <template v-else-if="climbPace.notSet">
-              Not set – your normal power
-            </template>
           </p>
         </div>
         <p class="col-span-2 text-xs text-muted">

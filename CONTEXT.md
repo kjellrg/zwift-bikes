@@ -240,7 +240,7 @@ The Applied rider on every ranking page, above the course. A rider whose profile
 _Avoid_: rider strip, adjust effort, slider box, settings panel
 
 **Lever**:
-A control on the Rider card or the Profile that changes what the times are computed for. It shows the new value while it is being moved and takes effect once the rider is done: when they let go, or when the arrow keys have been still for a moment. Most levers set one of the rider's own values, which is then stored. Two on the Rider card can instead be about the Ride, and are not: the lap count, and the draft on a Ride with a Race format. A value the rider never set is shown as not set: the team climb pace is the one, and until it is set it follows the rider's normal power. The filters on a Discovery page are not levers: they cut a list and say nothing about the rider.
+A control on the Rider card or the Profile that changes what the times are computed for. It shows the new value while it is being moved and takes effect once the rider is done: when they let go, or when the arrow keys have been still for a moment. Most levers set one of the rider's own values, which is then stored. Two on the Rider card can instead be about the Ride, and are not: the lap count, and the draft on a Ride with a Race format. The team climb pace is the one value that can be not set: its lever then says so and follows the rider's normal power. The filters on a Discovery page are not levers: they cut a list and say nothing about the rider.
 _Avoid_: rider setting, effort control, slider (that is the widget)
 
 **Fact row**:

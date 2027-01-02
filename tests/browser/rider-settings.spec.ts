@@ -310,7 +310,7 @@ test.describe('rider settings', () => {
 
     await changeRider(page)
     await riderCard(page).getByRole('link', { name: 'Edit profile' }).click()
-    const profile = page.getByRole('dialog', { name: 'My Profile' })
+    const profile = profileDialog(page)
     await expect(refusedLine(profile)).toHaveCount(1)
     await page.keyboard.press('Escape')
     await expect(profile).toHaveCount(0)

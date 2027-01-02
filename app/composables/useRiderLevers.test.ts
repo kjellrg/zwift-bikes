@@ -17,6 +17,7 @@ beforeEach(() => {
   vi.stubGlobal('window', new EventTarget())
   vi.stubGlobal('document', Object.assign(new EventTarget(), { visibilityState: 'visible' }))
   vi.stubGlobal('useNuxtApp', () => ({ isHydrating: false }))
+  vi.stubGlobal('ref', ref)
   vi.stubGlobal('computed', computed)
   vi.stubGlobal('useState', <T>(key: string, init: () => T) => {
     if (!state.has(key)) state.set(key, ref(init()))
@@ -58,6 +59,16 @@ describe('a lever', () => {
     expect(weight.shown).toBe(weight.max)
     expect(stored().weightKg).toBe(weight.max)
     expect(stored().tttClimbWkg).toBe(climbPace.max)
+  })
+
+  it('shows what the value has become once let go of without a commit', () => {
+    const { weight } = useRiderLevers()
+    weight.move([82])
+    set(useRiderLevers().weight, 90)
+    expect(weight.shown).toBe(82)
+    weight.move([75])
+    weight.release()
+    expect(weight.shown).toBe(90)
   })
 
   it('agrees with a second set of levers at once', () => {
@@ -124,7 +135,7 @@ describe('the climb pace lever', () => {
     climbPace.move([5])
     expect([climbPace.shown, climbPace.watts, climbPace.notSet]).toEqual([5, 375, false])
     climbPace.move([3])
-    climbPace.commit()
+    climbPace.release()
     expect(climbPace.notSet).toBe(true)
     set(power, 300)
     expect(climbPace.shown).toBe(4)
