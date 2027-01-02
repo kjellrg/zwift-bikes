@@ -43,12 +43,12 @@ The bike frame and wheels affect this tug-of-war in three ways: they add **weigh
 
 The app actually runs this calculation two different ways, depending on the situation:
 
-- **A quick estimate**, used to sort thousands of combos into roughly the right order in a few milliseconds. It treats the whole route as one average slope, so it's fast but approximate.
+- **A quick estimate**, which can sort thousands of combos into roughly the right order in a few milliseconds. It treats the whole route as one average slope, so it's fast but approximate.
 - **A full simulation**, used for every time actually shown to a rider. It walks through the route in tiny slices (every tenth of a second on most routes, stretching to three tenths on the longest ones), looking up the *real* gradient and *real* surface at that exact point, so climbs, descents, and surface changes are all accounted for individually rather than averaged away.
 
 Both use the exact same underlying force calculation, but that does **not** make them interchangeable, and it's worth being precise about why. Treating a route as one average slope means charging a rider for climbing every metre of it while never handing back the speed of the descent on the other side — so the quick estimate overstates how much a heavy bike costs. Put a heavy-but-very-slippery time trial bike next to a light one and the two methods can genuinely disagree about which is faster.
 
-That's why the quick estimate is only ever used to *narrow the field*. Before any results are shown, the app really simulates the whole stretch of the ranking a rider can reach — the page in front of them plus a healthy margin beyond it — and re-sorts that by real simulated time. Otherwise a combo the simulation ranks near the top could sit just outside the first page, and turn up later under "Show more matches" faster than bikes listed above it.
+That's why the times and the order you see come from the full simulation. Simulating every combo would take too long, so the app simulates a few spread over all of them, fits a curve through those to predict the rest, and then really simulates whatever the prediction says could reach the page you asked for. The quick estimate plays no part in this; it is only shown by the `legacy` and `compare` debugging modes.
 
 ### Acceleration, not just steady speeds
 

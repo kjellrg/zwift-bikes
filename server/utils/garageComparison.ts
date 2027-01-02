@@ -2,11 +2,11 @@ import type { GarageComparison, GarageSide, GarageComparisonSetup, GarageCompari
 import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
 import { getFrameById } from '../../shared/utils/catalog'
 import { classifyBikeFrame } from '../../shared/utils/classifyBikeFrame'
-import { confirmWheelPicks, orderBySimulatedTime, SIMULATED_ORDER_MARGIN } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
-import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
-import { capWheelsetsPerFrame, rankCombos } from '../../shared/utils/scoring'
+import { rankCombos } from '../../shared/utils/scoring'
 import { orderByEstimate } from './estimateOrder'
+import { timedField } from './timedField'
+import type { RideClock, TimedRow } from './timedField'
 
 export interface GarageComparisonInput {
   route: RouteWithMeta
@@ -17,46 +17,37 @@ export interface GarageComparisonInput {
    * every one of them at the top Upgrade stage.
    */
   baselineFrames?: ClassifiedBikeFrame[]
+  /** The frames the Timed field is fitted over, where they are more than `frames`. */
+  fitFrames?: ClassifiedBikeFrame[]
   wheelsets: Wheelset[]
   assignedFrameId?: number
   ownedStages: Readonly<Record<string, number>>
   ownedWheelKeys: ReadonlySet<string>
   estimate: (combo: ComboScore) => number
   /** Absent under the legacy model, where the estimate is the time. */
-  simulate?: (combo: ComboScore) => number
+  clock?: RideClock
 }
 
-interface Timed {
-  combo: ComboScore
-  seconds: number
-}
+type Fastest = (keep: (combo: ComboScore) => boolean) => TimedRow | undefined
 
 /**
- * The fastest setup of an estimate-ordered pool, found the way the Ranking
- * finds its rank 1 with one row per frame - same window, same wheel
- * confirmation - so the two agree, and every integration they share is run
- * once.
+ * The fastest setup of any part of `frames` on every wheel: by a Timed field,
+ * or by the estimate where nothing is simulated.
  */
-export function fastestSetup(combos: ComboScore[], simulate: GarageComparisonInput['simulate']): Timed | undefined {
-  if (!combos.length) return undefined
-  if (!simulate) return { combo: combos[0]!, seconds: combos[0]!.finishTimeSec! }
-
-  const valueOf = (combo: ComboScore) => combo.finishTimeSec!
-  const { ordered, simulatedSec } = orderBySimulatedTime(
-    capWheelsetsPerFrame(combos, valueOf, 1),
-    RECOMMEND_MAX_LIMIT + SIMULATED_ORDER_MARGIN,
-    simulate
-  )
-  return confirmWheelPicks({
-    page: ordered.slice(0, RECOMMEND_MAX_LIMIT),
-    pool: combos,
-    currentSec: row => simulatedSec.get(row)!,
-    valueOf,
-    simulate,
-    alreadySimulated: simulatedSec
-  })
-    .map(pick => ({ combo: pick.row, seconds: pick.seconds }))
-    .reduce((best, pick) => (pick.seconds < best.seconds ? pick : best))
+function fastestOf(input: GarageComparisonInput, frames: ClassifiedBikeFrame[], fitFrames = frames): Fastest {
+  const { route, wheelsets, estimate, clock } = input
+  const ranked = (entries: ClassifiedBikeFrame[]) =>
+    rankCombos(route, entries, wheelsets, entries.length * Math.max(1, wheelsets.length))
+  if (!clock) {
+    const pool = orderByEstimate(ranked(frames), estimate)
+    return (keep) => {
+      const combo = pool.find(keep)
+      return combo && { combo, seconds: combo.finishTimeSec }
+    }
+  }
+  const field = timedField(clock, ranked(fitFrames), { everySetup: true })
+  const ids = new Set(frames.map(frame => frame.id))
+  return keep => field.only(combo => ids.has(combo.frame.id) && keep(combo)).fastest()
 }
 
 // A Colourway is the same bike under another name.
@@ -71,10 +62,10 @@ const isSameEquipment = (a: ComboScore, b: ComboScore) => isSameFrame(a.frame, b
 const isSameStage = (a: ClassifiedBikeFrame, b: ClassifiedBikeFrame) => !a.upgradeCurve || a.level === b.level
 
 /**
- * The split of a positive gap (see `GarageComparisonSplit`). `pool` is an
- * estimate-ordered pool holding every wheel on the Garage's frame.
+ * The split of a positive gap (see `GarageComparisonSplit`). `fastest` reaches
+ * every wheel on the Garage's frame.
  */
-function splitGap(input: GarageComparisonInput, pool: ComboScore[], best: Timed, owned: Timed): GarageComparisonSplit {
+function splitGap(input: GarageComparisonInput, fastest: Fastest, best: TimedRow, owned: TimedRow): GarageComparisonSplit {
   const { frame } = owned.combo
   // On the same bike the best's wheels and stage are the ones to reach, and
   // reaching both is the best itself: there is no frame to change.
@@ -82,20 +73,20 @@ function splitGap(input: GarageComparisonInput, pool: ComboScore[], best: Timed,
   // A best setup with no stages gives nothing to upgrade towards.
   const stage = Math.max(frame.level, best.combo.frame.upgradeCurve ? best.combo.frame.level : 0)
   const upgrades = Boolean(frame.upgradeCurve) && stage > frame.level
-  const time = (combo: ComboScore): Timed => ({ combo, seconds: (input.simulate ?? input.estimate)(combo) })
+  const time = (combo: ComboScore): TimedRow => ({ combo, seconds: input.clock?.timingOf(combo).finishSec ?? input.estimate(combo) })
 
   const split: GarageComparisonSplit = { parts: [] }
   let reached = owned
-  const step = (part: GarageComparisonSplit['parts'][number]['part'], next: Timed) => {
+  const step = (part: GarageComparisonSplit['parts'][number]['part'], next: TimedRow) => {
     split.parts.push({ part, sec: reached.seconds - next.seconds })
     reached = next
   }
   // A change that is no faster is not one to make, so it stays where it was.
-  const faster = (next: Timed) => (next.seconds < reached.seconds ? next : reached)
+  const faster = (next: TimedRow) => (next.seconds < reached.seconds ? next : reached)
 
   if (!frame.hasFixedWheels) {
     if (!sameFrame) {
-      step('wheels', faster(fastestSetup(pool.filter(combo => combo.frame.id === frame.id), input.simulate)!))
+      step('wheels', faster(fastest(combo => combo.frame.id === frame.id)!))
     } else if (wheelKeyOf(owned.combo) !== wheelKeyOf(best.combo)) {
       step('wheels', faster(upgrades ? time({ ...best.combo, frame }) : best))
     }
@@ -119,10 +110,10 @@ function splitGap(input: GarageComparisonInput, pool: ComboScore[], best: Timed,
 }
 
 export function compareWithGarage(input: GarageComparisonInput): GarageComparison {
-  const { route, frames, baselineFrames, wheelsets, assignedFrameId, ownedStages, ownedWheelKeys, estimate, simulate } = input
+  const { frames, baselineFrames, fitFrames, assignedFrameId, ownedStages, ownedWheelKeys } = input
   const isOwned = (frame: ClassifiedBikeFrame) => frame.id.toString() in ownedStages
 
-  const toSetup = ({ combo, seconds }: Timed): GarageComparisonSetup => {
+  const toSetup = ({ combo, seconds }: TimedRow): GarageComparisonSetup => {
     const { frame, wheelset } = combo
     return {
       frameId: frame.id,
@@ -137,21 +128,20 @@ export function compareWithGarage(input: GarageComparisonInput): GarageCompariso
   }
 
   const garageFrames = assignedFrameId === undefined ? frames.filter(isOwned) : frames
-  const ordered = (entries: ClassifiedBikeFrame[]) =>
-    orderByEstimate(rankCombos(route, entries, wheelsets, entries.length * Math.max(1, wheelsets.length)), estimate)
-  const pool = ordered(baselineFrames ?? frames)
   const garageFrameIds = new Set(garageFrames.map(frame => frame.id))
-  const best = fastestSetup(pool, simulate)
-  // A subset of the baseline's pool where their stages are the same, so
-  // nothing is ranked or estimated twice.
-  const garagePool = baselineFrames ? ordered(garageFrames) : pool.filter(({ frame }) => garageFrameIds.has(frame.id))
-  const owned = fastestSetup(garagePool.filter(({ frame, wheelset }) =>
-    frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key)), simulate)
+  // One field for both sides where their stages are the same.
+  const baseline = fastestOf(input, baselineFrames ?? frames, baselineFrames ? undefined : fitFrames)
+  const ofGarage = baselineFrames ? fastestOf(input, garageFrames) : baseline
+  const fromGarage: Fastest = keep => ofGarage(combo => garageFrameIds.has(combo.frame.id) && keep(combo))
+  // The Garage's first: the baseline's best counts every setup already timed,
+  // so where the Garage is part of the baseline its gap cannot come out negative.
+  const owned = fromGarage(({ frame, wheelset }) => frame.hasFixedWheels || ownedWheelKeys.has(wheelset!.key))
+  const best = baseline(() => true)
 
   let garage: GarageSide
   if (owned) {
-    // The baseline stands on its own: a Garage setup its window missed shows
-    // as a negative gap, which marks the result as inconsistent.
+    // A top stage can be the slower one, so under "My garage only" the Garage
+    // can beat the baseline; anywhere else a negative gap would be a fault.
     const behindSec = owned.seconds - best!.seconds
     // The best's own equipment a stage short and no slower is the best held
     // too: a top stage can be the slower one.
@@ -161,7 +151,7 @@ export function compareWithGarage(input: GarageComparisonInput): GarageCompariso
     let split: GarageComparisonSplit | undefined
     if (!sameAsBest && gapSec > 0) {
       try {
-        split = splitGap(input, garagePool, best!, owned)
+        split = splitGap(input, fromGarage, best!, owned)
       } catch (err) {
         // A stall in one of the split's own timings costs only the split.
         if (!(err instanceof RouteSimulationStallError)) throw err

@@ -51,10 +51,12 @@
     // Runaway guard, not a throttle: past this the request is killed
     // mid-flight ("Worker exceeded CPU time limit", a 503). The legitimate
     // worst case is a long-route recommend request at the query bounds the
-    // schemas enforce (offset <= 100, total ride <= 200km via
-    // MAX_TOTAL_DISTANCE_KM): ~154 full route integrations of up to 200km,
-    // ~8.5s CPU extrapolated from the per-km cost in docs/observability.md.
-    // 15000 is ~2x headroom over that. The old 30000 was "generous pending a
+    // schemas enforce (total ride <= 200km via MAX_TOTAL_DISTANCE_KM): 140
+    // full route integrations (RECOMMEND_MAX_SIMULATIONS) of up to 200km,
+    // ~8s CPU extrapolated from the per-km cost in docs/observability.md,
+    // plus what a Garage comparison simulates outside that limit (up to 73
+    // more measured on climb routes, which are shorter). 15000 is ~2x headroom
+    // over the 140. The old 30000 was "generous pending a
     // re-baseline" - a probe then showed a single crafted request riding the
     // full 30s ($0.02 per million CPU-ms, at 30 req/min/IP allowed by the
     // rate limit), so the cap is now sized to the worst LEGAL request, not

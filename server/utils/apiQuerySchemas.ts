@@ -193,7 +193,7 @@ const recommendBaseShape = {
   search: qSearch,
   category: qEnum(BIKE_CATEGORIES),
   limit: qNumber.pipe(z.number().min(1).max(RECOMMEND_MAX_LIMIT).optional()).transform(value => (value === undefined ? RECOMMEND_MAX_LIMIT : Math.floor(value))),
-  // The cap is the per-request CPU bound - see `RECOMMEND_MAX_OFFSET`.
+  // How far a list can be walked - see `RECOMMEND_MAX_OFFSET`.
   offset: qNumber.pipe(z.number().min(0).max(RECOMMEND_MAX_OFFSET).optional()).transform(value => (value === undefined ? 0 : Math.floor(value))),
   // Defaults to on: an `estimated` score is a name/style heuristic, and a
   // finish time built on one is a much weaker claim than one built on real

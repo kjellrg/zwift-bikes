@@ -13,17 +13,16 @@
 //   sends (`buildRecommendQuery`) with the category opened to every frame, so
 //   road and TT frames both get a row, run through the same pipeline the
 //   recommend endpoint runs (`runRecommendPipeline`). A frame's time here is
-//   its row's time on the route page - same window, same wheel confirmation.
+//   its row's time on the route page - the same Timed field resolves both. It
+//   asks for more rows than a page, so no simulation limit applies.
 // - The Wheel alternatives of the fastest road frame and the fastest TT frame
 //   that take wheels - the list rank 1's row opens on the route page. A frame
 //   with fixed wheels (the Concept Z1) has no wheel list, so the first frame
 //   below it that takes wheels stands in.
 //
-// Why it is precomputed rather than answered per request: it is ~750
-// integrations per route (measured: 610 for the frames, 134 for the two wheel
-// lists) - 1s of CPU for Hilly Route, 8s for the Gran Fondo on a recent
-// laptop - so a ranking over every route is minutes of CPU, against a 30s
-// per-request limit (see `recommendLimits.ts`). The times only change with
+// Why it is precomputed rather than answered per request: a route's whole
+// list is hundreds of integrations, so a ranking over every route is minutes
+// of CPU, against a 15 s per-request limit (`wrangler.jsonc`). The times only change with
 // the physics, the speed data or the riders, so they are computed here, on
 // several cores at once (~3.5 minutes per rider for every route on 8), and
 // committed.

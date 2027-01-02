@@ -370,7 +370,9 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     expansionFailed.value = false
     try {
       const page = await $fetch<RecommendResponse>(ranking.endpoint, {
-        query: { ...ranking.provenance.query, offset: ranking.result.combos.length, limit: RECOMMEND_MAX_LIMIT }
+        // The next whole page, not the rows held: a setup that cannot finish
+        // leaves its page a row short, and counting rows would repeat one.
+        query: { ...ranking.provenance.query, offset: Math.ceil(ranking.result.combos.length / RECOMMEND_MAX_LIMIT) * RECOMMEND_MAX_LIMIT, limit: RECOMMEND_MAX_LIMIT }
       })
       if (token !== expansion || acceptedRanking.value !== ranking || isOutdated.value) return
       // More of the ranking already accepted, not a new one: it keeps its

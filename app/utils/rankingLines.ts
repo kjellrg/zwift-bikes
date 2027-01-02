@@ -36,7 +36,7 @@ function closeLine({ combos, hasMore, fastestTimeSec, closeCount, search, assign
   const { frames, withinSec, more } = closeCount
   const within = `within ${withinSec} seconds`
   if (more) {
-    // Rounded down, as the count is only what was timed - see `CloseCount`.
+    // Rounded down, as the count is not the whole of it - see `CloseCount`.
     const atLeast = frames < 10 ? frames : Math.floor(frames / 10) * 10
     return atLeast < 2 ? undefined : `At least ${atLeast} frames finish ${within} of the fastest.`
   }

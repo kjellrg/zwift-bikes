@@ -131,7 +131,7 @@ export function scoreCombo(route: RouteWithMeta, frame: ClassifiedBikeFrame, whe
 // above), only ONE wheel per frame ever survived, chosen arbitrarily by
 // array order - hiding 78 of 79 real Road wheels from both the results list
 // and `search`, the same way the frame-level pagination bug once hid Tarmac.
-const MAX_WHEELSETS_PER_FRAME = 3
+export const MAX_WHEELSETS_PER_FRAME = 3
 
 // Zwift's garage/drop shop only lets you pair a gravel frame with a
 // gravel/mountain-class wheelset, and a road or TT frame with a road-class

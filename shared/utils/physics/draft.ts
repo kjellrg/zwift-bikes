@@ -283,8 +283,8 @@ export function raceGroupSpeedMps(
  * Representative physics constants used ONLY for estimating a paceline's own
  * speed on a grade (to decide how long a climb takes). Deliberately
  * combo-independent: a TTT power plan must be computed ONCE per request and
- * shared by every combo, because `orderBySimulatedTime`'s dedupe cache keys
- * simulations on `cdaM2|bikeMassKg|crrClass` only - a per-combo plan would
+ * shared by every combo, because the ride clock's dedupe cache keys
+ * simulations on `cdaM2|bikeMassKg|crrDelta|crrClass` only - a per-combo plan would
  * poison it. Combo-to-combo speed differences at >=3% grade are under ~2%,
  * far below the thresholds these estimates feed, so the shared plan loses
  * nothing real.
@@ -560,7 +560,7 @@ export interface RideDraft {
  *
  * Resolved ONCE per request and shared by every combo: the plan is built on
  * representative physics for exactly that reason (see `REPRESENTATIVE_CDA_M2`),
- * and a per-combo draft would poison `orderBySimulatedTime`'s physics-keyed
+ * and a per-combo draft would poison the ride clock's physics-keyed
  * dedupe cache. `rider.powerW` is the rider's own average, which is what the
  * plan detects climbs at (see `tttPowerPlan`).
  */

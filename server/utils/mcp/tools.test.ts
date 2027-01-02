@@ -72,6 +72,13 @@ describe('a Ride the rider cannot finish', () => {
   })
 })
 
+describe('a sprint a TT frame wins by more than the estimate sees (#385)', () => {
+  it('is ranked with that frame first', async () => {
+    const text = textOf(await callTool('recommend_for_segment', { segment: 'aqueduc-kom-rev', weightKg: 75, heightCm: 175, wkg: 3 }, RUNNING))
+    expect(text).toContain('| 1 | Canyon Speedmax CFR | 5 |')
+  })
+})
+
 describe('a frame sold in two paints', () => {
   it('is one row of the ranking, with the other paint named beside it (#266)', async () => {
     const text = textOf(await callTool('recommend_for_route', { route: 'libby-hill-after-party', category: 'standard', ...RIDER }, RUNNING))

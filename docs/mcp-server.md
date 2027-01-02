@@ -26,7 +26,7 @@ endpoint's own schema (so validation, defaults and clamps are the endpoint's),
 and hands the module the resolved route or segment. So they share the site's
 ranking, its cache entries and its kill switch. The recommend orchestration is
 subtle - search must see the full candidate pool before any capping, and the
-reachable window is re-ordered by real simulated time before pagination (see
+finish order comes from the Timed field, whose pages must agree (see
 the comments in
 [`server/utils/recommendPipeline.ts`](../server/utils/recommendPipeline.ts))
 - and a second copy of that sequencing would drift. The catalog tools

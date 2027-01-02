@@ -337,7 +337,7 @@ export function buildRecommendQuery(storedInputs: RiderInputs, ride: Ride | unde
     limit: RECOMMEND_MAX_LIMIT,
     // One row per bike: a frame's other wheels live behind the result row's
     // own disclosure (`ComboWheelAlternatives` in `RideAlternativeRow`), not as repeat rows that spend
-    // the page's nine slots - and the simulated-ordering window with them -
+    // the page's nine slots
     // on the same bike two or three times.
     maxWheelsetsPerFrame: 1,
     offset: 0,
