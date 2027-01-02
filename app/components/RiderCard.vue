@@ -3,8 +3,6 @@ import type { BikeCategory } from '../../shared/types/catalog'
 import type { RaceFormat } from '../../shared/utils/events'
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
-import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
-import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
 import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
 import { SETTINGS_REFUSED_MESSAGE } from '../utils/storedSettings'
 import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/sharedView'
@@ -19,11 +17,11 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * computed for - and it lags a moved lever until the response lands, under
  * the card's own "updating" line, so a time is never explained by inputs it
  * was not computed from. The levers below are live: each writes the stored
- * profile through `useRiderProfile`'s setters once the rider is done with it
- * (see `SettledSlider`), never per step, so this card, the
- * profile Overlay and the profile page edit one rider and there is nothing
- * to save separately. `useRecommendRequest` refetches from its one watcher
- * on the serialised query, so the card needs no wiring to the page.
+ * profile once the rider is done with it, never per step (how they behave is
+ * `useRiderLevers`'), so this card, the profile Overlay and the profile page
+ * edit one rider and there is nothing to save separately.
+ * `useRecommendRequest` refetches from its one watcher on the serialised
+ * query, so the card needs no wiring to the page.
  *
  * What the page knows and the rider does not is a prop: whether this ride
  * is ridden at sprint power, whether its format fixes the draft or bars TT
@@ -35,11 +33,6 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * told a Race format it starts from the format's draft and edits the page's
  * own choice (`v-model:draft-choice`), so the stored draft mode is neither
  * shown nor changed there.
- *
- * The pending-slider values are seeded in `onMounted`, after the composables'
- * own hooks have read storage: a stored profile with a different power but no
- * committed team climb pace seeds the climb slider from the stored power, not
- * the default.
  */
 const props = withDefaults(defineProps<{
   /** Whether the card starts as one line, its levers behind "Change rider" - see `useRiderFold`. */
@@ -71,7 +64,7 @@ const props = withDefaults(defineProps<{
 }>(), { hasLongClimb: true, sprintPower: false })
 
 const open = ref(false)
-/** The one line: the levers are hidden, never unmounted, so a pending slider keeps its value. */
+/** The one line: the levers are hidden, never unmounted, so keys still settling are kept. */
 const closed = computed(() => props.folded && !open.value)
 const leversId = useId()
 
@@ -86,53 +79,13 @@ const leadInLabel = computed(() => {
   return `Include ${km < 0.1 ? `${Math.max(1, Math.round(km * 1000))} m` : `${km.toFixed(1)} km`} lead-in`
 })
 
-const {
-  weightKg, heightCm, powerW, sprintPowerW, draftMode, draftModeFromLink, tttRiders, tttClimbWkg, hasStoredProfile,
-  setWeightKg, setPowerW, setSprintPowerW, setHeightCm, setDraftMode, restoreDraftMode, setTttRiders, setTttClimbWkg
-} = useRiderProfile()
+const { draftMode, draftModeFromLink, hasStoredProfile, setDraftMode, restoreDraftMode } = useRiderProfile()
+const { weight, height, power, sprintPower: sprint, riders, climbPace } = useRiderLevers()
 const { bikeCategory, categoryFromLink, setBikeCategory, restoreBikeCategory } = usePreferences()
 const { openProfile } = useOverlays()
 const settingsRefused = useSettingsRefused()
 
-const activePowerW = computed(() => props.sprintPower ? sprintPowerW.value : powerW.value)
-const powerRange = computed(() => props.sprintPower ? SPRINT_POWER_W_RANGE : POWER_W_RANGE)
-
-const pendingWeightKg = ref(weightKg.value)
-const pendingHeightCm = ref(heightCm.value)
-const pendingPowerW = ref(activePowerW.value)
-// Seeded from the rider's normal power (in W/kg, and always `powerW` - a
-// sprint page's wattage is the wrong quantity for a sustained climb), then
-// left alone: moving the power lever never drags the team's climb pace with
-// it. Until it is committed the profile keeps it `undefined` and the query
-// omits it, which is what makes "not set" mean "ride the climbs at your
-// normal power". Clamped into the slider's range so a strong rider's thumb
-// does not jump on first touch.
-const seedClimbWkg = () => tttClimbWkg.value ?? clampTttClimbWkg(powerW.value / weightKg.value) ?? TTT_MIN_CLIMB_WKG
-const pendingClimbWkg = ref(seedClimbWkg())
-const pendingRiders = ref(tttRiders.value)
-
-onMounted(() => {
-  pendingWeightKg.value = weightKg.value
-  pendingHeightCm.value = heightCm.value
-  pendingPowerW.value = activePowerW.value
-  pendingRiders.value = tttRiders.value
-  pendingClimbWkg.value = seedClimbWkg()
-})
-
-// Power is stored in watts, so committing weight leaves the wattage where it
-// is - only the derived W/kg readout moves.
-const commitWeight = () => setWeightKg(pendingWeightKg.value)
-const commitHeight = () => setHeightCm(pendingHeightCm.value)
-const commitPower = () => props.sprintPower ? setSprintPowerW(pendingPowerW.value) : setPowerW(pendingPowerW.value)
-const commitClimbWkg = () => setTttClimbWkg(pendingClimbWkg.value)
-const commitRiders = () => setTttRiders(pendingRiders.value)
-watch(weightKg, value => pendingWeightKg.value = value)
-watch(heightCm, value => pendingHeightCm.value = value)
-watch(activePowerW, value => pendingPowerW.value = value)
-watch(tttRiders, value => pendingRiders.value = value)
-watch(tttClimbWkg, (value) => {
-  if (value !== undefined) pendingClimbWkg.value = value
-})
+const powerLever = computed(() => props.sprintPower ? sprint : power)
 
 // What the draft lever shows: the draft the ranking is asked for, by the
 // request's own rule.
@@ -289,20 +242,15 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               class="text-xs text-muted"
             >Weight</label>
             <p class="text-md font-semibold font-heading text-highlighted">
-              {{ pendingWeightKg }} <span class="text-sm font-normal text-muted">kg</span>
+              {{ weight.shown }} <span class="text-sm font-normal text-muted">kg</span>
             </p>
           </div>
-          <SettledSlider
+          <LeverSlider
             :id="ids.weight"
-            :model-value="pendingWeightKg"
-            :min="40"
-            :max="130"
-            :step="1"
+            :lever="weight"
             size="sm"
             class="mt-2"
             aria-label="Rider weight in kilograms"
-            @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
-            @commit="commitWeight"
           />
         </div>
         <div>
@@ -312,20 +260,15 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               class="text-xs text-muted"
             >{{ sprintPower ? 'Sprint power' : 'Sustained power' }}</label>
             <p class="text-md font-semibold font-heading text-highlighted">
-              {{ pendingPowerW }} <span class="text-sm font-normal text-muted">W</span>
+              {{ powerLever.shown }} <span class="text-sm font-normal text-muted">W</span>
             </p>
           </div>
-          <SettledSlider
+          <LeverSlider
             :id="ids.power"
-            :model-value="pendingPowerW"
-            :min="powerRange.min"
-            :max="powerRange.max"
-            :step="powerRange.step"
+            :lever="powerLever"
             size="sm"
             class="mt-2"
             aria-label="Rider power in watts"
-            @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
-            @commit="commitPower"
           />
         </div>
         <div>
@@ -335,20 +278,15 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               class="text-xs text-muted"
             >Height</label>
             <p class="text-md font-semibold font-heading text-highlighted">
-              {{ pendingHeightCm }} <span class="text-sm font-normal text-muted">cm</span>
+              {{ height.shown }} <span class="text-sm font-normal text-muted">cm</span>
             </p>
           </div>
-          <SettledSlider
+          <LeverSlider
             :id="ids.height"
-            :model-value="pendingHeightCm"
-            :min="100"
-            :max="220"
-            :step="1"
+            :lever="height"
             size="sm"
             class="mt-2"
             aria-label="Rider height"
-            @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
-            @commit="commitHeight"
           />
         </div>
         <div>
@@ -488,18 +426,13 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             Riders in the paceline
           </p>
           <p class="text-xl font-semibold font-heading text-highlighted">
-            {{ pendingRiders }}
+            {{ riders.shown }}
           </p>
-          <SettledSlider
-            :model-value="pendingRiders"
-            :min="TTT_MIN_RIDERS"
-            :max="TTT_MAX_RIDERS"
-            :step="1"
+          <LeverSlider
+            :lever="riders"
             size="sm"
             class="mt-2"
             aria-label="Number of riders in the paceline"
-            @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
-            @commit="commitRiders"
           />
         </div>
         <div v-if="hasLongClimb">
@@ -507,19 +440,28 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             Team pace on long climbs
           </p>
           <p class="text-xl font-semibold font-heading text-highlighted">
-            {{ pendingClimbWkg.toFixed(1) }} <span class="text-sm font-normal text-muted">W/kg · {{ Math.round(pendingClimbWkg * pendingWeightKg) }} W</span>
+            {{ climbPace.wkg.toFixed(1) }} <span class="text-sm font-normal text-muted">W/kg · {{ climbPace.watts }} W</span>
           </p>
-          <SettledSlider
-            :model-value="pendingClimbWkg"
-            :min="TTT_MIN_CLIMB_WKG"
-            :max="TTT_MAX_CLIMB_WKG"
-            :step="0.1"
+          <LeverSlider
+            :lever="climbPace"
             size="sm"
             class="mt-2"
             aria-label="Team average power on long climbs in watts per kilogram"
-            @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
-            @commit="commitClimbWkg"
           />
+          <!-- As tall whatever it says: two lines on a phone. -->
+          <p class="mt-2 min-h-[1lh] text-xs text-muted max-sm:min-h-[2lh]">
+            <template v-if="climbPace.notSet">
+              Not set – your normal power
+            </template>
+            <button
+              v-else
+              type="button"
+              class="text-primary underline"
+              @click="climbPace.clear()"
+            >
+              Use my normal power
+            </button>
+          </p>
         </div>
         <p class="col-span-2 text-xs text-muted">
           Your power stays your average over a full rotation; the team moves at the speed that combined effort produces.

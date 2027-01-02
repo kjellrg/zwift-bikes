@@ -1,8 +1,8 @@
 import type { DraftMode } from '../../shared/utils/physics/draft'
 import { clampTttClimbWkg, clampTttRiders } from '#shared/utils/physics/draft'
-import { clampPowerW, clampSprintPowerW } from '#shared/utils/riderBounds'
+import { clampHeightCm, clampPowerW, clampSprintPowerW, clampWeightKg } from '#shared/utils/riderBounds'
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
-import { clampHeightCm, clampWeightKg, DEFAULT_PROFILE, type SettingsChanges } from '../utils/storedSettings'
+import { DEFAULT_PROFILE, type SettingsChanges } from '../utils/storedSettings'
 import { useStoredSection } from './useStoredSettings'
 
 // The seeds below are `DEFAULT_PROFILE` (`storedSettings.ts`), which takes
@@ -143,9 +143,8 @@ export function useRiderProfile() {
     keep({ tttRiders: tttRiders.value })
   }
 
-  // Deliberately independent of `powerW`: the pages seed the control from the
-  // rider's normal power the first time it is shown, but once a team climb
-  // pace exists it is never dragged along by later power changes.
+  // Deliberately independent of `powerW`: once a team climb pace exists it is
+  // never dragged along by later power changes. `undefined` clears it.
   function setTttClimbWkg(value: number | undefined) {
     tttClimbWkg.value = clampTttClimbWkg(value)
     keep({ tttClimbWkg: tttClimbWkg.value })

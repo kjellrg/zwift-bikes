@@ -62,4 +62,19 @@ describe('sliderCommit', () => {
     vi.advanceTimersByTime(SLIDER_SETTLE_MS)
     expect(commit).not.toHaveBeenCalled()
   })
+
+  it('settles at the end of every move, after any commit', () => {
+    const calls: string[] = []
+    const slider = sliderCommit(() => calls.push('commit'), () => calls.push('settle'))
+    slider.press()
+    slider.move(75, 80)
+    slider.release()
+    expect(calls).toEqual(['commit', 'settle'])
+    slider.press()
+    slider.move(80, 85)
+    slider.move(85, 80)
+    expect(calls).toHaveLength(2)
+    slider.release()
+    expect(calls).toEqual(['commit', 'settle', 'settle'])
+  })
 })

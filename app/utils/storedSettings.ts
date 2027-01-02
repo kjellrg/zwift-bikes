@@ -17,7 +17,7 @@ import type { DraftMode } from '../../shared/utils/physics/draft'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, clampTttRiders } from '#shared/utils/physics/draft'
 import { DEFAULT_RIDER_INPUTS } from '#shared/utils/recommendQuery'
-import { clampSprintPowerW, storedPowerW } from '#shared/utils/riderBounds'
+import { clampHeightCm, clampSprintPowerW, clampWeightKg, storedPowerW } from '#shared/utils/riderBounds'
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
 import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
 
@@ -62,16 +62,6 @@ export interface StoredProfile {
   tttRiders?: number
   tttClimbWkg?: number
 }
-
-/**
- * Weight bounds, matching the sliders on the route/segment pages. Kept wide
- * enough to cover any realistic Zwift rider but not so wide that a stray digit
- * (7 kg, 750 kg) silently produces nonsense finish times.
- */
-const MIN_WEIGHT_KG = 40
-const MAX_WEIGHT_KG = 130
-export const clampWeightKg = (value: number) => Math.min(MAX_WEIGHT_KG, Math.max(MIN_WEIGHT_KG, Math.round(value)))
-export const clampHeightCm = (value: number) => Math.min(220, Math.max(100, Math.round(value)))
 
 /**
  * The profile and preferences of a rider who has stored nothing, and what a
