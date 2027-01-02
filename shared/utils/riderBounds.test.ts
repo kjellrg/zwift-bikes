@@ -1,5 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { clampPowerW, clampSprintPowerW, storedPowerW } from './riderBounds'
+import { clampHeightCm, clampPowerW, clampSprintPowerW, clampWeightKg, storedPowerW } from './riderBounds'
+
+describe('body clamps', () => {
+  it('clamps weight into its slider range and rounds to whole kilograms', () => {
+    expect(clampWeightKg(39)).toBe(40)
+    expect(clampWeightKg(131)).toBe(130)
+    expect(clampWeightKg(75.4)).toBe(75)
+  })
+
+  it('clamps height into its slider range and rounds to whole centimetres', () => {
+    expect(clampHeightCm(99)).toBe(100)
+    expect(clampHeightCm(221)).toBe(220)
+    expect(clampHeightCm(175.4)).toBe(175)
+  })
+})
 
 describe('power clamps', () => {
   it('clamps into the normal slider range and rounds to whole watts', () => {

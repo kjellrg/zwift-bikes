@@ -24,6 +24,10 @@ export const RIDER_BOUNDS = {
   powerW: { min: 9, max: 3000 }
 } as const
 
+/** The weight and height sliders' own ranges: wide enough for any rider, not for a stray digit. */
+export const WEIGHT_KG_RANGE = { min: 40, max: 130, step: 1 } as const
+export const HEIGHT_CM_RANGE = { min: 100, max: 220, step: 1 } as const
+
 /**
  * The power sliders' own ranges, in watts. Sprint segments get a wider range
  * (and their own persisted value - see `useRiderProfile`): a sprint effort is
@@ -52,6 +56,14 @@ export const DEFAULT_POWER_W = 225
  * make the sprint page's first render meaningless.
  */
 export const DEFAULT_SPRINT_POWER_W = 600
+
+export function clampWeightKg(value: number): number {
+  return Math.min(WEIGHT_KG_RANGE.max, Math.max(WEIGHT_KG_RANGE.min, Math.round(value)))
+}
+
+export function clampHeightCm(value: number): number {
+  return Math.min(HEIGHT_CM_RANGE.max, Math.max(HEIGHT_CM_RANGE.min, Math.round(value)))
+}
 
 export function clampPowerW(value: number): number {
   return Math.min(POWER_W_RANGE.max, Math.max(POWER_W_RANGE.min, Math.round(value)))

@@ -36,8 +36,8 @@ function onFocusout(event: FocusEvent) {
 }
 
 // A press anywhere commits waiting keys, and from the window so that it does
-// before the press moves another slider: an unset climb pace follows the
-// power, and a power saved halfway through the press would move it back.
+// before the press does anything else: what is pressed next then finds the
+// value the keys left already saved.
 onMounted(() => {
   window.addEventListener('pointerdown', leave, true)
   window.addEventListener('pagehide', finish)

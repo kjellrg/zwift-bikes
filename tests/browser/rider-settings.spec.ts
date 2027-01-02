@@ -30,6 +30,12 @@ const riderCard = (page: Page) => page.locator('aside:has(#rider-card-heading)')
 /** The second line of the answer: the rider values and restrictions the time depends on. */
 const assumptions = (page: Page) => page.locator('#ride-answer-assumptions')
 const finishTime = (page: Page) => page.locator('#ride-finish-time')
+const CARD_PACE = 'Team average power on long climbs in watts per kilogram'
+const PROFILE_PACE = 'Team climb pace in watts per kilogram'
+/** The card's line under an unset pace, and its button under a set one. */
+const paceNotSet = (page: Page) => riderCard(page).getByText('Not set – your normal power')
+const clearPace = (page: Page) => riderCard(page).getByRole('button', { name: 'Use my normal power' })
+const profileDialog = (page: Page) => page.getByRole('dialog', { name: 'My Profile' })
 const slider = (page: Page, name: string) => page.getByRole('slider', { name })
 const draftSelect = (page: Page) => page.getByRole('button', { name: 'Draft mode', exact: true })
 /** The summary line's marker; the card has one of its own beside the draft select. */
@@ -133,12 +139,67 @@ test.describe('rider settings', () => {
 
     const team = Number((await rerank(page, () => dragThumb(page, slider(page, 'Number of riders in the paceline'), -40))).query.get('tttRiders'))
     expect(team).toBeLessThan(8)
-    const pace = Number((await rerank(page, () => dragThumb(page, slider(page, 'Team average power on long climbs in watts per kilogram'), 30))).query.get('tttClimbWkg'))
+    // Until a pace is set the card says so, and it moves with the rider's power.
+    await expect(paceNotSet(page)).toBeVisible()
+    await expect(riderCard(page).getByText('W/kg · 225 W')).toBeVisible()
+    await expect(clearPace(page)).toHaveCount(0)
+    const power = Number((await rerank(page, () => dragThumb(page, slider(page, 'Rider power in watts'), 30))).query.get('powerW'))
+    expect(power).toBeGreaterThan(225)
+    await expect(riderCard(page).getByText(`${(power / 75).toFixed(1)} W/kg · ${power} W`)).toBeVisible()
+
+    const pace = Number((await rerank(page, () => dragThumb(page, slider(page, CARD_PACE), 30))).query.get('tttClimbWkg'))
     expect(pace).toBeGreaterThan(0)
+    await expect(paceNotSet(page)).toHaveCount(0)
     await expectExplained(page, { summary: ['TTT paceline'], answer: [`TTT paceline (${team} riders, ${pace.toFixed(1)} W/kg team climb pace);`] })
     // The plan prices its sectors for the same team the answer names.
     await tab(page, 'TTT plan').click()
     await expect(panel(page, 'TTT plan')).toContainText(`${team}-rider paceline, team climb pace ${pace.toFixed(1)} W/kg`)
+
+    const cleared = await rerank(page, () => clearPace(page).click())
+    expect(cleared.query.has('tttClimbWkg')).toBe(false)
+    await expect(paceNotSet(page)).toBeVisible()
+    await expect(riderCard(page).getByText(`W/kg · ${power} W`)).toBeVisible()
+    expect(await storedProfile(page)).not.toHaveProperty('tttClimbWkg')
+  })
+
+  test('shows a pace cleared in the profile as not set in the card underneath', async ({ page }) => {
+    await seedRiderProfile(page, { weightKg: 75, heightCm: 175, powerW: 225, draftMode: 'ttt', tttClimbWkg: 4.2 })
+    await visit(page, ROUTE)
+    await changeRider(page)
+    await expect(riderCard(page).getByText('4.2 W/kg · 315 W')).toBeVisible()
+    await riderCard(page).getByRole('link', { name: 'Edit profile' }).click()
+    const dialog = profileDialog(page)
+    await expect(dialog.getByText('Team climb pace: 4.2 W/kg', { exact: true })).toBeVisible()
+
+    const { query } = await rerank(page, () => dialog.getByRole('button', { name: 'Go back to using my normal power' }).click())
+    expect(query.has('tttClimbWkg')).toBe(false)
+    await expect(dialog.getByText('Team climb pace: 3.0 W/kg (not set – your normal power)')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(paceNotSet(page)).toBeVisible()
+    await expect(riderCard(page).getByText('3.0 W/kg · 225 W')).toBeVisible()
+  })
+
+  test('sets and clears the climb pace in the card for a solo rider on a TTT link', async ({ page }) => {
+    await seedRiderProfile(page, { weightKg: 75, heightCm: 175, powerW: 225, draftMode: 'solo' })
+    await visit(page, `${ROUTE}?draft=ttt`)
+    await changeRider(page)
+
+    // The profile edits the saved draft, so it has no paceline levers to show.
+    await riderCard(page).getByRole('link', { name: 'Edit profile' }).click()
+    const dialog = profileDialog(page)
+    await expect(dialog.getByRole('button', { name: 'Default draft mode', exact: true })).toHaveText('Solo')
+    await expect(dialog.getByRole('slider', { name: 'Riders in the paceline' })).toHaveCount(0)
+    await expect(dialog.getByRole('slider', { name: PROFILE_PACE })).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+
+    await expect(slider(page, 'Number of riders in the paceline')).toBeVisible()
+    const set = await rerank(page, () => dragThumb(page, slider(page, CARD_PACE), 30))
+    expect(Number(set.query.get('tttClimbWkg'))).toBeGreaterThan(0)
+    const cleared = await rerank(page, () => clearPace(page).click())
+    expect(cleared.query.has('tttClimbWkg')).toBe(false)
+    await expect(paceNotSet(page)).toBeVisible()
   })
 
   test('keeps a link\'s draft mode for the visit - marked, carried to the next page, restorable - and never stores it', async ({ page }) => {

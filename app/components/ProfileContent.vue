@@ -1,8 +1,6 @@
 <script setup lang="ts">
 import type { BikeCategory } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
-import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
-import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
 import { SETTINGS_REFUSED_MESSAGE, type BriefingVisibility } from '../utils/storedSettings'
 
 // Shared by `ProfileModal.vue` (in-app UX) and `pages/profile.vue` (the
@@ -12,7 +10,8 @@ import { SETTINGS_REFUSED_MESSAGE, type BriefingVisibility } from '../utils/stor
 // header and would mark whatever page the modal happens to be open on as
 // noindex. That call stays on `pages/profile.vue`.
 
-const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode, savedDraftMode, tttRiders, tttClimbWkg, setWeightKg, setHeightCm, setPowerW, setSprintPowerW, setDefaultUnownedLevel, setDraftMode, setTttRiders, setTttClimbWkg } = useRiderProfile()
+const { weightKg, powerW, defaultUnownedLevel, savedDraftMode, tttClimbWkg, setDefaultUnownedLevel, setDraftMode } = useRiderProfile()
+const { weight, height, power, sprintPower, riders, climbPace } = useRiderLevers()
 // Bike category is a display filter rather than a rider attribute, so it
 // lives in `usePreferences` alongside the other filters - but it's set here,
 // because it's a default the rider picks once, not a per-route toggle.
@@ -21,48 +20,6 @@ const { weightKg, heightCm, powerW, sprintPowerW, defaultUnownedLevel, draftMode
 // default. Choosing here moves both, which also ends the link's override.
 const { savedBikeCategory, showUpcomingRaces, showBriefings, setBikeCategory, setShowUpcomingRaces, setShowBriefings } = usePreferences()
 const settingsRefused = useSettingsRefused()
-// Registered after the composables above, whose own hooks read storage first.
-onMounted(() => {
-  pendingWeightKg.value = weightKg.value
-  pendingHeightCm.value = heightCm.value
-  pendingPowerW.value = powerW.value
-  pendingSprintPowerW.value = sprintPowerW.value
-  pendingRiders.value = tttRiders.value
-  pendingClimbWkg.value = climbSliderWkg.value
-})
-
-// EVERY slider here commits once the rider is done with it (`SettledSlider`),
-// never per step, and every one of them needs to: the modal opens over route, segment
-// and event pages, where `useRecommendRequest` refetches from one watcher on
-// the serialised query, and weight, height, power, draft mode, TTT riders
-// and team climb pace are all part of it. A per-tick commit therefore writes
-// localStorage and fires a recommend request per step crossed - dragging
-// weight 75->100 kg costs 25 of each (issue #155). Same pending-ref shape as
-// `RiderCard.vue`, deliberately written out per control rather
-// than abstracted: the climb-pace one below has its own seeding and
-// undefined-guard rules that a shared helper would have to special-case.
-const pendingWeightKg = ref(weightKg.value)
-const pendingHeightCm = ref(heightCm.value)
-const pendingPowerW = ref(powerW.value)
-const pendingSprintPowerW = ref(sprintPowerW.value)
-// Power is stored in watts, so committing weight leaves the wattage exactly
-// where it is - only the derived W/kg readout moves.
-const commitWeight = () => setWeightKg(pendingWeightKg.value)
-const commitHeight = () => setHeightCm(pendingHeightCm.value)
-const commitPower = () => setPowerW(pendingPowerW.value)
-const commitSprintPower = () => setSprintPowerW(pendingSprintPowerW.value)
-watch(weightKg, (value) => {
-  pendingWeightKg.value = value
-})
-watch(heightCm, (value) => {
-  pendingHeightCm.value = value
-})
-watch(powerW, (value) => {
-  pendingPowerW.value = value
-})
-watch(sprintPowerW, (value) => {
-  pendingSprintPowerW.value = value
-})
 
 const defaultUnownedLevelOptions = [0, 1, 2, 3, 4, 5].map(level => ({ label: level === 0 ? 'Stage 0 (stock, just unlocked)' : `Stage ${level}`, value: level }))
 const bikeCategoryOptions: { label: string, value: BikeCategory | 'all' }[] = BIKE_CATEGORY_FILTERS
@@ -77,29 +34,7 @@ const briefingOptions: { label: string, value: BriefingVisibility }[] = [
 // the button's left edge.
 const selectContent = { align: 'start' } as const
 const selectUi = { content: 'min-w-fit' }
-// Where the climb slider sits. Once a team pace is stored that is what it
-// shows; until then it tracks the rider's normal power, so the control starts
-// at a sensible place without the profile actually claiming a value - which is
-// what keeps "untouched" meaning "ride climbs at your normal power".
-const climbSliderWkg = computed(() => tttClimbWkg.value ?? clampTttClimbWkg(powerW.value / weightKg.value) ?? TTT_MIN_CLIMB_WKG)
-
-const pendingRiders = ref(tttRiders.value)
-const commitRiders = () => setTttRiders(pendingRiders.value)
-watch(tttRiders, (value) => {
-  pendingRiders.value = value
-})
-
-// Watching the computed rather than `tttClimbWkg` keeps the untouched-state
-// behaviour intact: while no pace is stored the slider tracks the rider's
-// normal power, so moving the power slider in this same modal still carries
-// it along. Once a pace is stored the computed is just that value.
-const pendingClimbWkg = ref(climbSliderWkg.value)
-const commitClimbWkg = () => setTttClimbWkg(pendingClimbWkg.value)
-watch(climbSliderWkg, (value) => {
-  pendingClimbWkg.value = value
-})
-
-// Derived from the committed value, not the pending one - the readout is a
+// Derived from the committed value, not the moving one - the readout is a
 // profile fact and should match what route pages will actually rank with.
 const powerWkg = computed(() => powerW.value / weightKg.value)
 
@@ -151,19 +86,14 @@ const tttClimbLabelId = useId()
         <label
           :id="weightLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >Rider weight: {{ pendingWeightKg }} kg</label>
-        <SettledSlider
-          :model-value="pendingWeightKg"
-          :min="40"
-          :max="130"
-          :step="1"
+        >Rider weight: {{ weight.shown }} kg</label>
+        <LeverSlider
+          :lever="weight"
           aria-label="Rider weight in kilograms"
           :aria-describedby="weightLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
-          @commit="commitWeight"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>40 kg</span><span>130 kg</span>
+          <span>{{ weight.min }} kg</span><span>{{ weight.max }} kg</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           Weight drives gravity on climbs and, with height, the drag estimate. Changing it keeps your power in watts – only the derived W/kg moves.
@@ -174,19 +104,14 @@ const tttClimbLabelId = useId()
         <label
           :id="heightLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >Rider height: {{ pendingHeightCm }} cm</label>
-        <SettledSlider
-          :model-value="pendingHeightCm"
-          :min="100"
-          :max="220"
-          :step="1"
+        >Rider height: {{ height.shown }} cm</label>
+        <LeverSlider
+          :lever="height"
           aria-label="Rider height in centimetres"
           :aria-describedby="heightLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
-          @commit="commitHeight"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>100 cm</span><span>220 cm</span>
+          <span>{{ height.min }} cm</span><span>{{ height.max }} cm</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           Height affects the aerodynamic drag estimate used by the physics model.
@@ -197,19 +122,14 @@ const tttClimbLabelId = useId()
         <label
           :id="powerLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >Race power (FTP): {{ pendingPowerW }} W</label>
-        <SettledSlider
-          :model-value="pendingPowerW"
-          :min="POWER_W_RANGE.min"
-          :max="POWER_W_RANGE.max"
-          :step="POWER_W_RANGE.step"
+        >Race power (FTP): {{ power.shown }} W</label>
+        <LeverSlider
+          :lever="power"
           aria-label="Race power in watts"
           :aria-describedby="powerLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
-          @commit="commitPower"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>{{ POWER_W_RANGE.min }} W</span><span>{{ POWER_W_RANGE.max }} W</span>
+          <span>{{ power.min }} W</span><span>{{ power.max }} W</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           The sustained power recommendations are ranked at. It is the same stored value as the Power slider on route, segment and event pages – change it in either place and both move.
@@ -220,19 +140,14 @@ const tttClimbLabelId = useId()
         <label
           :id="sprintPowerLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >Sprint power: {{ pendingSprintPowerW }} W</label>
-        <SettledSlider
-          :model-value="pendingSprintPowerW"
-          :min="SPRINT_POWER_W_RANGE.min"
-          :max="SPRINT_POWER_W_RANGE.max"
-          :step="SPRINT_POWER_W_RANGE.step"
+        >Sprint power: {{ sprintPower.shown }} W</label>
+        <LeverSlider
+          :lever="sprintPower"
           aria-label="Sprint power in watts"
           :aria-describedby="sprintPowerLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingSprintPowerW = sliderValue(value, pendingSprintPowerW) }"
-          @commit="commitSprintPower"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>{{ SPRINT_POWER_W_RANGE.min }} W</span><span>{{ SPRINT_POWER_W_RANGE.max }} W</span>
+          <span>{{ sprintPower.min }} W</span><span>{{ sprintPower.max }} W</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           What you can hold for a short all-out effort. Sprint segment pages rank with this instead of your race power – the two are stored separately, so cranking one never drags the other along.
@@ -356,25 +271,20 @@ const tttClimbLabelId = useId()
       </div>
 
       <div
-        v-if="draftMode === 'ttt'"
+        v-if="savedDraftMode === 'ttt'"
         class="[&>*]:max-w-md"
       >
         <label
           :id="tttRidersLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >TTT riders: {{ pendingRiders }}</label>
-        <SettledSlider
-          :model-value="pendingRiders"
-          :min="TTT_MIN_RIDERS"
-          :max="TTT_MAX_RIDERS"
-          :step="1"
+        >TTT riders: {{ riders.shown }}</label>
+        <LeverSlider
+          :lever="riders"
           aria-label="Riders in the paceline"
           :aria-describedby="tttRidersLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
-          @commit="commitRiders"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>{{ TTT_MIN_RIDERS }} riders</span><span>{{ TTT_MAX_RIDERS }} riders</span>
+          <span>{{ riders.min }} riders</span><span>{{ riders.max }} riders</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           How many riders rotate in the paceline. Per-position draft stops improving past the 4th wheel, but team size keeps mattering: in a bigger team you spend a smaller share of the time on the front, which is where all the cost is.
@@ -382,25 +292,20 @@ const tttClimbLabelId = useId()
       </div>
 
       <div
-        v-if="draftMode === 'ttt'"
+        v-if="savedDraftMode === 'ttt'"
         class="[&>*]:max-w-md"
       >
         <label
           :id="tttClimbLabelId"
           class="mb-1.5 block text-sm font-medium text-highlighted"
-        >Team climb pace: {{ pendingClimbWkg.toFixed(1) }} W/kg{{ tttClimbWkg === undefined ? ' (not set – your normal power)' : '' }}</label>
-        <SettledSlider
-          :model-value="pendingClimbWkg"
-          :min="TTT_MIN_CLIMB_WKG"
-          :max="TTT_MAX_CLIMB_WKG"
-          :step="0.1"
+        >Team climb pace: {{ climbPace.wkg.toFixed(1) }} W/kg{{ climbPace.notSet ? ' (not set – your normal power)' : '' }}</label>
+        <LeverSlider
+          :lever="climbPace"
           aria-label="Team climb pace in watts per kilogram"
           :aria-describedby="tttClimbLabelId"
-          @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
-          @commit="commitClimbWkg"
         />
         <div class="mt-1 flex justify-between text-xs text-muted">
-          <span>{{ TTT_MIN_CLIMB_WKG }} W/kg</span><span>{{ TTT_MAX_CLIMB_WKG }} W/kg</span>
+          <span>{{ climbPace.min }} W/kg</span><span>{{ climbPace.max }} W/kg</span>
         </div>
         <p class="mt-1.5 text-sm text-toned">
           What the team averages on stretches slow enough that the rotation stops (roughly 2.5+ minutes below ~21 km/h), where drafting gives almost nothing. <template v-if="tttClimbWkg === undefined">
@@ -409,7 +314,7 @@ const tttClimbLabelId = useId()
             Set independently of your FTP: changing your power above won't move it. <button
               type="button"
               class="text-primary underline"
-              @click="setTttClimbWkg(undefined)"
+              @click="climbPace.clear()"
             >
               Go back to using my normal power
             </button>.
