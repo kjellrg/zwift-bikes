@@ -119,8 +119,6 @@ const current = shallowRef<ExampleCard>()
 const card = computed(() => current.value ?? prerendered.value ?? undefined)
 
 onMounted(async () => {
-  profile.load()
-  preferences.load()
   await loadSiteFlags()
   const today = new Date().toISOString().slice(0, 10)
   const stored = profile.hasStoredProfile.value

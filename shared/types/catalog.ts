@@ -20,7 +20,7 @@ export type BikeCategory = 'standard' | 'tt' | 'gravel' | 'handbike' | 'funbike'
 /**
  * Everything the pages' category filter can hold: each garage category plus
  * `all`, in the order the category selects list them. The one list that the
- * stored preference (`usePreferences.load()`), a shared view's `?category=`
+ * stored preference (`parsePreferences`), a shared view's `?category=`
  * (`app/utils/sharedView.ts`) and the selects themselves validate or render
  * from - untrusted input arrives through the first two, and a value none of
  * them recognise would otherwise reach the recommend endpoints as a category

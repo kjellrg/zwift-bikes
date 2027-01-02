@@ -151,6 +151,10 @@ _Avoid_: race type, event format, ride rules, race rules
 The frames and wheels a rider has told the site they own, with an upgrade stage per frame. It lives only in the rider's own browser, like the profile: no account, and nothing is kept on a server. It reaches another device only when the rider carries it there in a Settings code. Ranking pages read it through Garage fallback, and a garage change refreshes what is already on screen rather than starting the list over, because the controls that change it sit on the results themselves. The garage is edited in an Overlay or on its own page; both edit the same thing.
 _Avoid_: owned bikes, my bikes, inventory, collection
 
+**Stored settings**:
+The rider's Garage, profile and preferences as kept in their browser. A change is saved into what is stored at that moment, so two tabs don't undo each other, and an open tab reads them again when the rider returns to it. What the browser refuses to save lasts for the visit, and the site says so.
+_Avoid_: stored rider
+
 **Settings code**:
 A rider's Garage, profile and preferences packed into one string (`zb1.…`) they copy on one device and paste on another, or carry as a settings link - the site's address with the code after `#import=`, which never reaches the server. It is the whole payload, not a key to something stored, so nothing is kept anywhere but the two browsers. Importing one always asks first, shows what is coming in, and replaces all three rather than merging them; it is checked by the same rules a stored setting is loaded by, so a code can carry nothing a stored setting couldn't. It holds the rider's weight, height and power, so it is meant for the rider's own devices, not for sharing a setup. Saved somewhere, it is also the rider's backup: pasting it back restores the settings as they were when it was copied, since a code never updates itself.
 _Avoid_: export, backup file, sync, share code

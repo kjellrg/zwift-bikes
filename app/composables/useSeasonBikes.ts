@@ -53,7 +53,7 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
   const failed = useState<Record<string, true>>('season-bikes-failed', () => ({}))
   /** When a throttled rider may ask again. One for every season, as the limit is. */
   const retryAt = useState<number | undefined>('season-bikes-retry-at', () => undefined)
-  const { inputs, load } = useRiderInputs()
+  const { inputs } = useRiderInputs()
   const { hasStoredProfile } = useRiderProfile()
 
   const readStore = () => parseSeasonBikesStore(parseStoredJson(readStoredItem(SEASON_BIKES_STORAGE_KEY)), version)
@@ -226,7 +226,6 @@ export function useSeasonBikes(seasonSlug: string, races: () => EventRace[]) {
     rankable.value.map(entry => [entry.slug, store.value.answers[keyOf(entry.slug)] ?? undefined]))))
 
   onMounted(() => {
-    load()
     loadStore()
     armRetry()
     // Back on settings already answered for: those are now what was last asked.

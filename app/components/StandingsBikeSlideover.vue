@@ -44,11 +44,8 @@ watch([open, standingsBike], ([isOpen]) => {
   if (isOpen) loadFrame()
 }, { immediate: true })
 
-const { owned, load: loadGarage, setOwned } = useGarage()
+const { owned, setOwned } = useGarage()
 const { defaultUnownedLevel } = useRiderProfile()
-watch(open, (isOpen) => {
-  if (isOpen) loadGarage()
-}, { immediate: true })
 const ownedLevel = computed(() => frame.value ? owned.value[frame.value.id] : undefined)
 const isOwned = computed(() => ownedLevel.value !== undefined)
 

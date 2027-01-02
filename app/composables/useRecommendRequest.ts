@@ -112,7 +112,7 @@ export interface RecommendRequestOptions {
 
 /**
  * The recommendation request behind the route, segment and race pages: the
- * stored rider state it is built from, the one fetch that answers it, the
+ * Stored settings it is built from, the one fetch that answers it, the
  * cache contract that decides when that fetch reaches the network, and the
  * results list it feeds.
  *
@@ -149,7 +149,7 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
   // `RiderProfileControls` folded behind it - and `RideEquipmentFilters`,
   // which every ranking page mounts and which bind and persist the same
   // `useState`-backed state this reads.
-  const { inputs, load: loadRiderInputs } = useRiderInputs(() => bikeSearchDebounced.value)
+  const { inputs } = useRiderInputs(() => bikeSearchDebounced.value)
   const query = computed(() => buildRecommendQuery(inputs.value, currentRide.value))
   const serializedQuery = computed(() => serializeRecommendQuery(query.value))
 
@@ -400,18 +400,6 @@ export function useRecommendRequest(ride: () => Ride | undefined, options: Recom
     const kind = recommendChangeKind(lastRequest, next)
     lastRequest = next
     if (kind !== 'none') refresh()
-  })
-
-  onMounted(() => {
-    // The two control components load these themselves, but they aren't
-    // always mounted - a race group with no catalog route renders neither -
-    // and the query wants the rider's stored state regardless. The profile
-    // and preferences read storage once per app lifetime and return on
-    // every later call; the garage re-reads but guards with a JSON-equality
-    // check. Either way a repeat call assigns nothing, so running them from
-    // every mount costs nothing, fires no refetch, and cannot undo a value
-    // `useSharedView` assigned for the visit.
-    loadRiderInputs()
   })
 
   /**

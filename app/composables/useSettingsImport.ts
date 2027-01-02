@@ -30,8 +30,8 @@ export function useSettingsImport() {
   }
 
   /**
-   * Writes, then reloads: every composable reads storage once per app
-   * lifetime, so a reload is what picks the new records up. Storage that
+   * Writes, then reloads: this tab has already read storage, so a reload is
+   * what puts the new records on screen. Storage that
    * refuses the write (private mode, blocked site data) is said so, rather
    * than reloading into the old settings as if the import had worked.
    */

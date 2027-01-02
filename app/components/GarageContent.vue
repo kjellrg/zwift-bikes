@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { ClassifiedBikeFrame, Wheelset } from '../../shared/types/catalog'
 import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
+import { SETTINGS_REFUSED_MESSAGE } from '../utils/storedSettings'
 
 // Shared by `GarageModal.vue` (in-app UX) and `pages/garage.vue` (the
 // deep-linkable copy). Keep this component free of modal-specific markup so
@@ -16,12 +17,12 @@ withDefaults(defineProps<{ headingLevel?: 2 | 3 }>(), { headingLevel: 2 })
 const {
   owned,
   ownedWheels,
-  load,
   setOwned,
   isOwned,
   setWheelOwned,
   isWheelOwned
 } = useGarage()
+const settingsRefused = useSettingsRefused()
 // A plain `<a>` with a real `href` for the same reason as `AboutContent`'s
 // report link: a router link here would navigate underneath the Garage Overlay.
 const { openProfileFromGarage } = useOverlays()
@@ -132,10 +133,9 @@ const {
   ownedKeys: () => Object.keys(ownedWheels.value)
 })
 
-// The stored garage is only readable once mounted, after the lists above may
-// already have been built from the catalog.
+// The stored garage may only be read at the mount, after the lists above were
+// built from the catalog. Registered after `useGarage`, whose hook reads first.
 onMounted(() => {
-  load()
   snapshotOwnedFrames()
   snapshotOwnedWheels()
 })
@@ -216,15 +216,27 @@ const activeTab = ref('bikes')
       performance.
     </p>
 
-    <SiteNotice title="Stored on this device only">
-      <p>
-        Your garage is saved in this browser's local storage – there's no account system. To use it on another device or browser, or to keep a backup, copy a settings code from your <a
-          href="/profile"
-          class="underline decoration-rule-strong hover:text-highlighted"
-          @click="openProfileFromGarage"
-        >Profile</a>.
-      </p>
-    </SiteNotice>
+    <!-- A live region, so a refused save is announced where the notice changes. -->
+    <div role="status">
+      <SiteNotice
+        v-if="settingsRefused"
+        tone="warning"
+      >
+        <p>{{ SETTINGS_REFUSED_MESSAGE }}</p>
+      </SiteNotice>
+      <SiteNotice
+        v-else
+        title="Stored on this device only"
+      >
+        <p>
+          Your garage is saved in this browser's local storage – there's no account system. To use it on another device or browser, or to keep a backup, copy a settings code from your <a
+            href="/profile"
+            class="underline decoration-rule-strong hover:text-highlighted"
+            @click="openProfileFromGarage"
+          >Profile</a>.
+        </p>
+      </SiteNotice>
+    </div>
 
     <UTabs
       v-model="activeTab"

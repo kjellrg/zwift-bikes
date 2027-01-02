@@ -6,6 +6,7 @@ import { BIKE_CATEGORY_FILTERS } from '#shared/types/catalog'
 import { clampTttClimbWkg, TTT_MAX_CLIMB_WKG, TTT_MAX_RIDERS, TTT_MIN_CLIMB_WKG, TTT_MIN_RIDERS } from '#shared/utils/physics/draft'
 import { POWER_W_RANGE, SPRINT_POWER_W_RANGE } from '#shared/utils/riderBounds'
 import type { AppliedRiderInputs, AssignedBike } from '../utils/recommendRequest'
+import { SETTINGS_REFUSED_MESSAGE } from '../utils/storedSettings'
 import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/sharedView'
 
 /**
@@ -35,11 +36,10 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * own choice (`v-model:draft-choice`), so the stored draft mode is neither
  * shown nor changed there.
  *
- * `load()` runs here, in the child's `onMounted` - which fires before the
- * page's - immediately followed by the pending-slider seeding, preserving
- * the load-then-seed order the old slider box kept: a stored profile with a
- * different power but no committed team climb pace still seeds the climb
- * slider from the loaded power, not the default.
+ * The pending-slider values are seeded in `onMounted`, after the composables'
+ * own hooks have read storage: a stored profile with a different power but no
+ * committed team climb pace seeds the climb slider from the stored power, not
+ * the default.
  */
 const props = withDefaults(defineProps<{
   /** Whether the card starts as one line, its levers behind "Change rider" - see `useRiderFold`. */
@@ -88,10 +88,11 @@ const leadInLabel = computed(() => {
 
 const {
   weightKg, heightCm, powerW, sprintPowerW, draftMode, draftModeFromLink, tttRiders, tttClimbWkg, hasStoredProfile,
-  load: loadRiderProfile, setWeightKg, setPowerW, setSprintPowerW, setHeightCm, setDraftMode, restoreDraftMode, setTttRiders, setTttClimbWkg
+  setWeightKg, setPowerW, setSprintPowerW, setHeightCm, setDraftMode, restoreDraftMode, setTttRiders, setTttClimbWkg
 } = useRiderProfile()
-const { bikeCategory, categoryFromLink, load: loadPreferences, setBikeCategory, restoreBikeCategory } = usePreferences()
+const { bikeCategory, categoryFromLink, setBikeCategory, restoreBikeCategory } = usePreferences()
 const { openProfile } = useOverlays()
+const settingsRefused = useSettingsRefused()
 
 const activePowerW = computed(() => props.sprintPower ? sprintPowerW.value : powerW.value)
 const powerRange = computed(() => props.sprintPower ? SPRINT_POWER_W_RANGE : POWER_W_RANGE)
@@ -111,8 +112,6 @@ const pendingClimbWkg = ref(seedClimbWkg())
 const pendingRiders = ref(tttRiders.value)
 
 onMounted(() => {
-  loadRiderProfile()
-  loadPreferences()
   pendingWeightKg.value = weightKg.value
   pendingHeightCm.value = heightCm.value
   pendingPowerW.value = activePowerW.value
@@ -262,6 +261,16 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
         class="mt-1.5 text-sm text-warning"
       >
         Default rider. Set yours and every time on the site updates.
+      </p>
+      <!-- Folded, the line that says where the rider is stored is hidden with
+           the levers, and a bike added from a row below can still be refused.
+           Empty, it takes no room, and stays a region that can announce. -->
+      <p
+        v-if="closed"
+        :class="settingsRefused ? 'w-full text-xs text-warning' : 'sr-only'"
+        role="status"
+      >
+        {{ settingsRefused ? SETTINGS_REFUSED_MESSAGE : '' }}
       </p>
     </div>
 
@@ -538,7 +547,14 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           aria-hidden="true"
         />
         {{ refreshing ? 'Updating the times…' : 'Times update when you let go' }}
-        <span class="ml-1.5">{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
+        <span
+          v-if="settingsRefused"
+          class="text-warning"
+        >{{ SETTINGS_REFUSED_MESSAGE }}</span>
+        <span
+          v-else
+          class="ml-1.5"
+        >{{ hasStoredProfile ? 'Stored in this browser only' : 'Set your profile to keep these in this browser' }}</span>
       </p>
     </div>
   </aside>

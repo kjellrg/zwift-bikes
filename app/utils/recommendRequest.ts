@@ -208,8 +208,8 @@ export interface RecommendRequest {
  * - `refresh` - anything else, including the endpoint. Every other control
  *   sits ABOVE the list, where the rider already is, so the list resets to
  *   page one.
- * - `none` - nothing moved. A fresh visitor's `load()` reading back the
- *   defaults it already holds must not cost a request.
+ * - `none` - nothing moved. Reading back the defaults a fresh visitor
+ *   already holds must not cost a request.
  */
 export function recommendChangeKind(previous: RecommendRequest, next: RecommendRequest): 'none' | 'reload' | 'refresh' {
   if (previous.endpoint !== next.endpoint) return 'refresh'

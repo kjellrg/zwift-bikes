@@ -119,7 +119,9 @@ test.describe('rider profile', () => {
     expect(typeof written.weightKg).toBe('number')
     expect(written.weightKg as number).toBeGreaterThanOrEqual(40)
     expect(written.weightKg as number).toBeLessThan(130)
-    expect(written.powerW).toBe(225)
+    // A change saves the value that changed into the record as it is, so the
+    // unusable power stays as stored: the default on screen is not written.
+    expect(written.powerW).toBe('abc')
 
     // Reading the profile and the garage leaves both exactly as they were:
     // this slice renamed the words around the upgrade stage, never the

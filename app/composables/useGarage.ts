@@ -1,9 +1,13 @@
 import { toUpgradeStage } from '#shared/utils/upgradeStage'
-import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
-import { parseGarage, parseGarageWheels, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, type StoredGarage, type StoredGarageWheels } from '../utils/storedSettings'
+import type { StoredGarage, StoredGarageWheels } from '../utils/storedSettings'
+import { useStoredSection } from './useStoredSettings'
 
-const STORAGE_KEY = SETTINGS_STORAGE_KEYS.garage
-const WHEELS_STORAGE_KEY = SETTINGS_STORAGE_KEYS.wheels
+/** The same keys with the same values, in any order. */
+function sameEntries(a: object, b: object) {
+  const entries = Object.entries(a)
+  return entries.length === Object.keys(b).length
+    && entries.every(([key, value]) => (b as Record<string, unknown>)[key] === value)
+}
 
 /**
  * Tracks which bike frames the user says they own, and at what upgrade
@@ -18,38 +22,22 @@ export function useGarage() {
   const owned = useState<StoredGarage>('garage-owned', () => ({}))
   const ownedWheels = useState<StoredGarageWheels>('garage-owned-wheels', () => ({}))
 
-  function persist() {
-    if (!import.meta.client) return
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(owned.value))
-    localStorage.setItem(WHEELS_STORAGE_KEY, JSON.stringify(ownedWheels.value))
-  }
-
-  /** Only reassigns when the stored content actually differs from current state - a fresh object
-   * reference on every call (even when the content is identical, e.g. an empty garage) would trigger
-   * any watcher on `owned`/`ownedWheels` needlessly on every mount. Both records are validated by
-   * the parsers in `storedSettings.ts`, which a settings import shares. */
-  function load() {
-    if (!import.meta.client) return
-    const nextOwned = parseGarage(parseStoredJson(readStoredItem(STORAGE_KEY)))
-    if (JSON.stringify(nextOwned) !== JSON.stringify(owned.value)) owned.value = nextOwned
-    const storedWheels = parseGarageWheels(parseStoredJson(readStoredItem(WHEELS_STORAGE_KEY)))
-    // A wheel the game renamed is stored under its old key; move it to the
-    // new one and write the garage back, so the rename costs no rider a wheel.
-    const nextOwnedWheels = migrateWheelsetKeys(storedWheels)
-    if (JSON.stringify(nextOwnedWheels) !== JSON.stringify(ownedWheels.value)) ownedWheels.value = { ...nextOwnedWheels }
-    if (nextOwnedWheels !== storedWheels) persist()
-  }
+  // Assigned only when the content differs: a new object with the same bikes
+  // would refetch every ranking.
+  const frames = useStoredSection('garage', (stored) => {
+    if (!sameEntries(stored, owned.value)) owned.value = stored
+  })
+  const wheels = useStoredSection('wheels', (stored) => {
+    if (!sameEntries(stored, ownedWheels.value)) ownedWheels.value = stored
+  })
 
   /** Marks a frame as owned at the given level (0-5), or removes it when `level` is null. */
   function setOwned(frameId: number, level: number | null) {
-    if (level === null) {
-      const next = { ...owned.value }
-      const remaining = Object.fromEntries(Object.entries(next).filter(([id]) => Number(id) !== frameId))
-      owned.value = remaining
-    } else {
-      owned.value = { ...owned.value, [frameId]: toUpgradeStage(level) }
-    }
-    persist()
+    const stage = level === null ? undefined : toUpgradeStage(level)
+    owned.value = stage === undefined
+      ? Object.fromEntries(Object.entries(owned.value).filter(([id]) => Number(id) !== frameId))
+      : { ...owned.value, [frameId]: stage }
+    frames.save({ [frameId]: stage })
   }
 
   function isOwned(frameId: number): boolean {
@@ -64,12 +52,12 @@ export function useGarage() {
       const remaining = Object.fromEntries(Object.entries(ownedWheels.value).filter(([k]) => k !== key))
       ownedWheels.value = remaining
     }
-    persist()
+    wheels.save({ [key]: isOwnedValue || undefined })
   }
 
   function isWheelOwned(key: string): boolean {
     return key in ownedWheels.value
   }
 
-  return { owned, ownedWheels, load, setOwned, isOwned, setWheelOwned, isWheelOwned }
+  return { owned, ownedWheels, setOwned, isOwned, setWheelOwned, isWheelOwned }
 }
