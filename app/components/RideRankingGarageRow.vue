@@ -3,8 +3,8 @@ import type { GarageRow } from '../utils/garageRow'
 
 /**
  * The Garage row where the rider's fastest setup is on none of the rows on
- * screen (see **Garage row** in `CONTEXT.md`). A `tfoot`, not a ranked row:
- * it has no rank and no controls, and is not read out as the next place.
+ * screen (see **Garage row** in `CONTEXT.md`). It stands among the ranked rows
+ * by its time, but has no rank and no controls.
  */
 defineProps<{
   row: Extract<GarageRow, { kind: 'extra' }>
@@ -16,7 +16,7 @@ defineProps<{
 </script>
 
 <template>
-  <tfoot
+  <tbody
     role="rowgroup"
     class="border-b border-default"
     :class="!allColumns && 'max-md:block'"
@@ -85,5 +85,5 @@ defineProps<{
         :class="!allColumns && 'max-md:hidden'"
       />
     </tr>
-  </tfoot>
+  </tbody>
 </template>

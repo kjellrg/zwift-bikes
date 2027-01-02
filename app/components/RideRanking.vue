@@ -74,6 +74,13 @@ function axisFor(combo: ComboScore): { position: number, beyond: boolean } {
   if (combo.finishTimeSec === undefined || props.ranking.fastestTimeSec === undefined) return { position: 0, beyond: false }
   return gapAxisPosition(combo.finishTimeSec - props.ranking.fastestTimeSec, axisMax.value)
 }
+// The rows in the order they are drawn. The Garage row takes no rank, so the
+// ranked rows count on past it.
+const rows = computed(() => {
+  const ranked = props.ranking.combos.map((combo, index) => ({ kind: 'ranked' as const, combo, rank: index + 1 }))
+  const own = garage.value
+  return own?.kind === 'extra' ? [...ranked.slice(0, own.at), own, ...ranked.slice(own.at)] : ranked
+})
 const garageAxis = computed(() => gapAxisPosition(garage.value?.gapSec ?? 0, axisMax.value))
 const garageAxisText = computed(() => garage.value?.kind === 'extra'
   ? gapAxisValueText(garage.value.gap, axisMax.value)
@@ -339,30 +346,34 @@ const headingId = useId()
             </th>
           </tr>
         </thead>
-        <RideRankingRow
-          v-for="(combo, index) in ranking.combos"
-          :key="comboKey(combo)"
-          :combo="combo"
-          :rank="index + 1"
-          :ranking="ranking"
-          :open="openKey === comboKey(combo)"
-          :compared="selected.includes(comboKey(combo))"
-          :compare-disabled="compareFull && !selected.includes(comboKey(combo))"
-          :position="axisFor(combo).position"
-          :beyond="axisFor(combo).beyond"
-          :axis-max="axisMax"
-          :all-columns="allColumns"
-          :yours="garage?.kind === 'marked' && garage.key === comboKey(combo)"
-          @toggle="toggleRow(combo)"
-          @toggle-compare="toggleCompare(combo)"
-        />
-        <RideRankingGarageRow
-          v-if="garage?.kind === 'extra'"
-          :row="garage"
-          :position="garageAxis.position"
-          :value-text="garageAxisText"
-          :all-columns="allColumns"
-        />
+        <template
+          v-for="row in rows"
+          :key="row.kind === 'ranked' ? comboKey(row.combo) : 'garage'"
+        >
+          <RideRankingRow
+            v-if="row.kind === 'ranked'"
+            :combo="row.combo"
+            :rank="row.rank"
+            :ranking="ranking"
+            :open="openKey === comboKey(row.combo)"
+            :compared="selected.includes(comboKey(row.combo))"
+            :compare-disabled="compareFull && !selected.includes(comboKey(row.combo))"
+            :position="axisFor(row.combo).position"
+            :beyond="axisFor(row.combo).beyond"
+            :axis-max="axisMax"
+            :all-columns="allColumns"
+            :yours="garage?.kind === 'marked' && garage.key === comboKey(row.combo)"
+            @toggle="toggleRow(row.combo)"
+            @toggle-compare="toggleCompare(row.combo)"
+          />
+          <RideRankingGarageRow
+            v-else
+            :row="row"
+            :position="garageAxis.position"
+            :value-text="garageAxisText"
+            :all-columns="allColumns"
+          />
+        </template>
       </table>
     </div>
     <p

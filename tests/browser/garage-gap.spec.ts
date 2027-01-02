@@ -244,19 +244,52 @@ test.describe('the Garage panel', () => {
 
 test.describe('the Garage row', () => {
   const table = (page: Page) => page.getByRole('table', { name: 'Ranked setups' })
-  const yours = (page: Page) => table(page).locator('tfoot tr')
+  const yours = (page: Page) => table(page).locator('tbody', { hasText: 'Yours:' })
+  /** Every row on screen in order: its printed gap in seconds, and whether it is the Garage row. */
+  const gaps = (page: Page) => table(page).locator('tbody').evaluateAll(bodies => bodies.map((body) => {
+    const text = body.querySelectorAll('td')[2]!.innerText.trim()
+    const [minutes, seconds] = text.includes(':') ? text.replace('+', '').split(':') : ['0', text.replace(/[^\d.]/g, '')]
+    return { own: body.textContent!.includes('Yours:'), sec: Number(minutes) * 60 + Number(seconds) }
+  }))
 
-  test('is last, outside the ranked rows, and stays one row through Show more', async ({ page }) => {
+  test('stands by its time, without a rank, and stays one row through Show more', async ({ page }) => {
     await seedGarage(page)
     await visit(page, ROUTE)
     await expect(yours(page)).toContainText(/Yours: .+Roval Rapide Sprint CLX, stage 3.*\+\d/s)
     await expect(yours(page).getByRole('button')).toHaveCount(0)
-    await expect(table(page).locator('tbody').first()).not.toContainText('Yours:')
-    expect(await table(page).evaluate(element => element.lastElementChild!.tagName)).toBe('TFOOT')
     const scale = await table(page).locator('thead').innerText()
     await rerank(page, () => page.getByRole('button', { name: /^Show the next \d+$/ }).click())
     expect(await table(page).locator('thead').innerText()).toBe(scale)
+    await expect(yours(page)).toHaveCount(1)
     await expectNoHorizontalOverflow(page)
+  })
+
+  test('moves from under the rows to between them once slower ones are loaded', async ({ page }) => {
+    await seedGarage(page)
+    // The Garage's setup, timed between ranks 12 and 13: slower than every row of the first page.
+    let between = 0
+    await page.route(url => isListingUrl(url.toString()), async (route) => {
+      const url = new URL(route.request().url())
+      const response = await route.fetch()
+      const json = await response.json()
+      if (json.garageComparison) {
+        url.searchParams.set('offset', '9')
+        const next = await (await page.request.get(url.toString())).json()
+        between = (next.combos[2].finishTimeSec + next.combos[3].finishTimeSec) / 2
+        const { garage } = json.garageComparison
+        garage.setup.finishTimeSec = between
+        garage.gapSec = between - json.garageComparison.best.finishTimeSec
+      }
+      await route.fulfill({ response, json })
+    })
+    await visit(page, ROUTE)
+    await expect.poll(async () => (await gaps(page)).findIndex(row => row.own)).toBe(9)
+    await rerank(page, () => page.getByRole('button', { name: /^Show the next \d+$/ }).click())
+    await expect.poll(async () => (await gaps(page)).findIndex(row => row.own)).toBe(12)
+    const sec = (await gaps(page)).map(row => row.sec)
+    expect(sec).toEqual([...sec].sort((a, b) => a - b))
+    // The ranks count on past it.
+    await expect(table(page).locator('tbody').nth(13).locator('td').first()).toHaveText('13')
   })
 
   test('is hidden during a search and under "My garage only"', async ({ page }) => {
