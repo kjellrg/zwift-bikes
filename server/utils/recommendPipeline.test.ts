@@ -635,6 +635,23 @@ describe('the Timed field behind a ranking', () => {
     expect([...names].sort((a, b) => a - b)).toEqual(everyFrame.map(frame => frame.id).sort((a, b) => a - b))
   }, 30_000)
 
+  it.each<[number, string]>([[10, '225'], [20, '600']])('pages %i wheels per frame without losing or repeating a row', async (perFrame, powerW) => {
+    const params = { maxWheelsetsPerFrame: String(perFrame), powerW }
+    const keys = (rows: RecommendPipelineResult['combos']) => rows.map(row => `${row.frame.id}|${row.wheelset?.key}`)
+    const paged: string[] = []
+    for (let offset = 0; offset <= RECOMMEND_MAX_OFFSET; offset += RECOMMEND_MAX_LIMIT) {
+      const log: SimulateLog = []
+      const page = await runRecommendPipeline(fakeEvent(), query({ ...params, offset: String(offset) }), loggedRide(reverseKom(), log))
+      expect(log.length, `simulations at offset ${offset}`).toBeLessThanOrEqual(RECOMMEND_MAX_SIMULATIONS)
+      expect(page.combos.length, `rows at offset ${offset}`).toBe(RECOMMEND_MAX_LIMIT)
+      paged.push(...keys(page.combos))
+      if (!page.pagination.hasMore) break
+    }
+    expect(new Set(paged).size).toBe(paged.length)
+    const whole = await runRecommendPipeline(fakeEvent(), { ...query(params), options: { ...query(params).options, page: { offset: 0, limit: 10_000 } } }, reverseKom())
+    expect([...paged].sort()).toEqual(keys(whole.combos).slice(0, paged.length).sort())
+  }, 60_000)
+
   it('stops offering more where the next page is past the last offset', async () => {
     const page = async (offset: number) => (await runRecommendPipeline(fakeEvent(), query({ search: 'a', offset: String(offset) }), segmentRide([]))).pagination
     expect(await page(RECOMMEND_MAX_OFFSET - RECOMMEND_MAX_LIMIT)).toMatchObject({ returned: 9, hasMore: true })

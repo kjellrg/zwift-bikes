@@ -203,7 +203,7 @@ export function surfaceCompositionFromSegments(segments: RouteSurfaceSegment[]):
  * world slug so a future single-surface world needs no code change, and so
  * a mixed lap in a mostly-dirt world (Mayan Bridge Loop: dirt, brick, wood)
  * still gets its paved pen. Shared by `geometryForRouteLaps` (simulator)
- * and `estimateFinishTimeSec`'s `leadInCrr` (ranking key) so the two never
+ * and `estimateFinishTimeSec`'s `leadInCrr` so the two never
  * disagree about a lead-in.
  */
 export function unmeasuredLeadInSurface(surface: SurfaceEstimate): PhysicsSurface | undefined {

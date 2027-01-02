@@ -284,7 +284,7 @@ export function raceGroupSpeedMps(
  * speed on a grade (to decide how long a climb takes). Deliberately
  * combo-independent: a TTT power plan must be computed ONCE per request and
  * shared by every combo, because the ride clock's dedupe cache keys
- * simulations on `cdaM2|bikeMassKg|crrClass` only - a per-combo plan would
+ * simulations on `cdaM2|bikeMassKg|crrDelta|crrClass` only - a per-combo plan would
  * poison it. Combo-to-combo speed differences at >=3% grade are under ~2%,
  * far below the thresholds these estimates feed, so the shared plan loses
  * nothing real.

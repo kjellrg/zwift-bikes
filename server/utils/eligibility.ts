@@ -80,8 +80,8 @@ export function eligiblePool(
   const wheelsets = filterWheelsetsByOwnership ? eligibleWheelsets.filter(w => ownedWheelKeys.has(w.key)) : eligibleWheelsets
   // Never list the same bike twice: a bike's Colourways become one frame,
   // led by the name the rider owns, here - after the Garage and the stages,
-  // before anything selects from the pool - so the wheel cap, the simulated
-  // window, pagination and the Climb trade only ever see one frame per bike.
+  // before anything selects from the pool - so the wheel cap, the Timed
+  // field, pagination and the Climb trade only ever see one frame per bike.
   // Lifted while searching, for the same reason `isHiddenHalo` above is:
   // tidiness is not a reason to answer "nothing matches" to someone who typed
   // a real bike's name. And for Wheel alternatives, whose pool is the one

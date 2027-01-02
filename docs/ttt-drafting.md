@@ -107,9 +107,9 @@ fades on a climb and grows on a descent by itself, with no per-grade
 bookkeeping. It is a feedback loop (more power → more speed → more draft) but a
 stable one: the scale saturates while aerodynamic drag keeps growing with v³.
 
-**In the cheap estimate.** `estimateFinishTimeSec` is the ranking key over the
-full ~11k-combo pool and has to agree with the simulator or the displayed order
-drifts. Since draft depends on speed and speed depends on draft, it solves a
+**In the cheap estimate.** `estimateFinishTimeSec` orders the `legacy` and
+`compare` Rankings (`dynamic` mode never reads it), so it has to agree with the
+simulator. Since draft depends on speed and speed depends on draft, it solves a
 4-iteration fixed point (`tttGroupSpeedMps`) instead of a single bisection.
 
 **Climb pacing.** The optional team climb W/kg applies to stretches slow enough

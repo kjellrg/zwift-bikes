@@ -42,7 +42,7 @@ export interface RequestTiming {
    * Insertion-ordered, so the header and the log line both read in execution
    * order. A repeated mark of the same name ACCUMULATES rather than
    * overwriting: the recommend endpoint simulates in three separate places
-   * (ordering window, page fill, the solo/fastest-overall disclosures) and
+   * (the rows, the notes' own timings, the Garage comparison) and
    * all of it is the same cost centre.
    */
   readonly phases: Map<string, number>

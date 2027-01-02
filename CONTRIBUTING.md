@@ -32,7 +32,8 @@ section of the README.
   same check fails until you do. Any change to frame/wheel/route numbers also
   needs a verified source — see below.
 - **Recommend pipeline edits** (`server/utils/recommendPipeline.ts`, the Ride
-  ranking module `server/utils/rankRide.ts`, or either endpoint under
+  ranking module `server/utils/rankRide.ts`, the Timed field
+  (`server/utils/timedField.ts` and `timedFieldFit.ts`), or either endpoint under
   `server/api/recommend/`) that are meant to change nothing
   get proved with `npm run parity:recommend`, which runs the real handlers on
   your tree and on the baseline commit and diffs every response — see

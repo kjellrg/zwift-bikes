@@ -192,7 +192,7 @@ All the setups considered for one Ride, in finish order. The hidden ones are in 
 _Avoid_: pool, window, candidates
 
 **Close count**:
-How many frames of the Ranking finish within two seconds of its fastest, the fastest included. It is said above the table, because a column of small gaps does not say how many there are. It counts frames, not rows on screen, so loading more rows never changes it. The count is exact; only where a request reaches its limit of simulations before every close frame is settled is it given as "at least". There is none for a Directed search, an Assigned bike or a single row.
+How many frames of the Ranking finish within two seconds of its fastest, the fastest included. It is said above the table, because a column of small gaps does not say how many there are. It counts frames, not rows on screen, so loading more rows never changes it. It is counted over the whole Ranking; where a request reaches its limit of simulations before every close frame is settled it is given as "at least". There is none for a Directed search, an Assigned bike or a single row.
 _Avoid_: tie count, near-ties, cluster, field size
 
 **Garage row**:

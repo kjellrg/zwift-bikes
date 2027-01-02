@@ -59,8 +59,8 @@ export interface CloseCount {
   withinSec: number
   frames: number
   /**
-   * There may be more than `frames`: not every frame was timed, and the ones
-   * the estimate put last among those that were still had some within it.
+   * There may be more than `frames`: the request reached its limit of
+   * simulations before every frame near the edge was settled.
    */
   more: boolean
 }

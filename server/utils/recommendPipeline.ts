@@ -27,12 +27,12 @@ export type { RecommendRide, RidePhysics, SimulateComboOptions } from '../../sha
  * the Ride ranking module `server/utils/rankRide.ts` for every caller - the
  * route and segment recommend endpoints are its HTTP adapter (issue #288).
  *
- * Ownership/verified/Halo filtering, ranking, the estimate re-rank,
- * search-vs-cap, the simulated-time re-ordering, pagination, the page's own
- * finish times, the wheel-pick confirmation, the upgrade curve, the
- * TTT/race solo disclosures and `fastestOverall` are all the same work
- * whether the ride is a whole route or one segment, and the ordering
- * between them is subtle enough that two copies drifted every time an
+ * Ownership/verified/Halo filtering, ranking, the Timed field (or, without
+ * one, the search-vs-cap on the estimate or score order), pagination, the
+ * upgrade curve, the TTT/race solo disclosures, the ride notes and
+ * `fastestOverall` are all the same work whether the ride is a whole route or
+ * one segment, and the ordering between them is subtle enough that two copies
+ * drifted every time an
  * MCP-era change landed. What genuinely differs is described by
  * `RecommendRide` in shared/types/recommendRide.ts: which `RouteWithMeta` is ranked against, how the
  * ride's geometry is built, and how one combo is timed on it.
@@ -40,14 +40,6 @@ export type { RecommendRide, RidePhysics, SimulateComboOptions } from '../../sha
 
 /** How close to the fastest a frame finishes to be counted in the Close count. */
 export const CLOSE_COUNT_WITHIN_SEC = 2
-/**
- * How many Garage frames off the page the Climb trade weighs, fastest first.
- * One canonical page: fewer cost the same simulations. Measured under race
- * draft over 67 climb routes, it adds a median of 16 to 28 for a Garage of 5
- * to 60 frames (36 at most), and a request reached the limit on 2 routes with
- * a Garage of 20 and on none with 5 or 60.
- */
-const CLIMB_TRADE_GARAGE_ROWS = 9
 
 /** The "a bike your filters are hiding is faster" disclosure. */
 export interface FastestOverall {
@@ -191,8 +183,8 @@ export async function runRecommendPipeline(
   // `estimateFinishTimeSec` (cheap, no per-meter simulation) is a far more
   // faithful signal than `rankCombos`'s abstract 0-100 `score`, which zeroes
   // aero and climb credit in proportion to a route's off-road share although
-  // neither stops applying on a rough surface. The whole pool is re-ranked by
-  // it, before search and pagination.
+  // neither stops applying on a rough surface. Without a Timed field the whole
+  // pool is ordered by it, before search and pagination.
   const rider = { weightKg, heightCm, powerW }
   // The ride builds its own geometry, and hands back the one function that
   // knows how to time a combo on it - one integration for a route, a warmed
@@ -424,7 +416,11 @@ export async function runRecommendPipeline(
           candidates.push(combo)
         }
         const offPage = shown!.only(combo => garageFrameIds.has(combo.frame.id) && !seenFrames.has(combo.frame.id), { rowsPerFrame: 1 })
-        candidates.push(...offPage.rows(0, CLIMB_TRADE_GARAGE_ROWS).map(row => row.combo))
+        // One canonical page: fewer cost the same simulations. Measured under
+        // race draft over 67 climb routes, it adds a median of 16 to 28 for a
+        // Garage of 5 to 60 frames (36 at most), and a request reached the
+        // limit on 2 routes with a Garage of 20 and on none with 5 or 60.
+        candidates.push(...offPage.rows(0, RECOMMEND_MAX_LIMIT).map(row => row.combo))
       } else {
         candidates.push(...pageCombos)
       }
@@ -517,11 +513,13 @@ export async function runRecommendPipeline(
   // and outside the limit, so that asking for it never changes the Ranking.
   let garageComparison: GarageComparison | undefined
   if (options.compareGarage && hasRiderProfile && offset === 0 && wheelsForFrame === undefined) {
-    try {
+    // A Garage setup the rider cannot get up the climb must not cost them
+    // the Ranking they would have had without asking.
+    garageComparison = ignoringStall(() => {
       const compared = (entries: typeof eligibleFrames) => collapseColourways(entries, ownedStages).filter(f =>
         (!category || f.category === category)
         && (includeHalo || !PURCHASABLE_HALO_FRAMES.has(f.name) || ownedFrameNames.has(f.name)))
-      garageComparison = compareWithGarage({
+      return compareWithGarage({
         route,
         frames: compared(eligibleFrames),
         baselineFrames: options.garage.ownedOnly
@@ -536,11 +534,7 @@ export async function runRecommendPipeline(
         estimate: estimateSec,
         clock: clock?.unlimited()
       })
-    } catch (err) {
-      // A Garage setup the rider cannot get up the climb must not cost them
-      // the Ranking they would have had without asking.
-      if (!(err instanceof RouteSimulationStallError)) throw err
-    }
+    })
   }
 
   await markPhase(event, 'extras')

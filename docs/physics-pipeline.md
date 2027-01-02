@@ -57,7 +57,7 @@ flowchart TD
     subgraph S3["3 · Without simulation"]
         direction TB
         SEARCH["scoring.ts · searchCombos<br/>reorders, drops nothing"]
-        CAP["scoring.ts<br/>capWheelsetsPerFrame<br/>max 3 wheel rows/frame"]
+        CAP["scoring.ts<br/>capWheelsetsPerFrame<br/>wheel rows/frame,<br/>3 by default"]
     end
 
     subgraph S4["4 · Timed field · dynamic"]
@@ -91,7 +91,9 @@ flowchart TD
 The first page also answers `closeCount` (see **Close count** in
 `CONTEXT.md`): how many frames finish within `CLOSE_COUNT_WITHIN_SEC` of the
 page's fastest. It is counted after every other note and moves no row and no
-time. The Garage comparison, asked for separately, runs after it.
+time. It is counted to the end rather than over a part of the field, but frames
+predicted clear of the edge are not simulated, so it can rarely be off by a
+frame or two. The Garage comparison, asked for separately, runs after it.
 
 Stage 4 only runs when the rider profile is complete and the `physics` mode is
 `dynamic` (the default). `legacy` and `compare` go through stages 2 and 3
@@ -136,9 +138,13 @@ because breaking it shipped a real bug:
 - **`rankCombos` scores the entire pool, never a slice.** It truncates only its
   return value, so there is no reason to pre-filter it. Anything that reduces
   the pool before it — including pagination — deletes candidates from existence.
-- **The per-frame cap runs last, and never while searching.** It is cosmetic
-  decluttering (`capWheelsetsPerFrame`; in a Timed field, `rowsPerFrame`). Running it earlier once hid 78 of 79 road wheels,
-  because on a cobbled route they all tie exactly and only the first survived.
+- **The per-frame cap never cuts the pool, and never applies while
+  searching.** It is cosmetic decluttering. Without a Timed field
+  `capWheelsetsPerFrame` runs last, on the ordered pool. In a Timed field
+  (`rowsPerFrame`) the fit is over every setup, and each frame is then cut to
+  its best-predicted wheels before its rows are ordered. Running a cap before
+  the ranking once hid 78 of 79 road wheels, because on a cobbled route they all
+  tie exactly and only the first survived.
 - **The order is the simulator's, on every page.** The page displays simulated
   times, so a row's place comes from them too. A prediction only says what is
   worth simulating and is never shown.
@@ -250,7 +256,7 @@ A route without `leadInSegments` rides its lead-in on tarmac (every start pen
 is paved) rather than the lap's own surface mix, unless the lap is a single
 surface end to end (Paris: all cobbles, pens included) - see
 `unmeasuredLeadInSurface`, which `estimateFinishTimeSec`'s `leadInCrr` also
-calls so the ranking key and the simulator agree.
+calls so the estimate and the simulator agree.
 
 **Routes with a mix but no positions**: a route with no Strava segment at all
 carries hand-curated percentages instead (one left, Handful of Gravel Run;
@@ -557,8 +563,14 @@ without simulating them all.
   boundary.
 - **Paging.** Each page is a request of its own. The order is a fixed
   permutation of the predicted order, sorted by time in overlapping blocks of
-  two pages, so no row repeats or is skipped, and a deep page costs no more
-  than the first. A search lists frame-name matches first, then wheel matches.
+  two pages, so no row repeats or is skipped. What a page costs is bounded and
+  does not grow with the offset, but a later page can simulate more than the
+  first (all categories: about 70 setups against 57; standard, page 2: 93
+  against 88). A search lists frame-name matches first, then wheel matches.
+- **Wheels per frame.** Up to 3 (`MAX_WHEELSETS_PER_FRAME`), a frame's rows
+  share its contending wheels, and the r-th row takes r simulations. Asked for
+  more, each of a frame's best-predicted setups is a row of its own, so the cap
+  goes by prediction and a page stays within the limit.
 - **The pool.** Every page of a ranking fits over the same pool, hidden frames
   included, because the prediction depends on it.
 - **Stalls.** A setup the rider cannot finish is left out. Only a field with
@@ -631,7 +643,7 @@ and validation evidence is in [ttt-drafting.md](ttt-drafting.md):
   dedupe cache. The cheap estimate mirrors the same physics through the draft's
   `estimate` twin: `tttGroupSpeedMps` is a 4-iteration fixed point (draft
   depends on speed, speed depends on draft), plus the same two-phase climb
-  split, so ranking keeps tracking the simulator. With `draftMode=solo` neither
+  split, so the estimate keeps tracking the simulator. With `draftMode=solo` neither
   model changes at all.
 - **The "saves X vs solo" comparison** simulates one extra ride (top combo,
   first page only) under the draft's own `solo`: the same rider, same power,
@@ -671,8 +683,7 @@ single number.
   the benefit fade on a climb, and "the bunch settles into its own climbing pace"
   is a model the data does not support.
 - **The cheap estimate** solves `raceGroupSpeedMps`, the same 4-iteration fixed
-  point as TTT's, so full-pool ranking keeps tracking the displayed simulated
-  times. `estimateFinishTimeSec`'s draft argument is the `EstimateDraft` union
+  point as TTT's, so the estimate keeps tracking the simulated times. `estimateFinishTimeSec`'s draft argument is the `EstimateDraft` union
   (`{ mode: 'ttt', … } | { mode: 'race' }`), built by `resolveDraft` as the
   twin of the simulator's scale, so a fourth mode is a new arm in the resolver
   rather than a new parameter at every call site. A race draft's `solo` is a

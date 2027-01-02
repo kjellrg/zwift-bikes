@@ -1,7 +1,7 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming } from '../../shared/types/recommendRide'
 import { equipmentPhysics, RouteSimulationStallError } from '../../shared/utils/physics'
-import { matchesSearch } from '../../shared/utils/scoring'
+import { matchesSearch, MAX_WHEELSETS_PER_FRAME } from '../../shared/utils/scoring'
 import { fitSurface, spreadPoints, type FitPoint } from './timedFieldFit'
 
 /**
@@ -33,8 +33,9 @@ const COUNT_MARGIN = 0.001
 const EXTRA_WHEELS = 3
 /**
  * How many of an entry's wheels are simulated to put it on one side of a
- * boundary past the first block of two pages: fewer than its rows check, so a
- * deep page costs no more than the first. The first block, which decides the
+ * boundary past the first block of two pages: fewer than its rows check, to
+ * hold down what a deep page costs. It can still cost more than the first
+ * page, but does not grow with the offset. The first block, which decides the
  * first page, checks them all, and so do the rows of any page shown.
  */
 const LATER_SPLIT_WHEELS = 2
@@ -333,6 +334,13 @@ function sequencesOf(candidates: readonly Candidate[], shape: FieldShape, wheels
     const n = shape.rowsPerFrame
     const entries: Entry[] = []
     for (const onFrame of wheels()) {
+      // The r-th row of a shared entry needs r simulations, so past the
+      // default cap a page would run out of them: each setup is its own
+      // entry, and the cap goes by prediction.
+      if (n > MAX_WHEELSETS_PER_FRAME) {
+        entries.push(...onFrame.slice(0, n).map(single))
+        continue
+      }
       const worth = worthTiming(onFrame, n)
       for (let rank = 0; rank < Math.min(n, onFrame.length); rank++) {
         const { point, index } = onFrame[rank]!

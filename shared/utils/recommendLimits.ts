@@ -20,13 +20,17 @@
 export const RECOMMEND_MAX_LIMIT = 9
 
 /**
- * The last `offset` a request may ask for. A deep page simulates no more than
- * the first (see `server/utils/timedField.ts`), so this bounds how far a list
- * can be walked rather than what a request costs; `hasMore` is false where the
+ * The last `offset` a request may ask for. What a deep page simulates is
+ * bounded and does not grow with the offset, though it can be more than the
+ * first page's (see `server/utils/timedField.ts`), so this bounds how far a
+ * list can be walked rather than what a request costs; `hasMore` is false where the
  * next page would be past it. The CPU bound is `RECOMMEND_MAX_SIMULATIONS`
  * against `cpu_ms` in `wrangler.jsonc`.
  */
 export const RECOMMEND_MAX_OFFSET = 1000
 
-/** The most setups one Ranking request simulates, its notes included. */
+/**
+ * The most setups one Ranking request simulates, its notes included. The
+ * Garage comparison, and a request for more than one page, are not bound by it.
+ */
 export const RECOMMEND_MAX_SIMULATIONS = 140

@@ -92,8 +92,8 @@ function blendedCrr(wheelset: Wheelset | undefined, route: RouteWithMeta): numbe
  * part of the lap the surface composition describes. `unmeasuredLeadInSurface`
  * decides (paved pen, or inherit the lap when the lead-in is measured or the
  * world is one surface throughout); this is the same call
- * `geometryForRouteLaps` makes for the simulator, so the ranking key and the
- * displayed times agree about every lead-in.
+ * `geometryForRouteLaps` makes for the simulator, so the estimate and the
+ * simulator's times agree about every lead-in.
  */
 function leadInCrr(wheelset: Wheelset | undefined, route: RouteWithMeta): number {
   const surface = unmeasuredLeadInSurface(route.surface)
@@ -126,9 +126,8 @@ export type EstimateDraft
  * gradient than the lap itself.
  *
  * `draft` mirrors what `simulateRoute` does for the same mode, so the cheap
- * estimate (the full-pool ranking key) keeps tracking the simulator (the
- * displayed times) and the Timed field's window still catches every
- * real contender:
+ * estimate, which orders `legacy` and `compare` Rankings, keeps tracking the
+ * simulator:
  *
  * - `{ mode: 'ttt', riders }` makes every speed solve a `tttGroupSpeedMps`
  *   fixed point rather than a plain `speedForPower` - each rider averages
@@ -185,8 +184,8 @@ export function estimateFinishTimeSec(
     // the modeled total ascent (lap climb ratio × distance, plus the lead-in's
     // own gain) split between the climb phase and everything else. The
     // lead-in's own Crr is folded into the lap blend here: the two-phase
-    // split already loses which metres are lead-in, and the TTT ordering
-    // window (the Timed field's margins) absorbs the few seconds of drift.
+    // split already loses which metres are lead-in, and the few seconds of
+    // drift only show in the estimate's own times.
     const modeledAscentM = grade * lapDistanceM + leadInElevationM
     const climbDistanceM = Math.min(tttClimb.distanceM, totalDistanceM)
     const climbGrade = tttClimb.elevationM / climbDistanceM

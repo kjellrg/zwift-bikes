@@ -13,9 +13,9 @@
 //      the curve or the application point silently invalidates 31%, and these
 //      anchors are what turns that into a failure instead of a shipped error.
 //   2. The cheap estimate tracking the simulator. `estimateFinishTimeSec` is
-//      the ranking key over the whole ~11k-combo pool while `simulateRoute`
-//      produces the displayed time; if the two disagree about what race mode is
-//      worth, the displayed order drifts from the ranked order.
+//      what `legacy` and `compare` Rankings are ordered by, while
+//      `simulateRoute` produces the displayed time; the two have to agree about
+//      what race mode is worth.
 //   3. The magnitudes docs §5 and §9 claim: ~12-13% faster than solo on the
 //      flat, ~8-10% rolling, single digits on Alpe du Zwift, and monotone in
 //      between. This is the check that would catch a draft benefit applied
@@ -189,7 +189,7 @@ for (const archetype of ARCHETYPES) {
   // second - but they must agree about what the draft is worth, or the ranking
   // key and the displayed time part company.
   check(Math.abs(gainPct - estimateGainPct) <= 3.5,
-    `${archetype.slug}: the cheap estimate says race mode saves ${estimateGainPct.toFixed(2)}% while the simulator says ${gainPct.toFixed(2)}% - more than 3.5 points apart, so the full-pool ranking no longer tracks the displayed times`)
+    `${archetype.slug}: the cheap estimate says race mode saves ${estimateGainPct.toFixed(2)}% while the simulator says ${gainPct.toFixed(2)}% - more than 3.5 points apart, so the estimate no longer tracks the displayed times`)
 }
 
 // Monotone in climbing: the whole point of routing race mode through
@@ -358,7 +358,7 @@ for (const archetype of ARCHETYPES) {
 }
 
 // 6c. The simulator itself, on the route the climb-pace cap was actually
-// reported on. The estimate sweeps above guard the ranking key; this guards
+// reported on. The estimate sweeps above guard the estimate; this guards
 // the displayed time, through the same composition the endpoints use
 // (plan -> powerSegmentsW -> simulateRoute with the TTT draft scaling).
 {
