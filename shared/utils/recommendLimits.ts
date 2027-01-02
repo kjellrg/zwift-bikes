@@ -20,10 +20,13 @@
 export const RECOMMEND_MAX_LIMIT = 9
 
 /**
- * Offset feeds `offset + limit` plus the Timed field's margin in simulations, so its
- * upper bound IS the per-request CPU bound: at the old max of 1000 a single
- * crafted request measurably rode the full 30s `cpu_ms` kill limit
- * (~$0.02/M CPU-ms, 30/min per IP allowed). 100 keeps ~11 "Show more" pages
- * reachable - deeper than any real browsing - at ~154 simulations worst case.
+ * The last `offset` a request may ask for. A deep page simulates no more than
+ * the first (see `server/utils/timedField.ts`), so this bounds how far a list
+ * can be walked rather than what a request costs; `hasMore` is false where the
+ * next page would be past it. The CPU bound is `RECOMMEND_MAX_SIMULATIONS`
+ * against `cpu_ms` in `wrangler.jsonc`.
  */
-export const RECOMMEND_MAX_OFFSET = 100
+export const RECOMMEND_MAX_OFFSET = 1000
+
+/** The most setups one Ranking request simulates, its notes included. */
+export const RECOMMEND_MAX_SIMULATIONS = 140

@@ -97,14 +97,14 @@ export function formatComboTable(combos: ComboScore[], startRank: number): strin
 export function formatPagination(pagination: RankingPagination, total?: number): string {
   const first = pagination.offset + 1
   const last = pagination.offset + pagination.returned
-  // At the offset cap, "call again with a higher offset" would send a model
-  // in a loop: every higher offset clamps back to the cap and returns this
-  // same page. Say what is actually possible instead.
+  // `hasMore` is false where the next page would be past the offset cap, so a
+  // model is never sent round it. A list that long may have been cut there, so
+  // say what is possible instead of nothing.
   const suffix = pagination.hasMore
-    ? (pagination.offset >= RECOMMEND_MAX_OFFSET
-        ? ` More exist, but \`offset\` is capped at ${RECOMMEND_MAX_OFFSET} - narrow with \`search\` or filters to reach them.`
-        : ' More are available - call again with a higher `offset`.')
-    : ''
+    ? ' More are available - call again with a higher `offset`.'
+    : pagination.offset + pagination.limit > RECOMMEND_MAX_OFFSET
+      ? ` \`offset\` stops at ${RECOMMEND_MAX_OFFSET} - narrow with \`search\` or filters to reach anything ranked past this.`
+      : ''
   const of = total === undefined ? '' : ` of ${total}`
   return `Showing ranks ${first}-${last}${of}.${suffix}`
 }

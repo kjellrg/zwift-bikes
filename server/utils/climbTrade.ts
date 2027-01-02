@@ -36,13 +36,6 @@ export const CLIMB_TRADE_MIN_GAIN_SEC = 5
 export const CLIMB_TRADE_MAX_COST_SEC = 30
 
 /**
- * How many Garage frames the ranking never simulated may be timed for the
- * Climb trade: one integration each, on the first page only, so a Garage
- * that holds dozens of frames cannot double what the page costs.
- */
-export const CLIMB_TRADE_GARAGE_SIMS = 10
-
-/**
  * The one trade worth naming, or none. `climbs` are the Ride's passes in the
  * order each timing's `climbSec` follows. Each climb is judged on its LAST
  * pass - the one a race is decided on - and among the setups that clear both

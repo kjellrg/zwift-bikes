@@ -51,49 +51,51 @@ flowchart TD
         direction TB
         SCORE["scoring.ts · rankCombos<br/>every compatible pair<br/>by the 0-100 score"]
         EST["finishTime.ts<br/>estimateFinishTimeSec<br/>re-sorts the WHOLE pool"]
-        SCORE -- "rider profile known" --> EST
+        SCORE -- "legacy or compare" --> EST
     end
 
-    subgraph S3["3 · Trim for display"]
+    subgraph S3["3 · Without simulation"]
         direction TB
         SEARCH["scoring.ts · searchCombos<br/>reorders, drops nothing"]
         CAP["scoring.ts<br/>capWheelsetsPerFrame<br/>max 3 wheel rows/frame"]
     end
 
-    subgraph S4["4 · Simulate the reachable window"]
+    subgraph S4["4 · Timed field · dynamic"]
         direction TB
         GEO["routeGeometry.ts<br/>geometryForRouteLaps<br/>lead-in + N laps"]
-        ORDER["timedField.ts<br/>timedField<br/>window = page + 45"]
-        RUN["simulator.ts · simulateRoute<br/>once per CdA/mass/Crr key"]
-        GEO --> ORDER --> RUN
+        SEEDS["timedField.ts<br/>simulate 9 spread setups<br/>per Crr group"]
+        FIT["timedFieldFit.ts<br/>quadratic in CdA and mass<br/>predicts the rest"]
+        RUN["simulator.ts · simulateRoute<br/>only what can reach the page"]
+        GEO --> SEEDS --> FIT --> RUN
     end
 
     subgraph S5["5 · Assemble the page"]
         direction TB
-        SLICE["slice offset .. offset+limit<br/>estimateSurfaceTimePenaltySec"]
-        SORT["Sort by simulated time"]
-        SLICE --> SORT
+        SLICE["rows offset .. offset+limit<br/>estimateSurfaceTimePenaltySec"]
+        RESP0["notes: solo, wheels, climb,<br/>hidden bike, Close count"]
+        SLICE --> RESP0
     end
 
     CLIENT --> ROUTE
     FILTER --> SCORE
+    SCORE -- "dynamic" --> GEO
     EST -- "search active" --> SEARCH
     EST -- "no search" --> CAP
     SCORE -- "no rider profile" --> CAP
-    SEARCH --> GEO
-    CAP --> GEO
+    SEARCH --> SLICE
+    CAP --> SLICE
     RUN --> SLICE
-    SORT --> RESP(["JSON · combos + pagination"])
+    RESP0 --> RESP(["JSON · combos + pagination"])
 ```
 
 The first page also answers `closeCount` (see **Close count** in
-`CONTEXT.md`): how many frames in the simulated window finish within
-`CLOSE_COUNT_WITHIN_SEC` of the page's fastest. It is counted last and moves no
-row and no time.
+`CONTEXT.md`): how many frames finish within `CLOSE_COUNT_WITHIN_SEC` of the
+page's fastest. It is counted after every other note and moves no row and no
+time. The Garage comparison, asked for separately, runs after it.
 
 Stage 4 only runs when the rider profile is complete and the `physics` mode is
-`dynamic` (the default); without a profile the pipeline stops after stage 3 and
-the 0-100 score is the only signal there is.
+`dynamic` (the default). `legacy` and `compare` go through stages 2 and 3
+instead, and without a profile the 0-100 score is the only signal there is.
 
 Stage 1's filters are all "may this combo be shown", never "is it any good" —
 which is why `excludeTT` lives there rather than being expressed through
@@ -134,14 +136,12 @@ because breaking it shipped a real bug:
 - **`rankCombos` scores the entire pool, never a slice.** It truncates only its
   return value, so there is no reason to pre-filter it. Anything that reduces
   the pool before it — including pagination — deletes candidates from existence.
-- **`capWheelsetsPerFrame` runs last, and never while searching.** It is
-  cosmetic decluttering. Running it earlier once hid 78 of 79 road wheels,
+- **The per-frame cap runs last, and never while searching.** It is cosmetic
+  decluttering (`capWheelsetsPerFrame`; in a Timed field, `rowsPerFrame`). Running it earlier once hid 78 of 79 road wheels,
   because on a cobbled route they all tie exactly and only the first survived.
-- **The simulated re-order happens before pagination, not after.** The page
-  displays simulated times but the pool arrives ordered by the cheap estimate,
-  and the two models disagree by more than a constant offset. Without stage 4, a
-  combo the simulator ranks 2nd could sit on page two and turn up under "Show
-  more matches" faster than everything listed above it.
+- **The order is the simulator's, on every page.** The page displays simulated
+  times, so a row's place comes from them too. A prediction only says what is
+  worth simulating and is never shown.
 
 ## 2. Module map
 
@@ -160,7 +160,9 @@ because breaking it shipped a real bug:
 | [physics/equipment.ts](../shared/utils/physics/equipment.ts) | CdA and bike mass for a combo; rider frontal area; the gap-seconds inversion | Simulator, `finishTime.ts`, classifiers |
 | [physics/routeGeometry.ts](../shared/utils/physics/routeGeometry.ts) | Turning a route + lap count into simulator geometry | `recommendRide.ts`'s Ride builders, run by `rankRide.ts` |
 | [physics/simulator.ts](../shared/utils/physics/simulator.ts) | The integration loop | Everything that needs a real time |
-| [physics/simulatedOrdering.ts](../shared/utils/physics/simulatedOrdering.ts) | Which combos are worth really simulating, and dedup by physics key | `recommendPipeline.ts` |
+| [timedField.ts](../server/utils/timedField.ts) | The Timed field: which setups to simulate, the finish order, paging, the limit | `recommendPipeline.ts`, `garageComparison.ts`, `setupComparison.ts` |
+| [timedFieldFit.ts](../server/utils/timedFieldFit.ts) | The fit that predicts a setup's time from its CdA and mass | `timedField.ts` |
+| [physics/simulatedOrdering.ts](../shared/utils/physics/simulatedOrdering.ts) | The physics key and the disc/regular wheel kind | `recommendPipeline.ts`, `targetSearch.ts` |
 | [physics/routeSurfaceSpeedProfile.ts](../shared/utils/physics/routeSurfaceSpeedProfile.ts) | Speed-vs-distance chart data, from one instrumented simulation run | Route page chart |
 | [physics/validate.ts](../shared/utils/physics/validate.ts) | Sanity checks against known-good cases | Dev/verification only |
 
@@ -526,32 +528,46 @@ approved departure from the original subtraction design and before/after data.
 | Terrain | Route's average climb ratio, applied uniformly | Real gradient and surface at each position |
 | Acceleration | None — assumes one constant speed | Modelled explicitly, every step |
 | Cost | Cheap enough to run on everything | Scales with route duration — see section 8 |
-| Runs on | The full ~11k pool | The reachable window only, deduped by physics key |
+| Runs on | The full ~11k pool, outside `dynamic` mode | What the Timed field asks for, once per distinct physics |
 | Shown to riders | Never in `dynamic` mode | Always |
 
 Both call the same `calculateForces`. The disagreement between them is not a
 constant offset: applying one average grade charges a rider for climbing every
 metre of a rolling loop and never hands the descent back, so the estimate
-systematically overweights bike mass. That is exactly why it is allowed to
-narrow the field but never to produce a displayed number.
+systematically overweights bike mass. That is why `dynamic` mode does not order
+by it at all.
 
 The `physics` query parameter exposes both for debugging: `legacy` shows the
 estimate's times, `compare` returns both and keeps the estimate's ordering so
 the divergence is visible, and `dynamic` (the default) is the real thing.
 
-## 8. Cost, and where it goes
+## 8. The Timed field, and what it costs
 
-Almost all request time is stage 4. The window is `offset + limit + 45` combos,
-deduplicated by `CdA|mass|crrDelta|crrClass` — cosmetic re-skins and colourways collapse
-to one run. The margin of 45 is flat by design and dominates cost on long
-routes (~2.5 s for a page of Zwift Gran Fondo at 97.5 km, versus ~50 ms on a
-2 km circuit).
+Almost all request time is stage 4, and its unit is one simulation.
+`server/utils/timedField.ts` gives the setups of one Ride in finish order
+without simulating them all.
 
-If that tail ever needs fixing, the lever is to key the margin on how tightly
-packed the field is, **not** on route length — those are different things.
-Gran Fondo's combos are 10–210 s apart and stayed inversion-free at a margin of
-18; Canopies and Coastlines' combos are fractions of a second apart, and that
-same 18 put a 1.6 s inversion back on page one.
+- **One clock.** Setups with the same CdA, mass, `crrDelta` and Crr class have
+  one time, simulated once and shared by rows, notes and comparisons.
+- **Predict.** Within one rolling-resistance group a time is a smooth function
+  of CdA and mass. Nine setups spread over the group are simulated, a quadratic
+  is fitted through them (`timedFieldFit.ts`), and it predicts the rest.
+- **Then simulate.** Only what can reach the answer: the wheels of a frame
+  predicted within 0.1% of its n-th best, and the entries predicted near a page
+  boundary.
+- **Paging.** Each page is a request of its own. The order is a fixed
+  permutation of the predicted order, sorted by time in overlapping blocks of
+  two pages, so no row repeats or is skipped, and a deep page costs no more
+  than the first. A search lists frame-name matches first, then wheel matches.
+- **The pool.** Every page of a ranking fits over the same pool, hidden frames
+  included, because the prediction depends on it.
+- **Stalls.** A setup the rider cannot finish is left out. Only a field with
+  nothing that finishes fails (the 422).
+- **Limit.** A Ranking request simulates at most `RECOMMEND_MAX_SIMULATIONS`
+  setups (`recommendLimits.ts`), notes included. Rows come first; at the limit
+  the Close count says "at least". The Garage comparison and a request for more
+  than one page's rows (the standings) have no limit. A segment spends two
+  integrations per setup, its warm-up and the segment.
 
 ## 9. TTT draft mode
 

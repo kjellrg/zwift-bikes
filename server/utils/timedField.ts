@@ -1,459 +1,572 @@
 import type { ComboScore } from '../../shared/types/catalog'
 import type { ComboTiming } from '../../shared/types/recommendRide'
-import { comboPhysicsKey, wheelKind } from '../../shared/utils/physics/simulatedOrdering'
-import type { OrderableCombo, WheelKind } from '../../shared/utils/physics/simulatedOrdering'
-import { RECOMMEND_MAX_LIMIT } from '../../shared/utils/recommendLimits'
-import { capWheelsetsPerFrame, searchCombos } from '../../shared/utils/scoring'
+import { equipmentPhysics, RouteSimulationStallError } from '../../shared/utils/physics'
+import { matchesSearch } from '../../shared/utils/scoring'
+import { fitSurface, spreadPoints, type FitPoint } from './timedFieldFit'
 
 /**
- * How far past the requested page the field is re-ordered by real simulated
- * time. The pool arrives ordered by `estimateFinishTimeSec`, which disagrees
- * with the simulator about more than a constant offset: the estimate applies
- * the route's average grade uniformly, charging a rider for climbing every
- * metre of a rolling loop without ever giving the descent back, so it
- * overweights bike mass. Measured against simulating everything, the true
- * first three pages were never deeper than rank 90 in the estimate's
- * ordering (worst case: Canopies and Coastlines filtered to road frames);
- * every other route/category tested sat between 27 and 51. 45 past the page
- * covers the first page everywhere tested with room to spare, and the margin
- * travels with the page as a rider pages deeper.
- *
- * Cost note: this margin is deliberately flat, and on very long routes it is
- * the dominant cost of a request - roughly 2.5s for a page of Zwift Gran
- * Fondo (97.5km) versus ~50ms on a 2km circuit, since simulation cost scales
- * with route duration. That's an accepted trade: the short routes people
- * actually ride most are cheap, and getting the order right matters more than
- * the tail latency of the longest route in the game.
- *
- * If that tail ever does need fixing, the lever is to key this on route
- * length rather than lowering it across the board. How deep the estimate has
- * to be searched does NOT track route length - it tracks how tightly packed
- * the field is. Gran Fondo's combos are 10-210s apart, so a margin of 18 was
- * measured to still be inversion-free there (~1.6s); Canopies' are fractions
- * of a second apart, and the same 18 put a 1.6s inversion back on page one.
+ * The Timed field (see `CONTEXT.md`): all the setups considered for one Ride,
+ * in finish order. Simulating all of them costs seconds, so a few spread over
+ * the field are simulated, a curve is fitted through them, and only the setups
+ * that curve says can reach what was asked for are simulated after that. Every
+ * time given out is a simulated one; a prediction only orders.
  */
-const SIMULATED_ORDER_MARGIN = 45
 
+/** Rows in one canonical page - see `pageEntries`. */
+const PAGE = 9
+/** Setups simulated to fit one rolling-resistance group. */
+const SEEDS = 9
+/** A group with no more distinct setups than this is simply simulated. */
+const SIMULATE_WHOLE_GROUP = SEEDS + 2
 /**
- * The same idea as `SIMULATED_ORDER_MARGIN`, but for the fastest of every
- * setup - the "a bike outside your category is faster" line - which has to
- * identify exactly ONE combo rather than order a whole displayed page.
- *
- * Much smaller than the page margin, for two reasons. The estimate only
- * mis-orders badly across a mixed field (its uniform-average-grade
- * approximation misprices mass, which bites hardest when comparing bikes with
- * very different weights); the out-of-category pool is usually a single
- * category, so it arrives nearly correctly ordered. And nothing downstream
- * paginates it - a combo that loses the top spot is simply not mentioned.
- *
- * Measured over 14 routes spanning flat/rolling/mountainous and mixed
- * surfaces, windows of 46, 16, 6 and 3 all selected the identical combo, so
- * no divergence was observed anywhere near this value. 15 keeps a wide margin
- * over that while cutting the block's cost from roughly 85% of a request's
- * simulation budget to under a third of it - which matters because the route
- * pages are prerendered, so this is build time on ~150 pages.
+ * How far from a boundary, as a share of the time there, a prediction may be
+ * and still have to be settled by simulating.
  */
-const FASTEST_OVERALL_ORDER_MARGIN = 15
-
+const FRAME_MARGIN = 0.0005
+/** The same between the wheels of one frame: which of them to simulate. */
+const WHEEL_MARGIN = 0.001
+/** The same for a setup that may be the fastest of a part of the field. */
+const FASTEST_MARGIN = 0.001
+/** The same for a frame that may or may not be within a count's reach. */
+const COUNT_MARGIN = 0.001
+/** At most this many wheels past the n asked for are simulated on a frame. */
+const EXTRA_WHEELS = 3
 /**
- * The same idea again, for Wheel alternatives - the list a result card opens
- * onto, showing the other wheels that fit that one frame.
- *
- * Small for the same reason `FASTEST_OVERALL_ORDER_MARGIN` is: the estimate's
- * headline weakness is mispricing MASS across a mixed field (it charges the
- * route's average grade uniformly and never gives the descent back), and this
- * pool is one frame paired with every wheel that fits it - the frame mass, the
- * frame's CdA and the whole route are identical down the list, so what is left
- * varying is a couple of hundred grams of wheel and its aero and Crr. That
- * arrives very nearly in the right order.
- *
- * It also has to stay small because this cost is paid interactively, on a
- * click, rather than at build time: 6 rows plus this margin is ~21 route
- * integrations, against the 54 a first page already costs.
- *
- * "Very nearly" is not "exactly". Until #261 the Wheel alternatives request
- * capped its pool to the page BEFORE ordering it, so this margin never took
- * effect and six wheels were all it ever simulated - and on Duchy Estate, ridden solo, that
- * left both of the frame's two fastest discs (true 3rd and 4th) off the list.
+ * How many of an entry's wheels are simulated to put it on one side of a
+ * boundary past the first block of two pages: fewer than its rows check, so a
+ * deep page costs no more than the first. The first block, which decides the
+ * first page, checks them all, and so do the rows of any page shown.
  */
-const WHEEL_OPTIONS_ORDER_MARGIN = 15
-
-/**
- * How many of a frame's wheels get their finish time confirmed by the
- * simulator before the frame's single row is drawn.
- *
- * On a one-row-per-frame page the wheel that represents a frame is chosen by
- * `capWheelsetsPerFrame`, which runs on the ESTIMATE's order - before anything
- * has been simulated. The estimate picks the frame's genuinely fastest wheel
- * only about seven times in ten. Measured over 112 frame x route x draft-mode
- * cases (Achterbahn, Tempus Fugit, Road to Sky and Greater London Flat, solo
- * and race, 14 road and TT frames each), the simulator's best wheel sat at
- * estimate rank 1 in 70.5% of them, rank 2 in 25.0%, rank 3 in 2.7% and rank 4
- * in 1.8% - never deeper, and the worst pick cost 1.69s over a 99-minute ride.
- *
- * That was survivable while a frame got three rows and the page sort could
- * promote the best of them. With one row it is not: the card names one wheel
- * while the wheel list it opens ranks another first, which is exactly how this
- * was found. 5 clears the measured worst case by one.
- *
- * The cost is bounded by the PAGE, not by how deep a rider has paged - at most
- * `limit x (depth - 1)` extra integrations, and none at all for a frame whose
- * wheels are fixed or whose candidates tie.
- */
-const WHEEL_PICK_CONFIRM_DEPTH = 5
-
-/**
- * How many wheels of each kind - disc and regular - are simulated to find
- * that kind's fastest on one frame. Measured over 54 rides (27 routes, solo
- * and race), the top two of each kind by the estimate held the simulator's
- * fastest in all 54, for 0 to 2 integrations beyond what a page already
- * spends (issue #261).
- */
-const WHEEL_KIND_DEPTH = 2
-
-/**
- * How far past the Close count's limit a row below the page may be and still
- * have its wheel confirmed before it is counted out: its wheel is only the
- * estimate's pick.
- *
- * This and `CLOSE_COUNT_TAIL` were measured 2027-01-01 against paging to the
- * end of 670 rankings (every route on the default filters; every segment on
- * those and on all categories with unverified and Halo equipment; 75 kg,
- * 175 cm, 225 W, sprints also at 600 W). Confirming nothing left 20 counts
- * given as exact that were short, by up to 5; half a second leaves 3, by 1 to 3
- * (Harrogate Circuit, 9 for 12), for 7% more simulations on a route. Two
- * seconds leaves none for 26% more, which a first page is not worth: a short
- * count is still true of the frames it counts.
- */
-const CLOSE_COUNT_CONFIRM_SEC = 0.5
-
-/**
- * How many rows at the end of the simulated window, in the estimate's order,
- * are looked at to tell whether frames past it may be within the limit too.
- * In the same measurement 9 and 22 left exact counts one or two short
- * (Breakaway Brae, unverified equipment) that 23 did not.
- */
-const CLOSE_COUNT_TAIL = 23
+const LATER_SPLIT_WHEELS = 2
 
 type Setup = Pick<ComboScore, 'frame' | 'wheelset'>
 
-/** One Ride under one draft. Setups with the same physics (`comboPhysicsKey`) share a time. */
 export interface RideClock {
-  /** From an earlier timing of the same physics, else simulated now. Throws `RouteSimulationStallError`. */
-  timingOf: (setup: Setup) => ComboTiming
-  /** Simulated now, whatever is already known. */
-  retime: (setup: Setup) => ComboTiming
-  isTimed: (setup: Setup) => boolean
+  /** From an earlier timing of the same physics, else simulated now. Throws RouteSimulationStallError. */
+  timingOf(setup: Setup): ComboTiming
   /** How many more setups may be simulated (Infinity without a limit). */
   readonly left: number
+  /** This clock and its timings, without the limit: for what is asked for separately. */
+  unlimited(): RideClock
 }
 
-export function rideClock(time: (setup: Setup) => ComboTiming, limit = Infinity): RideClock {
-  const timings = new Map<string, ComboTiming>()
-  let spent = 0
-  const retime = (setup: Setup) => {
-    spent++
-    const timing = time(setup)
-    timings.set(comboPhysicsKey(setup), timing)
-    return timing
-  }
-  return {
-    timingOf: setup => timings.get(comboPhysicsKey(setup)) ?? retime(setup),
-    retime,
-    isTimed: setup => timings.has(comboPhysicsKey(setup)),
-    get left() {
-      return Math.max(0, limit - spent)
-    }
+/** One distinct physics, and what the clock has learnt about it. */
+interface Slot extends FitPoint {
+  crr: string
+  timing?: ComboTiming
+  stall?: RouteSimulationStallError
+}
+
+/**
+ * A slot for a setup's physics - what `comboPhysicsKey` names, without
+ * building a string for each of a pool's thousands.
+ */
+type SlotOf = (setup: Setup) => Slot
+
+const slotsByClock = new WeakMap<RideClock, SlotOf>()
+
+function slots(): SlotOf {
+  const byCda = new Map<number, Map<number, Slot[]>>()
+  return ({ frame, wheelset }) => {
+    const { cdaM2, bikeMassKg, crrDelta } = equipmentPhysics(frame, wheelset)
+    const crrClass = wheelset?.crrClass ?? 'road'
+    const crr = crrDelta ? `${crrClass}|${crrDelta}` : crrClass
+    let byMass = byCda.get(cdaM2)
+    if (!byMass) byCda.set(cdaM2, byMass = new Map())
+    let same = byMass.get(bikeMassKg)
+    if (!same) byMass.set(bikeMassKg, same = [])
+    let slot = same.find(other => other.crr === crr)
+    if (!slot) same.push(slot = { cdaM2, massKg: bikeMassKg, crr, timing: undefined, stall: undefined })
+    return slot
   }
 }
 
 /**
- * What one row of a Timed field is: a frame on one of its `rowsPerFrame`
- * wheels; with a search, every matching setup, frame-name matches first;
- * `setups`, every distinct one (Wheel alternatives); `wheels`, one frame's
- * wheels.
+ * Times setups on one Ride under one draft, each distinct physics once. The
+ * Timed field never takes it past `limit`; a caller timing setups itself
+ * looks at `left` first.
  */
-export type FieldShape = { rowsPerFrame?: number } | { search: string } | 'setups' | 'wheels'
+export function rideClock(time: (setup: Setup) => ComboTiming, limit = Infinity): RideClock {
+  return clockOver(time, slots(), limit)
+}
+
+function clockOver(time: (setup: Setup) => ComboTiming, slotOf: SlotOf, limit: number): RideClock {
+  let used = 0
+  const clock: RideClock = {
+    timingOf(setup) {
+      const slot = slotOf(setup)
+      if (!slot.timing && !slot.stall) {
+        used++
+        try {
+          slot.timing = time(setup)
+        } catch (error) {
+          if (!(error instanceof RouteSimulationStallError)) throw error
+          slot.stall = error
+        }
+      }
+      if (!slot.timing) throw slot.stall!
+      return slot.timing
+    },
+    get left() {
+      return Math.max(0, limit - used)
+    },
+    unlimited: () => clockOver(time, slotOf, Infinity)
+  }
+  slotsByClock.set(clock, slotOf)
+  return clock
+}
 
 export interface TimedRow {
   combo: ComboScore
   seconds: number
 }
 
+export type FieldShape
+  /** One row per frame and wheels: each frame's n fastest wheels. */
+  = { rowsPerFrame: number }
+    /** Every match of a Directed search: matches on the frame's name first, then on the wheels'. */
+    | { search: string }
+    /** Every distinct setup - one frame's Wheel alternatives. */
+    | { everySetup: true }
+
 export interface TimedField {
-  /** In finish order. Writes each row's time to its `finishTimeSec`. */
-  rows: (offset: number, limit: number) => TimedRow[]
-  /** Rows in the whole field. */
+  /** Rows `offset` to `offset + limit` in finish order. */
+  rows(offset: number, limit: number): TimedRow[]
+  /** The number of rows in the whole field. */
   readonly size: number
-  /** Every row's setup, in finish order as far as `rows` has timed it. Runs nothing. */
-  inOrder: () => readonly ComboScore[]
-  /** The fastest setup, or nothing when none is quicker than `quickerThanSec`. */
-  fastest: (quickerThanSec?: number) => TimedRow | undefined
-  /** A part of the field, on the same clock. */
-  only: (keep: (combo: ComboScore) => boolean, shape?: FieldShape) => TimedField
+  /** The fastest setup; with `quickerThanSec`, only one that beats it. */
+  fastest(quickerThanSec?: number): TimedRow | undefined
+  /** A part of the field, timed on the same clock and predicted by the same fit. */
+  only(keep: (combo: ComboScore) => boolean, shape?: FieldShape): TimedField
   /**
-   * How many frames finish within `withinSec` of `ofSec`, over the first page:
-   * `rows(0, …)` comes first. Moves no row and changes no time.
+   * How many frames finish no more than `withinSec` behind `ofSec`; `more`
+   * when the clock ran out before every frame near that edge was settled.
    */
-  framesWithin: (withinSec: number, ofSec: number) => { frames: number, more: boolean }
+  framesWithin(withinSec: number, ofSec: number): { frames: number, more: boolean }
 }
 
-// The estimate, until `rows` writes a row's simulated time over it.
-const valueOf = (combo: ComboScore) => combo.finishTimeSec!
+/** One distinct physics in this pool: every setup that has it finishes in the same time. */
+interface Point {
+  slot: Slot
+  /** The first setup seen with it. */
+  setup: ComboScore
+  predicted: number
+  /** Cannot finish, as far as the fit found. */
+  leftOut: boolean
+}
+
+interface Candidate {
+  combo: ComboScore
+  point: Point
+  /** Incoming order, which settles ties. */
+  index: number
+}
+
+/** One row of the field: the `rank`-th fastest of its candidates. */
+interface Entry {
+  /** In predicted order. */
+  candidates: Candidate[]
+  rank: number
+  predicted: number
+  index: number
+}
+
+const byPrediction = (a: { predicted: number, index: number }, b: { predicted: number, index: number }) =>
+  a.predicted - b.predicted || a.index - b.index
+const byCandidatePrediction = (a: Candidate, b: Candidate) =>
+  a.point.predicted - b.point.predicted || a.index - b.index
+
+/** The pool once: its physics, and the fit every part of the field shares. */
+function fieldModel(clock: RideClock, combos: readonly ComboScore[]) {
+  const slotOf = slotsByClock.get(clock)!
+  const points = new Map<Slot, Point>()
+  const candidates: Candidate[] = combos.map((combo, index) => {
+    const slot = slotOf(combo)
+    let point = points.get(slot)
+    if (!point) points.set(slot, point = { slot, setup: combo, predicted: 0, leftOut: false })
+    return { combo, point, index }
+  })
+
+  const secondsOf = (point: Point): number | undefined => point.slot.timing?.finishSec
+
+  let stall: RouteSimulationStallError | undefined
+  /** The setup's time, simulated if need be while more than `reserve` are left. */
+  function time(point: Point, reserve: number): number | undefined {
+    if (!point.slot.timing && !point.slot.stall && clock.left <= reserve) return undefined
+    try {
+      return clock.timingOf(point.setup).finishSec
+    } catch (error) {
+      if (!(error instanceof RouteSimulationStallError)) throw error
+      stall = error
+      return undefined
+    }
+  }
+  const stalled = (point: Point) => point.slot.stall !== undefined
+
+  const heavier = (a: Point, b: Point) => (b.slot.massKg > a.slot.massKg ? b : a)
+
+  /**
+   * A stall is the rider losing the grade to weight: if the group's heaviest
+   * setup finishes, all are taken to, and if not, the heaviest that does is
+   * searched for and every heavier one is left out. The heaviest that
+   * finishes is first in what is returned.
+   */
+  function finishers(group: Point[], reserve: number): Point[] {
+    let heaviest = group.reduce(heavier)
+    time(heaviest, reserve)
+    let kept = group
+    if (stalled(heaviest)) {
+      const byMass = [...group].sort((a, b) => a.slot.massKg - b.slot.massKg)
+      let low = -1
+      let high = byMass.length - 1
+      while (high - low > 1) {
+        const middle = (low + high) >> 1
+        time(byMass[middle]!, reserve)
+        if (stalled(byMass[middle]!)) high = middle
+        else low = middle
+      }
+      const limitKg = low < 0 ? -Infinity : byMass[low]!.slot.massKg
+      kept = byMass.filter(point => point.slot.massKg <= limitKg && !stalled(point))
+      if (!kept.length) return kept
+      heaviest = kept.reduce(heavier)
+    }
+    return [heaviest, ...kept.filter(point => point !== heaviest)]
+  }
+
+  let fitted = false
+  /** The clock had too little left to simulate every seed. */
+  let starved = false
+  /** `reserve` is what the caller's own rows will need from the clock. */
+  function fit(reserve: number): void {
+    if (fitted) return
+    const groups = new Map<string, Point[]>()
+    for (const point of points.values()) {
+      const group = groups.get(point.slot.crr)
+      if (group) group.push(point)
+      else groups.set(point.slot.crr, [point])
+    }
+    // The largest first: its fit stands in for a group the clock had nothing left for.
+    let fallback: ((point: FitPoint) => number) | undefined
+    let finishing = 0
+    for (const group of [...groups.values()].sort((a, b) => b.length - a.length)) {
+      const whole = group.length <= SIMULATE_WHOLE_GROUP
+      const kept = whole ? group : finishers(group, reserve)
+      const seeds = whole || !kept.length
+        ? kept
+        : spreadPoints(kept.map(point => point.slot), kept[0]!.slot, SEEDS).map(slot => points.get(slot)!)
+      const samples: { point: FitPoint, value: number }[] = []
+      for (const seed of seeds) {
+        const value = time(seed, reserve)
+        if (value !== undefined) samples.push({ point: seed.slot, value })
+        else if (!stalled(seed)) starved = true
+      }
+      const surface = samples.length ? fitSurface(samples) : fallback
+      fallback ??= surface
+      for (const point of group) point.leftOut = true
+      for (const point of kept) {
+        if (stalled(point)) continue
+        point.leftOut = false
+        point.predicted = (whole ? secondsOf(point) : undefined) ?? surface?.(point.slot) ?? 0
+        finishing++
+      }
+    }
+    if (!finishing && stall) throw stall
+    fitted = true
+  }
+
+  return { candidates, fit, time, secondsOf, stalled, isStarved: () => starved, stallError: () => stall }
+}
+
+type Model = ReturnType<typeof fieldModel>
+
+/** Each frame's `count` best-predicted distinct setups, in predicted order. */
+function bestWheelsByFrame(candidates: readonly Candidate[], count: number): Candidate[][] {
+  const frames = new Map<number, Candidate[]>()
+  for (const candidate of candidates) {
+    const id = candidate.combo.frame.id
+    let best = frames.get(id)
+    if (!best) frames.set(id, best = [])
+    const { point } = candidate
+    if (best.length === count && byCandidatePrediction(candidate, best[count - 1]!) >= 0) continue
+    if (best.some(other => other.point === point)) continue
+    let at = best.length
+    while (at && byCandidatePrediction(candidate, best[at - 1]!) < 0) at--
+    best.splice(at, 0, candidate)
+    if (best.length > count) best.pop()
+  }
+  return [...frames.values()]
+}
 
 /**
- * All the setups considered for one Ride, in finish order. `combos` arrive
- * ordered by the estimate, each carrying it as `finishTimeSec`.
+ * The wheels of one frame worth simulating to know its `n` fastest: those
+ * predicted no more than the margin behind the n-th best. It depends on
+ * predictions alone, so every page resolves a frame the same way.
  */
-export function timedField(clock: RideClock, combos: ComboScore[], shape: FieldShape): TimedField {
-  const search = typeof shape === 'object' && 'search' in shape ? shape.search : undefined
-  const rowsPerFrame = typeof shape === 'object' && 'rowsPerFrame' in shape ? shape.rowsPerFrame : undefined
-  const simulate = (combo: ComboScore) => clock.retime(combo).finishSec
+function worthTiming(wheels: Candidate[], n: number): Candidate[] {
+  const nth = wheels[Math.min(n, wheels.length) - 1]!.point.predicted
+  const edge = nth + WHEEL_MARGIN * nth
+  let count = Math.min(n, wheels.length)
+  while (count < Math.min(n + EXTRA_WHEELS, wheels.length) && wheels[count]!.point.predicted <= edge) count++
+  return wheels.slice(0, count)
+}
 
-  // `capWheelsetsPerFrame` must never run before `search` gets to look at the
-  // full pool - see its doc comment. For `setups` the cap is the simulated
-  // window - never the page, which would leave the window nothing past the
-  // page to find (#261) - and still collapses colourways of one wheel.
-  const listed = (depth: number) => search !== undefined
-    ? searchCombos(combos, search)
-    : capWheelsetsPerFrame(combos, valueOf, typeof shape === 'string' ? depth : rowsPerFrame)
+const single = (candidate: Candidate): Entry =>
+  ({ candidates: [candidate], rank: 0, predicted: candidate.point.predicted, index: candidate.index })
 
-  // What the last `rows` call left behind.
-  let read: {
-    order: ComboScore[]
-    simulatedSec: Map<ComboScore, number>
-    page: TimedRow[]
-    below: ComboScore[]
-    tail: ComboScore[]
-    depth: number
-  } | undefined
+/** One entry for each of a frame's distinct setups. */
+function distinctOnFrame(candidates: readonly Candidate[]): Entry[] {
+  const seen = new Map<number, Set<Point>>()
+  const entries: Entry[] = []
+  for (const candidate of candidates) {
+    let onFrame = seen.get(candidate.combo.frame.id)
+    if (!onFrame) seen.set(candidate.combo.frame.id, onFrame = new Set())
+    if (onFrame.has(candidate.point)) continue
+    onFrame.add(candidate.point)
+    entries.push(single(candidate))
+  }
+  return entries
+}
+
+/** The field's rows in predicted order, as the sequences that follow one another. */
+function sequencesOf(candidates: readonly Candidate[], shape: FieldShape, wheels: () => Candidate[][]): Entry[][] {
+  if ('rowsPerFrame' in shape) {
+    const n = shape.rowsPerFrame
+    const entries: Entry[] = []
+    for (const onFrame of wheels()) {
+      const worth = worthTiming(onFrame, n)
+      for (let rank = 0; rank < Math.min(n, onFrame.length); rank++) {
+        const { point, index } = onFrame[rank]!
+        entries.push({ candidates: worth, rank, predicted: point.predicted, index })
+      }
+    }
+    return [entries.sort(byPrediction)]
+  }
+  if ('search' in shape) {
+    const byName: Entry[] = []
+    const byWheels: Entry[] = []
+    for (const candidate of candidates) {
+      const { frame, wheelset } = candidate.combo
+      if (matchesSearch(shape.search, frame.name)) byName.push(single(candidate))
+      else if (matchesSearch(shape.search, frame.name, wheelset?.name)) byWheels.push(single(candidate))
+    }
+    return [byName.sort(byPrediction), byWheels.sort(byPrediction)]
+  }
+  return [distinctOnFrame(candidates).sort(byPrediction)]
+}
+
+function fieldOf(model: Model, candidates: Candidate[], shape: FieldShape): TimedField {
+  const { time, secondsOf, stalled } = model
+  let built: Entry[][] | undefined
+  let finishing: Candidate[] | undefined
+  let byFrame: Candidate[][] | undefined
+
+  /** The setups that can finish. */
+  function able(): Candidate[] {
+    model.fit(0)
+    finishing ??= candidates.filter(candidate => !candidate.point.leftOut)
+    // A part nothing of which can finish is the same answer as a whole field of it.
+    const stall = model.stallError()
+    if (stall && candidates.length && !finishing.length) throw stall
+    return finishing
+  }
+  /** Enough of each frame's wheels for its rows, and for its best. */
+  function wheels(): Candidate[][] {
+    const rowsPerFrame = 'rowsPerFrame' in shape ? shape.rowsPerFrame : 1
+    return byFrame ??= bestWheelsByFrame(able(), rowsPerFrame + EXTRA_WHEELS)
+  }
+  function sequences(reserve = 0): Entry[][] {
+    model.fit(reserve)
+    return built ??= sequencesOf(able(), shape, wheels)
+  }
+  /** The setups the field's rows are made of. */
+  function setups(): Candidate[] {
+    return 'search' in shape ? sequences().flat().map(entry => entry.candidates[0]!) : able()
+  }
+
+  /** An entry's candidates that have a time, fastest first, after simulating what is allowed. */
+  function timed(entry: Entry, reserve: number): { candidate: Candidate, seconds: number }[] {
+    const rows: { candidate: Candidate, seconds: number }[] = []
+    for (const candidate of entry.candidates) {
+      const seconds = time(candidate.point, reserve)
+      if (seconds !== undefined) rows.push({ candidate, seconds })
+    }
+    return rows.sort((a, b) => a.seconds - b.seconds || a.candidate.index - b.candidate.index)
+  }
+
+  /**
+   * What an entry is compared by: its time on the first `depth` of its
+   * candidates, or its prediction where the limit leaves that unknown. It must
+   * not use any other timing the clock happens to hold, or two pages could
+   * compare the same entry differently. One that cannot finish goes last.
+   */
+  function standing(entry: Entry, depth: number, reserve: number): number {
+    const seconds: number[] = []
+    for (const { point } of entry.candidates.slice(0, Math.max(depth, entry.rank + 1))) {
+      const value = time(point, reserve)
+      if (value !== undefined) seconds.push(value)
+      else if (!stalled(point)) return entry.predicted
+    }
+    return seconds.sort((a, b) => a - b)[entry.rank] ?? Infinity
+  }
+
+  /**
+   * The `size` fastest of a block and the rest, simulating only the entries
+   * predicted near the boundary between them; the others keep their side.
+   */
+  function split(block: Entry[], size: number, depth: number, reserve: number): [Entry[], Entry[]] {
+    block.sort(byPrediction)
+    if (block.length <= size) return [block, []]
+    const boundary = (block[size - 1]!.predicted + block[size]!.predicted) / 2
+    const margin = FRAME_MARGIN * boundary
+    const contested = (entry: Entry) => Math.abs(entry.predicted - boundary) <= margin
+    const low = block.slice(0, size)
+    const high = block.slice(size)
+    const places = low.filter(contested).length
+    if (!places) return [low, high]
+    const compared = block.filter(contested)
+      .map(entry => ({ entry, seconds: standing(entry, depth, reserve) }))
+      .sort((a, b) => a.seconds - b.seconds || byPrediction(a.entry, b.entry))
+      .map(({ entry }) => entry)
+    return [
+      [...low.filter(entry => !contested(entry)), ...compared.slice(0, places)],
+      [...high.filter(entry => !contested(entry)), ...compared.slice(places)]
+    ]
+  }
+
+  /**
+   * The entries of one canonical page. The order must be one any page can work
+   * out on its own without simulating the whole field, and must list every
+   * entry once however wrong the prediction is. So it is a fixed permutation
+   * of the predicted order: sort blocks of two pages by time, then sort blocks
+   * of two pages again, shifted by one. Both sorts are only ever needed as a
+   * split at the middle.
+   */
+  function pageEntries(sequence: Entry[], page: number, reserve: number): Entry[] {
+    const half = (block: number) => split(sequence.slice(block * 2 * PAGE, (block + 1) * 2 * PAGE), PAGE,
+      block ? LATER_SPLIT_WHEELS : Infinity, reserve)
+    if (page === 0) return half(0)[0]
+    const block = Math.floor((page - 1) / 2)
+    const joined = [...half(block)[1], ...half(block + 1)[0]]
+    return split(joined, PAGE, LATER_SPLIT_WHEELS, reserve)[(page - 1) % 2]!
+  }
 
   function rows(offset: number, limit: number): TimedRow[] {
-    const depth = offset + limit + (typeof shape === 'string' ? WHEEL_OPTIONS_ORDER_MARGIN : SIMULATED_ORDER_MARGIN)
-    const pool = listed(depth)
-    // Read before the window is re-ordered - see `CLOSE_COUNT_TAIL`.
-    const tail = pool.slice(Math.max(0, depth - CLOSE_COUNT_TAIL), depth)
-    const { ordered, simulatedSec } = orderBySimulatedTime(pool, depth, simulate)
-    const page = ordered.slice(offset, offset + limit)
-
-    // Wheel alternatives always include the frame's fastest disc and fastest
-    // regular wheels (see `CONTEXT.md`), found the way the Wheel close call
-    // finds them, so any wheel that sentence names is on the row it opens. A
-    // kind missing from the first page takes the place of the slowest row that
-    // is not itself a kind's fastest; the fastest row - the one the Equipment
-    // drawer draws its curve for - is never the one given up.
-    if (typeof shape === 'string' && offset === 0 && page.length > 1) {
-      const fastestOfKind = [...fastestWheelOfEachKind(combos, page[0]!.frame.id,
-        combo => simulatedSec.get(combo) ?? simulate(combo)).values()]
-      const isKindFastest = (combo: ComboScore) => fastestOfKind.some(fastest => fastest.combo === combo)
-      for (const { combo, seconds } of fastestOfKind) {
-        if (page.includes(combo)) continue
-        const replaceable = page.findLastIndex(row => !isKindFastest(row))
-        if (replaceable < 1) continue
-        simulatedSec.set(combo, seconds)
-        page[replaceable] = combo
+    const all = sequences(limit)
+    // The canonical pages that hold any of the rows asked for.
+    const wanted: { entries: Entry[], from: number, to: number }[] = []
+    let start = 0
+    for (const sequence of all) {
+      const from = Math.max(0, offset - start)
+      const to = Math.min(sequence.length, offset + limit - start)
+      for (let page = Math.floor(from / PAGE); page * PAGE < to; page++) {
+        wanted.push({
+          entries: pageEntries(sequence, page, limit),
+          from: Math.max(0, from - page * PAGE),
+          to: Math.min(PAGE, to - page * PAGE)
+        })
+      }
+      start += sequence.length
+    }
+    // The rows come first: every one of them has a time before any of them
+    // has the rest of its wheels checked.
+    const entries = wanted.flatMap(page => page.entries)
+    for (const entry of entries) {
+      let have = 0
+      for (const candidate of entry.candidates) {
+        if (have > entry.rank) break
+        if (time(candidate.point, 0) !== undefined) have++
       }
     }
+    for (const entry of entries) timed(entry, 0)
 
-    for (const combo of page) combo.finishTimeSec = simulatedSec.get(combo)!
-
-    // The wheel representing a frame on a one-row-per-frame page was chosen by
-    // the cap from the ESTIMATE's order (see `WHEEL_PICK_CONFIRM_DEPTH`).
-    // Confined to one row per frame because that is the only shape where a
-    // frame HAS a single representative - at a wider cap the swap could
-    // collide with a sibling row. A search lists individual wheel matches, so
-    // swapping a row's wheel could replace the very match that was typed.
-    if (rowsPerFrame === 1) {
-      const picks = confirmWheelPicks(page, combos, valueOf, candidate => simulatedSec.get(candidate) ?? simulate(candidate))
-      for (const [index, pick] of picks.entries()) {
-        pick.combo.finishTimeSec = pick.seconds
-        page[index] = pick.combo
-      }
-    }
-
-    page.sort((a, b) => a.finishTimeSec! - b.finishTimeSec!)
-    const timed = page.map(combo => ({ combo, seconds: combo.finishTimeSec! }))
-    read = { order: ordered, simulatedSec, page: timed, below: ordered.slice(offset + limit, depth), tail, depth }
-    return timed
+    return wanted.flatMap(({ entries, from, to }) => entries
+      .map((entry) => {
+        const row = timed(entry, 0)[entry.rank]
+        return { entry, row, seconds: row?.seconds ?? Infinity }
+      })
+      .sort((a, b) => a.seconds - b.seconds || byPrediction(a.entry, b.entry))
+      .slice(from, to)
+      .flatMap(({ row }) => row ? [{ combo: row.candidate.combo, seconds: row.seconds }] : []))
   }
 
-  function fastestOfPool(): TimedRow | undefined {
-    if (shape === 'wheels') {
-      if (!combos.length) return undefined
-      return [...fastestWheelOfEachKind(combos, combos[0]!.frame.id, combo => clock.timingOf(combo).finishSec).values()]
-        .reduce<TimedRow | undefined>((best, row) => (!best || row.seconds < best.seconds ? row : best), undefined)
+  function fastest(quickerThanSec = Infinity): TimedRow | undefined {
+    let best: TimedRow | undefined
+    const toBeat = () => best?.seconds ?? quickerThanSec
+    const take = (candidate: Candidate, seconds: number | undefined) => {
+      if (seconds !== undefined && seconds < toBeat()) best = { combo: candidate.combo, seconds }
     }
-    if (shape === 'setups' || search !== undefined) {
-      // A searched Ranking keeps every match, so its rank 1 is found without the one-wheel-per-frame cap.
-      const { ordered, simulatedSec } = search === undefined
-        ? orderBySimulatedTime(combos, 1 + FASTEST_OVERALL_ORDER_MARGIN, simulate)
-        : orderBySimulatedTime(searchCombos(combos, search), RECOMMEND_MAX_LIMIT + SIMULATED_ORDER_MARGIN, simulate)
-      return ordered[0] && { combo: ordered[0], seconds: simulatedSec.get(ordered[0])! }
+    const all = setups()
+    for (const candidate of all) take(candidate, secondsOf(candidate.point))
+    const canBeat = ({ point }: Candidate) => point.predicted - FASTEST_MARGIN * point.predicted < toBeat()
+    for (const candidate of all.filter(canBeat).sort(byCandidatePrediction)) {
+      if (!canBeat(candidate)) break
+      take(candidate, time(candidate.point, 0))
     }
-    if (!combos.length) return undefined
-    // Found the way the Ranking finds its rank 1 with one row per frame - same
-    // window, same wheel confirmation - so the two agree, and every
-    // integration they share is run once.
-    const time = (combo: ComboScore) => clock.timingOf(combo).finishSec
-    const { ordered, simulatedSec } = orderBySimulatedTime(
-      capWheelsetsPerFrame(combos, valueOf, 1),
-      RECOMMEND_MAX_LIMIT + SIMULATED_ORDER_MARGIN,
-      time
-    )
-    const page = ordered.slice(0, RECOMMEND_MAX_LIMIT)
-    return confirmWheelPicks(page, combos, combo => simulatedSec.get(combo)!, candidate => simulatedSec.get(candidate) ?? time(candidate))
-      .reduce((best, pick) => (pick.seconds < best.seconds ? pick : best))
+    return best
   }
 
-  function framesWithin(withinSec: number, ofSec: number) {
-    if (!read) throw new Error('framesWithin needs the first page: call rows(0, …) before it')
-    const { order, simulatedSec, page, below, tail, depth } = read
+  /** How far the prediction is off among the fastest setups that have a time. */
+  function errorAtFront(all: Candidate[]): number {
+    const timedPoints = new Set<Point>()
+    for (const { point } of all) if (secondsOf(point) !== undefined) timedPoints.add(point)
+    const errors = [...timedPoints]
+      .sort((a, b) => a.predicted - b.predicted)
+      .slice(0, PAGE)
+      .map(point => secondsOf(point)! - point.predicted)
+      .sort((a, b) => a - b)
+    return errors[errors.length >> 1] ?? 0
+  }
+
+  function framesWithin(withinSec: number, ofSec: number): { frames: number, more: boolean } {
+    const all = setups()
+    const correction = errorAtFront(all)
+    const edge = ofSec + withinSec
+    const margin = COUNT_MARGIN * edge
     // Rounded to hundredths as a row's gap is, so a row reading +2.00 s is in.
-    const isWithin = (seconds: number, limitSec = withinSec) =>
-      Math.round((seconds - ofSec) * 100) <= limitSec * 100
-    const justOutside = below.filter(combo => !isWithin(simulatedSec.get(combo)!)
-      && isWithin(simulatedSec.get(combo)!, withinSec + CLOSE_COUNT_CONFIRM_SEC))
-    const confirmed = confirmWheelPicks(justOutside, combos, combo => simulatedSec.get(combo)!,
-      candidate => simulatedSec.get(candidate) ?? simulate(candidate))
-    const timed = [
-      ...page,
-      ...below.filter(combo => !justOutside.includes(combo)).map(combo => ({ combo, seconds: simulatedSec.get(combo)! })),
-      ...confirmed
-    ]
-    // One row is one frame here, whichever wheels it was confirmed on.
-    const within = new Set(timed.filter(row => isWithin(row.seconds)).map(row => row.combo.frame.id))
-    return { frames: within.size, more: order.length > depth && tail.some(combo => within.has(combo.frame.id)) }
+    const isWithin = (seconds: number | undefined) =>
+      seconds !== undefined && Math.round((seconds - ofSec) * 100) <= Math.round(withinSec * 100)
+    // Frames a timing already puts inside, whichever wheels it was.
+    const inside = new Set<number>()
+    for (const { combo, point } of all) if (isWithin(secondsOf(point))) inside.add(combo.frame.id)
+    // Predictions from a fit the limit cut short cannot be counted on.
+    let more = model.isStarved()
+    const byBest = [...('search' in shape ? bestWheelsByFrame(all, 1 + EXTRA_WHEELS) : wheels())]
+      .sort((a, b) => byCandidatePrediction(a[0]!, b[0]!))
+    let frames = 0
+    for (const onFrame of byBest) {
+      const { id } = onFrame[0]!.combo.frame
+      const predicted = onFrame[0]!.point.predicted + correction
+      if (inside.has(id) || predicted < edge - margin) {
+        frames++
+      } else if (predicted <= edge + margin) {
+        for (const { point } of worthTiming(onFrame, 1)) {
+          const seconds = time(point, 0)
+          if (seconds === undefined && !stalled(point)) more = true
+          if (!isWithin(seconds)) continue
+          frames++
+          break
+        }
+      }
+    }
+    return { frames, more }
   }
 
   return {
     rows,
     get size() {
-      return (read?.order ?? listed(Infinity)).length
+      return sequences().reduce((sum, sequence) => sum + sequence.length, 0)
     },
-    inOrder: () => read?.order ?? listed(Infinity),
-    fastest(quickerThanSec) {
-      const best = fastestOfPool()
-      return best && (quickerThanSec === undefined || best.seconds < quickerThanSec) ? best : undefined
-    },
-    only: (keep, partShape = shape) => timedField(clock, combos.filter(keep), partShape),
+    fastest,
+    only: (keep, part = shape) => fieldOf(model, candidates.filter(candidate => keep(candidate.combo)), part),
     framesWithin
   }
 }
 
 /**
- * Re-orders the head of `combos` by real simulated finish time, returning the
- * new ordering along with every time it computed so the same combo is not
- * simulated twice.
- *
- * Why a window rather than the whole pool: the endpoints display simulated
- * times but paginate a pool of ~11k candidates, and simulating all of them
- * costs seconds. Ordering the pool by the cheap estimate while displaying
- * simulated times is what let a combo the simulator ranks 2nd sit on page
- * two, showing up under "Show more matches" faster than bikes above it.
- *
- * Fitting a cheap surrogate to the simulator was tried first and is not good
- * enough: within a single bike category the whole field can be ~3s apart, and
- * no fit over CdA/mass resolves that. Only real simulations do, so the window
- * is simulated for real - and the combos on the page are in it, so the page
- * costs nothing extra.
- *
- * Combos past the window keep their incoming order. They are far enough down
- * that no rider reaches them before the margin has moved with the page.
+ * The setups of one Ride's pool, in finish order. Setups that tie keep the
+ * order they came in. Nothing is simulated until something is asked for.
  */
-function orderBySimulatedTime<T extends OrderableCombo>(
-  combos: T[],
-  windowSize: number,
-  simulateSeconds: (combo: T) => number
-): { ordered: T[], simulatedSec: Map<T, number> } {
-  // Physically identical candidates (cosmetic re-skins, colourways, and any
-  // frame whose wheels are fixed) simulate to the same time, so one run
-  // covers all of them.
-  const byPhysics = new Map<string, number>()
-  const simulatedSec = new Map<T, number>()
-
-  const head = combos.slice(0, Math.max(0, windowSize))
-  for (const combo of head) {
-    const physicsKey = comboPhysicsKey(combo)
-    let seconds = byPhysics.get(physicsKey)
-    if (seconds === undefined) {
-      seconds = simulateSeconds(combo)
-      byPhysics.set(physicsKey, seconds)
-    }
-    simulatedSec.set(combo, seconds)
-  }
-
-  head.sort((a, b) => simulatedSec.get(a)! - simulatedSec.get(b)!)
-  return { ordered: [...head, ...combos.slice(head.length)], simulatedSec }
-}
-
-/**
- * The fastest disc and the fastest regular wheels on one frame: the first
- * `WHEEL_KIND_DEPTH` distinct-value candidates of each kind in `pool` are
- * timed and the quickest of each kind wins. A kind the frame cannot take - a
- * fixed-wheel frame takes neither - is simply absent.
- */
-function fastestWheelOfEachKind(
-  pool: ComboScore[],
-  frameId: number,
-  time: (combo: ComboScore) => number
-): Map<WheelKind, TimedRow> {
-  const candidates = new Map<WheelKind, ComboScore[]>()
-  for (const combo of pool) {
-    if (combo.frame.id !== frameId || !combo.wheelset) continue
-    const kind = wheelKind(combo.wheelset)
-    const listed = candidates.get(kind) ?? []
-    if (listed.length >= WHEEL_KIND_DEPTH) continue
-    if (listed.some(other => valueOf(other) === valueOf(combo))) continue
-    listed.push(combo)
-    candidates.set(kind, listed)
-  }
-
-  const fastest = new Map<WheelKind, TimedRow>()
-  for (const [kind, combos] of candidates) {
-    for (const combo of combos) {
-      const seconds = time(combo)
-      const best = fastest.get(kind)
-      if (!best || seconds < best.seconds) fastest.set(kind, { combo, seconds })
-    }
-  }
-  return fastest
-}
-
-/**
- * Which wheel should represent each frame on a one-row-per-frame page, decided
- * by the simulator. For every row of `page`, the frame's first
- * `WHEEL_PICK_CONFIRM_DEPTH` distinct-value candidates in `pool` are timed and
- * the quickest wins. Candidates that tie collapse the same way
- * `capWheelsetsPerFrame` collapses them - a tied wheel is the same answer
- * under another name.
- */
-function confirmWheelPicks(
-  page: ComboScore[],
-  pool: ComboScore[],
-  currentSec: (row: ComboScore) => number,
-  time: (combo: ComboScore) => number
-): TimedRow[] {
-  const pageFrameIds = new Set(page.map(row => row.frame.id))
-  const candidatesByFrame = new Map<number, ComboScore[]>()
-  for (const candidate of pool) {
-    if (!pageFrameIds.has(candidate.frame.id)) continue
-    const listed = candidatesByFrame.get(candidate.frame.id) ?? []
-    if (listed.length >= WHEEL_PICK_CONFIRM_DEPTH) continue
-    if (listed.some(other => valueOf(other) === valueOf(candidate))) continue
-    listed.push(candidate)
-    candidatesByFrame.set(candidate.frame.id, listed)
-  }
-
-  return page.map((row) => {
-    let best = row
-    let seconds = currentSec(row)
-    for (const candidate of candidatesByFrame.get(row.frame.id) ?? []) {
-      if (candidate.wheelset?.key === row.wheelset?.key) continue
-      const candidateSec = time(candidate)
-      if (candidateSec >= seconds) continue
-      best = candidate
-      seconds = candidateSec
-    }
-    return { combo: best, seconds }
-  })
+export function timedField(clock: RideClock, combos: readonly ComboScore[], shape: FieldShape): TimedField {
+  const model = fieldModel(clock, combos)
+  return fieldOf(model, model.candidates, shape)
 }

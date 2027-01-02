@@ -1,8 +1,7 @@
 import type { CompareFrameOption, CompareOptions, CompareResponse, CompareSetup, CompareSide, EquipmentSource } from '../../shared/types/compare'
-import type { ClassifiedBikeFrame, ComboScore, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
+import type { ClassifiedBikeFrame, RouteWithMeta, Wheelset } from '../../shared/types/catalog'
 import { measuredEdges } from '../../shared/utils/courseElevation'
 import { keySections } from '../../shared/utils/courseKeySections'
-import { estimateFinishTimeSec } from '../../shared/utils/finishTime'
 import { resolveDraft, simulateRoute, wheelKind } from '../../shared/utils/physics'
 import { RouteSimulationStallError } from '../../shared/utils/physics/simulator'
 import { rideForRoute } from '../../shared/utils/recommendRide'
@@ -11,7 +10,6 @@ import { effortWindow, splitBoundaries, splitGaps } from '../../shared/utils/set
 import { targetEfforts } from '../../shared/utils/targetEfforts'
 import type { CompareRouteQuery } from './apiQuerySchemas'
 import { eligiblePool } from './eligibility'
-import { orderByEstimate } from './estimateOrder'
 import { rankingRequestFromQuery } from './rankRide'
 import { rideClock, timedField } from './timedField'
 
@@ -35,7 +33,6 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
   const { options, rider } = rankingRequestFromQuery(query)
   const { search } = options
   const { frames, ownedFrames, wheelsets, isHiddenHalo, filterFramesByOwnership, filterWheelsetsByOwnership } = eligiblePool(options, ride, search)
-  const { weightKg, heightCm, powerW } = rider!
   const hasPairing = (frame: ClassifiedBikeFrame) => frame.hasFixedWheels
     ? matchesSearch(search, frame.name)
     : wheelsets.some(w => isWheelsetCompatible(frame, w) && matchesSearch(search, frame.name, w.name))
@@ -105,10 +102,11 @@ export function compareSetups(route: RouteWithMeta, query: CompareRouteQuery, si
     a = pinned.a!
     b = pinned.b!
   } else {
-    const estimate = (combo: ComboScore) => estimateFinishTimeSec(ride.route, combo.frame, combo.wheelset, weightKg, heightCm, powerW, ride.laps, draft.estimate)
-    const estimated = orderByEstimate(pool, estimate)
     const clock = rideClock(combo => ({ finishSec: time(combo, []).finishSec, climbSec: [] }))
-    a = timedField(clock, estimated, search ? { search } : { rowsPerFrame: 1 }).fastest()!.combo
+    const field = timedField(clock, pool, search ? { search } : { rowsPerFrame: 1 })
+    // A searched Ranking keeps every match and lists the frame-name ones first,
+    // so its rank 1 is not always the fastest of them.
+    a = (search ? field.rows(0, 1)[0] : field.fastest())!.combo
     const fastest = query.fastest === undefined ? undefined : resolve(query.fastest)
     if (!fastest || !frames.includes(fastest.frame)) {
       return {

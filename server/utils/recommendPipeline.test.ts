@@ -6,14 +6,16 @@ import type { RankingRequest } from './rankRide'
 import { rankingRequestFromQuery } from './rankRide'
 import type { RecommendPipelineResult, RecommendRide, SimulateComboOptions } from './recommendPipeline'
 import { runRecommendPipeline } from './recommendPipeline'
-import { RECOMMEND_MAX_LIMIT, RECOMMEND_MAX_OFFSET } from '../../shared/utils/recommendLimits'
+import { RECOMMEND_MAX_LIMIT, RECOMMEND_MAX_OFFSET, RECOMMEND_MAX_SIMULATIONS } from '../../shared/utils/recommendLimits'
 import { getRequestTiming, startRequestTiming } from './timing'
 import { getFrames, getRouteBySlug } from '../../shared/utils/catalog'
 import { getWheelsets } from '../../shared/utils/wheelsets'
 import { getSegmentSummary, routeWithMetaForSegment } from '../../shared/utils/routeSegments'
 import { rideForRoute, rideForSegment } from '../../shared/utils/recommendRide'
 import { buildRecommendQuery, DEFAULT_RIDER_INPUTS } from '../../shared/utils/recommendQuery'
-import { comboPhysicsKey } from '../../shared/utils/physics'
+import { comboPhysicsKey, equipmentPhysics, RouteSimulationStallError } from '../../shared/utils/physics'
+import { collapseColourways } from '../../shared/utils/classifyBikeFrame'
+import { matchesSearch } from '../../shared/utils/scoring'
 
 /**
  * Invariants of the shared orchestration (issue #77), exercised against the
@@ -244,19 +246,28 @@ describe('runRecommendPipeline', () => {
       }
     })
 
-    it('says there may be more where the tail of the timed window is still close', async () => {
-      // A short sprint, where nearly every frame is inside a second.
-      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), segmentRide([]))
-      expect(result.closeCount).toMatchObject({ more: true })
-      expect(result.closeCount!.frames).toBeGreaterThan(50)
-    })
+    /** The frames a segment's ranking lists within two seconds of its fastest, by paging to its end. */
+    async function withinByPaging(ride: () => RecommendRide, fastest: number) {
+      let within = 0
+      for (let offset = 0; ; offset += RECOMMEND_MAX_LIMIT) {
+        const page = await runRecommendPipeline(fakeEvent(), query({ ...onePerFrame, offset: String(offset) }), ride())
+        within += page.combos.filter(combo => Math.round((combo.finishTimeSec! - fastest) * 100) <= 200).length
+        if (!page.pagination.hasMore) return within
+      }
+    }
 
-    it('does not take one far frame at the end of the window for the end of the close ones', async () => {
-      // A short climb where frames the window never timed are within two seconds, behind timed ones that are not.
-      const reverse = routeWithMetaForSegment(fixtureSegment('titans-grove-kom-rev'))
-      const result = await runRecommendPipeline(fakeEvent(), query(onePerFrame), loggedRide(rideForSegment(reverse, false), []))
-      expect(result.closeCount).toMatchObject({ more: true })
-    })
+    it.each([
+      // A short sprint, where nearly every frame is inside a second.
+      SEGMENT_SLUG,
+      // A short climb where close frames sit behind ones that are not, by the estimate.
+      'titans-grove-kom-rev'
+    ])('is exact where dozens of frames are close: %s', async (slug) => {
+      const ride = () => loggedRide(rideForSegment(routeWithMetaForSegment(fixtureSegment(slug)), false), [])
+      const { closeCount, combos } = await runRecommendPipeline(fakeEvent(), query(onePerFrame), ride())
+      expect(closeCount).toMatchObject({ more: false })
+      expect(closeCount!.frames).toBe(await withinByPaging(ride, combos[0]!.finishTimeSec!))
+      expect(closeCount!.frames).toBeGreaterThan(50)
+    }, 30_000)
 
     it('confirms the wheels of a row just past the limit before counting it out', async () => {
       // 10 on the wheels the estimate picked.
@@ -579,5 +590,108 @@ describe('runRecommendPipeline', () => {
 
     const recovered = await runRecommendPipeline(fakeEvent(), query(garage), routeRide([]))
     expect(recovered.combos.length).toBeGreaterThan(0)
+  })
+})
+
+/** The same ride, on which the setups `stalls` names cannot be finished. */
+function stallingRide(ride: RecommendRide, stalls: (options: SimulateComboOptions) => boolean): RecommendRide {
+  return {
+    ...ride,
+    prepare: (simulate, rider) => {
+      const physics = ride.prepare(simulate, rider)
+      const { timeCombo } = physics
+      return {
+        ...physics,
+        timeCombo: timeCombo && ((options) => {
+          if (stalls(options)) throw new RouteSimulationStallError({ weightKg: 75, heightCm: 175, powerW: 100 }, 0.1, 1, 2)
+          return timeCombo(options)
+        })
+      }
+    }
+  }
+}
+
+describe('the Timed field behind a ranking', () => {
+  const reverseKom = () => rideForSegment(routeWithMetaForSegment(fixtureSegment('aqueduc-kom-rev')), false)
+
+  it('ranks a TT frame first where the estimate put it past 54 others (#385)', async () => {
+    const { combos } = await runRecommendPipeline(fakeEvent(), query(), reverseKom())
+    expect(combos[0]!.frame.name).toBe('Canyon Speedmax CFR')
+    expect(combos[0]!.finishTimeSec).toBeCloseTo(54.72, 1)
+  })
+
+  it('lists every frame exactly once when paged to the end', async () => {
+    const params = { maxWheelsetsPerFrame: '1', includeHalo: 'true', verifiedOnly: 'true' }
+    const names: number[] = []
+    let offset = 0
+    for (;;) {
+      const page = await runRecommendPipeline(fakeEvent(), query({ ...params, offset: String(offset) }), segmentRide([]))
+      names.push(...page.combos.map(combo => combo.frame.id))
+      if (!page.pagination.hasMore) break
+      offset += RECOMMEND_MAX_LIMIT
+    }
+    const everyFrame = collapseColourways(getFrames().filter(frame => frame.confidence === 'measured'), {})
+    expect(names.length).toBeGreaterThan(100)
+    expect([...names].sort((a, b) => a - b)).toEqual(everyFrame.map(frame => frame.id).sort((a, b) => a - b))
+  }, 30_000)
+
+  it('stops offering more where the next page is past the last offset', async () => {
+    const page = async (offset: number) => (await runRecommendPipeline(fakeEvent(), query({ search: 'a', offset: String(offset) }), segmentRide([]))).pagination
+    expect(await page(RECOMMEND_MAX_OFFSET - RECOMMEND_MAX_LIMIT)).toMatchObject({ returned: 9, hasMore: true })
+    expect(await page(RECOMMEND_MAX_OFFSET)).toMatchObject({ returned: 9, hasMore: false })
+  })
+
+  it('lists a search\'s frame-name matches before its wheel-only ones on every page', async () => {
+    // One frame is named Cadex, and six wheelsets are.
+    const rows: { byName: boolean, sec: number }[] = []
+    for (let offset = 0; offset < 108; offset += RECOMMEND_MAX_LIMIT) {
+      const { combos } = await runRecommendPipeline(fakeEvent(), query({ search: 'cadex', offset: String(offset) }), segmentRide([]))
+      rows.push(...combos.map(combo => ({ byName: matchesSearch('cadex', combo.frame.name), sec: combo.finishTimeSec! })))
+    }
+    const names = rows.filter(row => row.byName).length
+    expect(names).toBeGreaterThan(9)
+    expect(names).toBeLessThan(rows.length)
+    expect(rows.map(row => row.byName)).toEqual(rows.map((_, index) => index < names))
+    for (const group of [rows.slice(0, names), rows.slice(names)]) {
+      expect(group.map(row => row.sec)).toEqual(group.map(row => row.sec).sort((a, b) => a - b))
+    }
+  }, 30_000)
+
+  it.each<[string, Record<string, string>, () => RecommendRide]>([
+    ['the API\'s defaults on a sprint', {}, reverseKom],
+    ['every category on a route', { includeHalo: 'true', verifiedOnly: 'false' }, () => rideForRoute(route)],
+    ['race notes on a climb', { draftMode: 'race', category: 'standard', includeHalo: 'false', maxWheelsetsPerFrame: '1', owned: JSON.stringify(Object.fromEntries(getFrames().slice(0, 30).map(f => [f.id, 5]))) }, () => rideForRoute(climbRoute)]
+  ])('simulates no more than the limit: %s', async (_, params, ride) => {
+    const log: SimulateLog = []
+    await runRecommendPipeline(fakeEvent(), query(params), loggedRide(ride(), log))
+    expect(log.length).toBeLessThanOrEqual(RECOMMEND_MAX_SIMULATIONS)
+  })
+
+  const massOf = ({ frame, wheelset }: SimulateComboOptions) => equipmentPhysics(frame, wheelset).bikeMassKg
+
+  it('leaves out the setups the rider cannot get to the end, without failing', async () => {
+    const heavy = (options: SimulateComboOptions) => massOf(options) > 8.5
+    const result = await runRecommendPipeline(fakeEvent(), query({ maxWheelsetsPerFrame: '1', category: 'standard' }), stallingRide(segmentRide([]), heavy))
+    expect(result.combos).toHaveLength(RECOMMEND_MAX_LIMIT)
+    for (const combo of result.combos) expect(equipmentPhysics(combo.frame, combo.wheelset).bikeMassKg).toBeLessThanOrEqual(8.5)
+  })
+
+  const lightestGravel = Math.min(...getFrames().filter(frame => frame.category === 'gravel')
+    .flatMap(frame => getWheelsets().filter(w => w.crrClass !== 'road').map(wheelset => equipmentPhysics(frame, wheelset).bikeMassKg)))
+
+  it.each<[string, Record<string, string>, (options: SimulateComboOptions) => boolean]>([
+    ['nothing at all', {}, () => true],
+    // Lighter road and TT bikes still finish, but none the filters show.
+    ['nothing the filters allow', { category: 'gravel', verifiedOnly: 'false' }, options => massOf(options) >= lightestGravel]
+  ])('stalls where %s can finish', async (_, params, stalls) => {
+    await expect(runRecommendPipeline(fakeEvent(), query(params), stallingRide(segmentRide([]), stalls)))
+      .rejects.toThrow(RouteSimulationStallError)
+  })
+
+  it('answers without a solo figure where only the solo run cannot finish', async () => {
+    const result = await runRecommendPipeline(fakeEvent(), query({ draftMode: 'race' }),
+      stallingRide(segmentRide([]), options => options.draft.setting.mode === 'solo'))
+    expect(result.combos).toHaveLength(RECOMMEND_MAX_LIMIT)
+    expect(result.physics?.race?.soloFinishTimeSec).toBeUndefined()
   })
 })
