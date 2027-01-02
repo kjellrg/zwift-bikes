@@ -15,6 +15,9 @@ export default defineConfig({
   resolve: {
     alias: { '#shared': fileURLToPath(new URL('./shared', import.meta.url)) }
   },
+  // Nuxt defines this at build time. The suite runs as the browser does, which
+  // is the side the stored-settings composables do their work on.
+  define: { 'import.meta.client': 'true' },
   test: {
     environment: 'node',
     include: ['shared/**/*.test.ts', 'server/**/*.test.ts', 'app/**/*.test.ts', 'scripts/**/*.test.mjs']
