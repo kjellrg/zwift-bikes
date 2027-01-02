@@ -2,7 +2,8 @@ import type { ComboScore } from '#shared/types/catalog'
 import type { GarageComparison } from '#shared/types/garageComparison'
 import { formatDuration } from '#shared/utils/duration'
 import { comboKey } from './comparison'
-import { amount, fullySupplied, isSameSetup, rankedSetup, roundedSplit, stageText, suppliedFrame } from './garagePanel'
+import { fullySupplied, isSameSetup, rankedSetup, stageText, suppliedFrame } from './garagePanel'
+import { formatGapText } from './labels'
 
 /** The Garage row: where the rider's own fastest setup stands in the Ranking table - see `CONTEXT.md`. */
 
@@ -20,17 +21,8 @@ export interface GarageRowInput {
 export type GarageRow
   /** The setup is one of the rows on screen, which is marked. */
   = | { kind: 'marked', key: string, gapSec: number }
-  /** It is not, so it is shown on a row of its own, after the ranked ones. */
-    | { kind: 'extra', frame: string, detail: string, gapSec: number, gap: string, time: string }
-
-/** `+24.3 s`, `+1:07`, as the Garage panel rounds it; hundredths where tenths would read nothing. */
-function rowGap(gapSec: number): string {
-  const hundredths = Math.round(gapSec * 100)
-  if (hundredths <= 0) return 'fastest'
-  const { total, perSec } = roundedSplit(gapSec, [])
-  const text = total === 0 ? `${(hundredths / 100).toFixed(2)} s` : amount(total, perSec)
-  return `+${text.replace(/ s$/, '\u2009s')}`
-}
+  /** It is not, so it has a row of its own, by its time: `at` rows on screen come before it. */
+    | { kind: 'extra', at: number, frame: string, detail: string, gapSec: number, gap: string, time: string }
 
 export function garageRow({ comparison, combos, fastestTimeSec, search, garageOnly }: GarageRowInput): GarageRow | undefined {
   const garage = comparison?.garage
@@ -49,12 +41,14 @@ export function garageRow({ comparison, combos, fastestTimeSec, search, garageOn
   const gapSec = setup.finishTimeSec - fastestTimeSec
   if (gapSec < 0) return undefined
   const note = fullySupplied(setup) ? ' (supplied by the organiser)' : suppliedFrame(setup)
+  const slower = combos.findIndex(combo => combo.finishTimeSec !== undefined && combo.finishTimeSec > setup.finishTimeSec)
   return {
     kind: 'extra',
+    at: slower === -1 ? combos.length : slower,
     frame: setup.frameName,
     detail: `${[setup.wheelsetName, stageText(setup)].filter(Boolean).join(', ')}${note}`.trim(),
     gapSec,
-    gap: rowGap(gapSec),
+    gap: formatGapText(gapSec),
     time: formatDuration(setup.finishTimeSec)
   }
 }

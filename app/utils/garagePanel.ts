@@ -25,7 +25,7 @@ function missingText(missing: Extract<GarageSide, { status: 'missing-parts' }>['
 }
 
 /** A length of time in display units: tenths of a second below a minute, whole seconds from a minute up. */
-export const amount = (units: number, perSec: number) => perSec === 10
+const amount = (units: number, perSec: number) => perSec === 10
   ? `${(units / 10).toFixed(1)} s`
   : units < 60 ? `${units} s` : formatDuration(units)
 

@@ -196,7 +196,7 @@ How many frames of the Ranking finish within two seconds of its fastest, the fas
 _Avoid_: tie count, near-ties, cluster, field size
 
 **Garage row**:
-The rider's fastest setup from their Garage, shown in the Ranking table: the row it is already on is marked, and where it is on none of the rows on screen it has one of its own after them, with no rank and no controls. It is the Garage comparison's setup, on the table's own scale and measured from rank 1; the Garage panel explains the gap. There is none during a Directed search or under "My garage only", where the table does not hold every eligible setup to place it among.
+The rider's fastest setup from their Garage, shown in the Ranking table: the row it is already on is marked, and where it is on none of the rows on screen it has one of its own among them, placed by its time, with no rank and no controls. It is the Garage comparison's setup, on the table's own scale and measured from rank 1; the Garage panel explains the gap. There is none during a Directed search or under "My garage only", where the table does not hold every eligible setup to place it among.
 _Avoid_: pinned row, Yours row, own bike row, comparison row
 
 **Colourway**:

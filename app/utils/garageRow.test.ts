@@ -37,7 +37,17 @@ const row = (overrides: Partial<GarageRowInput> = {}) => garageRow({
 
 describe('the Garage row', () => {
   it('has a row of its own where the setup is on none of the rows', () => {
-    expect(row()).toMatchObject({ kind: 'extra', frame: 'Mine', detail: 'Zipp 808, stage 3', gap: '+24.3\u2009s', time: '17:04' })
+    expect(row()).toMatchObject({ kind: 'extra', frame: 'Mine', detail: 'Zipp 808, stage 3', gap: '+24.30\u2009s', time: '17:04' })
+  })
+
+  it.each<[string, number[], number]>([
+    ['before the first slower row', [1000, 1024.2, 1024.31, 1030], 2],
+    ['after a row it ties with', [1000, 1024.3, 1030], 2],
+    ['before rank 1\'s slower neighbour', [1000, 1030], 1],
+    ['after every row on screen where none is slower', [1000, 1010], 2],
+    ['before the first slower row even where a later one is quicker', [1000, 1025, 1024], 1]
+  ])('stands %s', (_, times, at) => {
+    expect(row({ combos: times.map((time, index) => combo(index + 20, 'cadex', time)) })).toMatchObject({ kind: 'extra', at })
   })
 
   it('marks the row the setup is on', () => {
@@ -58,7 +68,8 @@ describe('the Garage row', () => {
   it.each([
     [1067, '+1:07'],
     [1000.03, '+0.03\u2009s'],
-    [1000.06, '+0.1\u2009s']
+    [1000.06, '+0.06\u2009s'],
+    [1000.004, 'fastest']
   ])('prints a finish of %s as %s', (finishTimeSec, gap) => {
     expect(row({ comparison: comparison({ finishTimeSec }, finishTimeSec - 1000) })).toMatchObject({ gap })
   })
