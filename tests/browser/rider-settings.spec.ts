@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { changeRider, dragThumb, isListingResponse, isListingUrl, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
- * Rider settings and Shared views (issue #209): a slider commits on release
+ * Rider settings and Shared views (issue #209): a slider commits once the rider is done
  * and nothing else, a sprint ranks at the sprint power the rider saved, the
  * draft controls reach the request, and a value a link supplied lasts for the
  * visit - marked, carried to the next ranking page, restorable - without ever
@@ -77,6 +77,28 @@ test.describe('rider settings', () => {
     const data = await response.json() as { combos: { finishTimeSec: number }[] }
     await expect(finishTime(page)).toHaveText(formatDuration(data.combos[0]!.finishTimeSec))
     await expectExplained(page, { summary: [`${committed} kg`], answer: [`${committed} kg / 175 cm / 225 W / solo`] })
+  })
+
+  test('saves the weight the arrow keys show, once they have been still for a moment', async ({ page }) => {
+    await visit(page, ROUTE)
+    const requests = countListingRequests(page)
+    const before = requests()
+    const thumb = slider(page, 'Rider weight in kilograms')
+    await thumb.focus()
+    // A held key: each further `down` is a repeat.
+    const { query } = await rerank(page, async () => {
+      for (let press = 0; press < 5; press++) await page.keyboard.down('ArrowRight')
+      await page.keyboard.up('ArrowRight')
+    })
+    await expect(thumb).toHaveAttribute('aria-valuenow', '80')
+    expect(query.get('weightKg')).toBe('80')
+    expect((await storedProfile(page)).weightKg).toBe(80)
+    expect(requests()).toBe(before + 1)
+
+    // Leaving the slider saves at once: no waiting for the keys to settle.
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Tab')
+    expect((await storedProfile(page)).weightKg).toBe(79)
   })
 
   test('ranks a sprint at the sprint power the rider saved, and the effort slider edits that value alone', async ({ page }) => {

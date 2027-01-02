@@ -63,6 +63,20 @@ test.describe('rider profile', () => {
     await expect(riderSummary(page)).not.toContainText('Using default rider')
   })
 
+  test('keeps the weight the arrow keys show, even when the page is left at once', async ({ page }) => {
+    await visitPage(page, '/profile')
+    await weightSlider(page).focus()
+    const before = Number(await weightSlider(page).getAttribute('aria-valuenow'))
+    for (let press = 0; press < 5; press++) await page.keyboard.press('ArrowRight')
+    await expect(weightLabel(page)).toHaveText(`Rider weight: ${before + 5} kg`)
+    await expect.poll(async () => (await storedProfile(page)).weightKg).toBe(before + 5)
+    await expect(weightSlider(page)).toHaveAttribute('aria-valuenow', String(before + 5))
+
+    await page.keyboard.press('PageUp')
+    await visitPage(page, '/profile')
+    await expect(weightSlider(page)).toHaveAttribute('aria-valuenow', String(before + 15))
+  })
+
   test('reranks the page underneath from the Overlay, then hands focus back to the link that opened it', async ({ page }) => {
     await seedProfile(page, { weightKg: 80, heightCm: 180, powerW: 250, sprintPowerW: 700, draftMode: 'solo' })
     await page.goto(ROUTE, { waitUntil: 'domcontentloaded' })

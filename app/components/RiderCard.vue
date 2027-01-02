@@ -19,8 +19,8 @@ import { draftChoiceFor, pageDraftMode, type DraftChoice } from '../utils/shared
  * computed for - and it lags a moved lever until the response lands, under
  * the card's own "updating" line, so a time is never explained by inputs it
  * was not computed from. The levers below are live: each writes the stored
- * profile through `useRiderProfile`'s setters the moment it is released (a
- * slider commits on `change`, never per drag tick), so this card, the
+ * profile through `useRiderProfile`'s setters once the rider is done with it
+ * (see `SettledSlider`), never per step, so this card, the
  * profile Overlay and the profile page edit one rider and there is nothing
  * to save separately. `useRecommendRequest` refetches from its one watcher
  * on the serialised query, so the card needs no wiring to the page.
@@ -292,7 +292,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               {{ pendingWeightKg }} <span class="text-sm font-normal text-muted">kg</span>
             </p>
           </div>
-          <USlider
+          <SettledSlider
             :id="ids.weight"
             :model-value="pendingWeightKg"
             :min="40"
@@ -302,7 +302,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Rider weight in kilograms"
             @update:model-value="(value: number | number[] | undefined) => { pendingWeightKg = sliderValue(value, pendingWeightKg) }"
-            @change="commitWeight"
+            @commit="commitWeight"
           />
         </div>
         <div>
@@ -315,7 +315,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               {{ pendingPowerW }} <span class="text-sm font-normal text-muted">W</span>
             </p>
           </div>
-          <USlider
+          <SettledSlider
             :id="ids.power"
             :model-value="pendingPowerW"
             :min="powerRange.min"
@@ -325,7 +325,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Rider power in watts"
             @update:model-value="(value: number | number[] | undefined) => { pendingPowerW = sliderValue(value, pendingPowerW) }"
-            @change="commitPower"
+            @commit="commitPower"
           />
         </div>
         <div>
@@ -338,7 +338,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
               {{ pendingHeightCm }} <span class="text-sm font-normal text-muted">cm</span>
             </p>
           </div>
-          <USlider
+          <SettledSlider
             :id="ids.height"
             :model-value="pendingHeightCm"
             :min="100"
@@ -348,7 +348,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Rider height"
             @update:model-value="(value: number | number[] | undefined) => { pendingHeightCm = sliderValue(value, pendingHeightCm) }"
-            @change="commitHeight"
+            @commit="commitHeight"
           />
         </div>
         <div>
@@ -490,7 +490,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           <p class="text-xl font-semibold font-heading text-highlighted">
             {{ pendingRiders }}
           </p>
-          <USlider
+          <SettledSlider
             :model-value="pendingRiders"
             :min="TTT_MIN_RIDERS"
             :max="TTT_MAX_RIDERS"
@@ -499,7 +499,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Number of riders in the paceline"
             @update:model-value="(value: number | number[] | undefined) => { pendingRiders = sliderValue(value, pendingRiders) }"
-            @change="commitRiders"
+            @commit="commitRiders"
           />
         </div>
         <div v-if="hasLongClimb">
@@ -509,7 +509,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
           <p class="text-xl font-semibold font-heading text-highlighted">
             {{ pendingClimbWkg.toFixed(1) }} <span class="text-sm font-normal text-muted">W/kg · {{ Math.round(pendingClimbWkg * pendingWeightKg) }} W</span>
           </p>
-          <USlider
+          <SettledSlider
             :model-value="pendingClimbWkg"
             :min="TTT_MIN_CLIMB_WKG"
             :max="TTT_MAX_CLIMB_WKG"
@@ -518,7 +518,7 @@ const ids = { weight: useId(), height: useId(), power: useId(), draft: useId(), 
             class="mt-2"
             aria-label="Team average power on long climbs in watts per kilogram"
             @update:model-value="(value: number | number[] | undefined) => { pendingClimbWkg = sliderValue(value, pendingClimbWkg) }"
-            @change="commitClimbWkg"
+            @commit="commitClimbWkg"
           />
         </div>
         <p class="col-span-2 text-xs text-muted">

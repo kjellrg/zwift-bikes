@@ -102,7 +102,7 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
           Distance {{ filters.pendingDistance[0] }}–{{ filters.pendingDistance[1] }} km
         </label>
         <div class="flex h-8 items-center">
-          <USlider
+          <SettledSlider
             :model-value="filters.pendingDistance"
             :min="0"
             :max="ROUTE_DISTANCE_MAX_KM"
@@ -110,7 +110,7 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
             size="sm"
             aria-label="Distance range in kilometres"
             @update:model-value="filters.onDistanceInput"
-            @change="filters.commitDistance"
+            @commit="filters.commitDistance"
           />
         </div>
       </div>
@@ -119,7 +119,7 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
           Elevation {{ filters.pendingElevation[0] }}–{{ filters.pendingElevation[1] }} m
         </label>
         <div class="flex h-8 items-center">
-          <USlider
+          <SettledSlider
             :model-value="filters.pendingElevation"
             :min="0"
             :max="ROUTE_ELEVATION_MAX_M"
@@ -127,7 +127,7 @@ const terrainChips = TERRAIN_FILTER_VALUES.map(value => ({ value, label: TERRAIN
             size="sm"
             aria-label="Elevation range in metres"
             @update:model-value="filters.onElevationInput"
-            @change="filters.commitElevation"
+            @commit="filters.commitElevation"
           />
         </div>
       </div>
