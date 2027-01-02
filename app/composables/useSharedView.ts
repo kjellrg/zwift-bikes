@@ -100,16 +100,16 @@ function selectionState<Value extends string>(selection: SharedViewSelection<Val
  * page's URL on mount when the URL lacks it, so the view lasts the visit.
  *
  * - **Read once, after mount.** By then the rider's stored preferences have
- *   been read (`useStoredSettings`), so a value in the link wins
- *   over the stored one for this visit. Shown through `showLinkedCategory`
- *   and `showLinkedDraftMode` rather than the setters on purpose: a link
- *   someone sent must not overwrite the rider's saved category or draft
- *   mode. The composables keep that promise on their side too - they store
- *   their own copy of those two fields, never the one on screen (issue #198),
- *   and reading storage again moves only that copy.
- *   `categoryFromLink` / `draftModeFromLink` report the divergence, and
- *   `restoreBikeCategory` / `restoreDraftMode` end it. Everything is
- *   assigned in one tick, so the view costs one request.
+ *   been read (`useStoredSettings`), so a value in the link wins over the
+ *   stored one for this visit. Shown through `showLinkedCategory` and
+ *   `showLinkedDraftMode` rather than the setters on purpose: a link someone
+ *   sent must not overwrite the rider's saved category or draft mode. The
+ *   composables keep that promise on their side too - they store their own
+ *   copy of those two fields, never the one on screen (issue #198), and
+ *   reading storage again moves that copy, and the value on screen only when
+ *   no link set it. `categoryFromLink` / `draftModeFromLink` report the
+ *   divergence, and `restoreBikeCategory` / `restoreDraftMode` end it.
+ *   Everything is assigned in one tick, so the view costs one request.
  * - **Write from state, never from the query.** A watcher on the committed
  *   refs - the settled search term, not the keystrokes - replaces the query
  *   with what `sharedViewQueryPatch` says is worth carrying.

@@ -64,7 +64,7 @@ export function useStoredSection<S extends SettingsSection>(
   }
 
   /** Stores these fields or keys, and whatever is still waiting from before. */
-  function save(changes: SettingsChanges) {
+  function save(changes: SettingsChanges<S>) {
     if (!import.meta.client) return
     waiting.value = saveSettings({ ...waiting.value, [section]: { ...waiting.value[section], ...changes } })
   }

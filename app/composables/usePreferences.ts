@@ -46,9 +46,10 @@ export function usePreferences() {
   const storedBikeCategory = useState<BikeCategory | 'all'>('pref-bike-category-stored', () => bikeCategory.value)
   /**
    * Set while a link's category is on screen, even one that equals the rider's
-   * own: reading storage again must not move it.
+   * own, where `categoryFromLink` is false: reading storage again must not
+   * move it.
    */
-  const categorySetByLink = useState<boolean>('pref-bike-category-from-link', () => false)
+  const categorySetByLink = useState<boolean>('pref-bike-category-set-by-link', () => false)
   /** Whether the page shows a category a link supplied rather than the rider's own. */
   const categoryFromLink = computed(() => bikeCategory.value !== storedBikeCategory.value)
   /** The rider's own category, for a control that edits the default rather than the visit - the profile page's select. */

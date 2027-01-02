@@ -112,7 +112,7 @@ export interface RecommendRequestOptions {
 
 /**
  * The recommendation request behind the route, segment and race pages: the
- * stored rider state it is built from, the one fetch that answers it, the
+ * Stored settings it is built from, the one fetch that answers it, the
  * cache contract that decides when that fetch reaches the network, and the
  * results list it feeds.
  *

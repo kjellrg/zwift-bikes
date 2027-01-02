@@ -83,8 +83,8 @@ const subjects = computed(() => props.kind === 'bikes'
 // The rider the times are for. Precomputed, so always one of the two the
 // toggle offers - named from `STANDINGS_RIDERS` rather than the loaded
 // table, so the caption stays while the race table is on its way - and said
-// again to a rider whose own profile the route pages use instead. Read after
-// mount like everything stored.
+// again to a rider whose own profile the route pages use instead. While the
+// page hydrates, read after the mount like everything stored.
 const { weightKg, heightCm, powerW, hasStoredProfile } = useRiderProfile()
 const { openProfile } = useOverlays()
 const profileDiffers = computed(() => hasStoredProfile.value

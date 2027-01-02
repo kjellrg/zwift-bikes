@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { changeRider, dragThumb, isListingResponse, isListingUrl, ready, rerank, seedRiderProfile, visit } from './support'
 
 /**
@@ -198,6 +198,61 @@ test.describe('rider settings', () => {
     await expectExplained(page, { summary: ['Standard (Road)'], answer: ['. Standard (Road);'] })
     // Nothing was ever stored: no control was pressed.
     expect(await page.evaluate(() => localStorage.getItem('zwift-bikes:preferences'))).toBeNull()
+  })
+
+  test('says so while the browser refuses to save, and stores what waited once it can', async ({ page }) => {
+    // Seeded first, so the profile is there before anything is refused.
+    await seedRiderProfile(page, { weightKg: 80, heightCm: 180, powerW: 250 })
+    await page.addInitScript(() => {
+      const store = Storage.prototype.setItem
+      const state = window as unknown as { refusing: boolean }
+      state.refusing = true
+      Storage.prototype.setItem = function (key: string, value: string) {
+        if (state.refusing) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+        store.call(this, key, value)
+      }
+    })
+    const refusedLine = (within: Page | Locator) => within.getByText(/This browser won't let the site save settings/).filter({ visible: true })
+    const storedLine = riderCard(page).getByText('Stored in this browser only')
+    await visit(page, ROUTE)
+    await changeRider(page)
+    await expect(storedLine).toBeVisible()
+    await expect(refusedLine(page)).toHaveCount(0)
+
+    await rerank(page, () => haloSwitch(page).click())
+    await expect(refusedLine(page)).toHaveCount(1)
+    await expect(storedLine).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hide rider settings' }).click()
+    await expect(refusedLine(page)).toHaveCount(1)
+
+    await changeRider(page)
+    await riderCard(page).getByRole('link', { name: 'Edit profile' }).click()
+    const profile = page.getByRole('dialog', { name: 'My Profile' })
+    await expect(refusedLine(profile)).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(profile).toHaveCount(0)
+
+    await page.getByRole('link', { name: 'Edit garage' }).click()
+    const garage = page.getByRole('dialog', { name: 'My Garage' })
+    await expect(refusedLine(garage)).toHaveCount(1)
+
+    // A save that works, of another record, takes what waited with it.
+    await page.evaluate(() => {
+      (window as unknown as { refusing: boolean }).refusing = false
+    })
+    await garage.getByRole('textbox', { name: 'Search bikes' }).fill('Specialized S-Works Tarmac SL9')
+    await garage.getByRole('switch', { name: 'Mark Specialized S-Works Tarmac SL9 as owned' }).click()
+    await expect(refusedLine(garage)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(garage).toHaveCount(0)
+    await expect(refusedLine(page)).toHaveCount(0)
+    await expect(storedLine).toBeVisible()
+    const stored = await page.evaluate(() => ({
+      preferences: JSON.parse(localStorage.getItem('zwift-bikes:preferences') ?? '{}'),
+      garage: JSON.parse(localStorage.getItem('zwift-bikes:garage') ?? '{}')
+    }))
+    expect(stored.preferences.includeHaloBikes).toBe(true)
+    expect(Object.keys(stored.garage)).toHaveLength(1)
   })
 
   test('applies only the last of rapid slider releases', async ({ page }) => {

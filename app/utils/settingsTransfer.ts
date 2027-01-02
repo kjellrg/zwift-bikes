@@ -5,11 +5,10 @@
  *
  * The code is `zb1.` + base64url(deflate-raw(JSON envelope)). Decoding runs
  * every section through the same parsers the composables load with
- * (`storedSettings.ts`), plus the garage's renamed-wheel migration, so what
- * the confirmation shows is exactly what gets written and later loaded.
+ * (`storedSettings.ts`), the renamed-wheel migration included, so what the
+ * confirmation shows is exactly what gets written and later loaded.
  */
-import { migrateWheelsetKeys } from '#shared/data/wheelSupplement'
-import { browserStorage, isRecord, parseGarage, parseGarageWheels, parsePreferences, parseProfile, parseStoredJson, readStoredItem, SETTINGS_STORAGE_KEYS, type StorageLike, type StoredGarage, type StoredGarageWheels, type StoredPreferences, type StoredProfile } from './storedSettings'
+import { browserStorage, isRecord, parseGarage, parsePreferences, parseProfile, parseStoredJson, parseWheels, readStoredItem, SETTINGS_STORAGE_KEYS, type StorageLike, type StoredGarage, type StoredGarageWheels, type StoredPreferences, type StoredProfile } from './storedSettings'
 
 type Section = keyof typeof SETTINGS_STORAGE_KEYS
 const SECTIONS = Object.keys(SETTINGS_STORAGE_KEYS) as Section[]
@@ -38,13 +37,13 @@ function toSnapshot(sections: Record<Section, unknown>): SettingsSnapshot {
   const { garage, wheels, preferences, profile } = sections
   return {
     garage: isRecord(garage) ? parseGarage(garage) : null,
-    wheels: isRecord(wheels) ? { ...migrateWheelsetKeys(parseGarageWheels(wheels)) } : null,
+    wheels: isRecord(wheels) ? parseWheels(wheels) : null,
     preferences: isRecord(preferences) ? parsePreferences(preferences) : null,
     profile: isRecord(profile) ? parseProfile(profile) : null
   }
 }
 
-/** This browser's settings; unavailable storage reads as none, like a load. */
+/** This browser's settings; unavailable storage reads as none. */
 export function readStoredSettings(storage: () => StorageLike = browserStorage): SettingsSnapshot {
   return toSnapshot(Object.fromEntries(SECTIONS.map(section =>
     [section, parseStoredJson(readStoredItem(SETTINGS_STORAGE_KEYS[section], storage))])) as Record<Section, unknown>)

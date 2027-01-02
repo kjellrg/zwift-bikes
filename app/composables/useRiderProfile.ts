@@ -57,9 +57,10 @@ export function useRiderProfile() {
   const storedDraftMode = useState<DraftMode>('rider-draft-mode-stored', () => draftMode.value)
   /**
    * Set while a link's draft mode is on screen, even one that equals the
-   * rider's own: reading storage again must not move it.
+   * rider's own, where `draftModeFromLink` is false: reading storage again
+   * must not move it.
    */
-  const draftModeSetByLink = useState<boolean>('rider-draft-mode-from-link', () => false)
+  const draftModeSetByLink = useState<boolean>('rider-draft-mode-set-by-link', () => false)
   /** Whether `draftMode` is one a link supplied rather than the rider's own. A page told a Race format ranks in neither - see `rideDraftMode`. */
   const draftModeFromLink = computed(() => draftMode.value !== storedDraftMode.value)
   /** The rider's own draft mode, for a control that edits the default rather than the visit - the profile page's select. */
@@ -81,7 +82,7 @@ export function useRiderProfile() {
     tttClimbWkg.value = stored.tttClimbWkg
   })
 
-  function keep(changes: SettingsChanges) {
+  function keep(changes: SettingsChanges<'profile'>) {
     hasStoredProfile.value = true
     save(changes)
   }

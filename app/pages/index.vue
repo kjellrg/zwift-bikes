@@ -63,8 +63,9 @@ const filters = computed(() => ({
 }))
 
 // Routes in upcoming races lead the default order. Whether they may depends on
-// the rider's "Show upcoming races" setting and the Events section's site flag,
-// both read only after mount, so the served order is the one with both on.
+// the rider's "Show upcoming races" setting and the Events section's site flag.
+// Neither is known when the page is prerendered, so the served order is the
+// one with both on.
 const today = useToday()
 const upcomingDays = computed(() => upcomingRouteDays(getPublishableRaces(), today.value))
 const { showUpcomingRaces } = usePreferences()
@@ -126,7 +127,8 @@ const termSegments = computed(() => unmatchedTerm.value ? (segments.value ?? [])
 const nearRoutes = computed(() => unmatchedTerm.value && !termSegments.value.length ? nearMatches(allCards.value, unmatchedTerm.value, NEAR_MATCH_LIMIT) : [])
 
 // Whose rider the times on the site are for, under the search - the default
-// is never silent. Read after mount like everything stored.
+// is never silent. While the page hydrates, read after the mount like
+// everything stored.
 const { weightKg, powerW, hasStoredProfile } = useRiderProfile()
 const { openProfile } = useOverlays()
 

@@ -108,7 +108,7 @@ export type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 /** The browser's storage, behind a getter: in private mode or with site data blocked, even touching `localStorage` throws. */
 export const browserStorage = (): StorageLike => localStorage
 
-/** Reads a stored string; `null` when there is none or storage is unavailable, so a load falls back to defaults. */
+/** Reads a stored string; `null` when there is none or storage is unavailable. `readSettings` tells the two apart. */
 export function readStoredItem(key: string, storage: () => StorageLike = browserStorage): string | null {
   try {
     return storage().getItem(key)
@@ -138,9 +138,12 @@ function keepValid<T>(value: unknown, sanitize: (entry: unknown) => T | undefine
 export const parseGarage = (value: unknown): StoredGarage =>
   keepValid(value, entry => typeof entry === 'number' && Number.isFinite(entry) ? toUpgradeStage(entry) : undefined)
 
-/** Ownership only - renamed wheel keys are migrated by the caller with `migrateWheelsetKeys`. */
+/** Ownership only, under the keys as stored; `parseWheels` moves the renamed ones. */
 export const parseGarageWheels = (value: unknown): StoredGarageWheels =>
   keepValid(value, entry => entry === true ? true as const : undefined)
+
+/** Wheel ownership as the site reads it: a wheel the game renamed is under its new key. */
+export const parseWheels = (value: unknown): StoredGarageWheels => ({ ...migrateWheelsetKeys(parseGarageWheels(value)) })
 
 export function parsePreferences(value: unknown): StoredPreferences {
   if (!isRecord(value)) return {}
@@ -195,26 +198,29 @@ export interface SettingsValues {
 }
 
 /** What changed in one section, by field or key; `undefined` means removed. */
-export type SettingsChanges = Record<string, unknown>
+export type SettingsChanges<S extends SettingsSection> = {
+  [K in keyof SettingsValues[S]]?: SettingsValues[S][K] | undefined
+}
 
 /** The changes not stored yet. */
-export type Waiting = Partial<Record<SettingsSection, SettingsChanges>>
+export type Waiting = { [S in SettingsSection]?: SettingsChanges<S> }
 
-const parseWheels = (value: unknown) => ({ ...migrateWheelsetKeys(parseGarageWheels(value)) })
+/** A record as stored, before it is read field by field. */
+type RawRecord = Record<string, unknown>
 
 /**
  * The record a change is laid over: what is stored, as this version of the
  * site reads it, with any field a newer version added. A pre-watt profile
  * gets its power here, before a new weight can change what it converts to.
  */
-function recordBase(value: unknown, parse: (value: unknown) => object, defaults: object): SettingsChanges {
+function recordBase(value: unknown, parse: (value: unknown) => object, defaults: object): RawRecord {
   return isRecord(value) ? { ...value, ...parse(value) } : { ...defaults }
 }
 
 const SECTION_RULES: {
   [S in SettingsSection]: {
-    base: (stored: unknown) => SettingsChanges
-    values: (record: SettingsChanges) => SettingsValues[S]
+    base: (stored: unknown) => RawRecord
+    values: (record: RawRecord) => SettingsValues[S]
   }
 } = {
   garage: { base: parseGarage, values: parseGarage },
@@ -252,7 +258,7 @@ function storeRenamedWheels(value: unknown, storage: () => StorageLike) {
  */
 export function readSettings<S extends SettingsSection>(
   section: S,
-  changes: SettingsChanges | undefined,
+  changes: SettingsChanges<S> | undefined,
   storage: () => StorageLike = browserStorage
 ): { values: SettingsValues[S], stored: boolean } | undefined {
   let raw: string | null
@@ -274,14 +280,14 @@ export function readSettings<S extends SettingsSection>(
  */
 export function saveSettings(waiting: Waiting, storage: () => StorageLike = browserStorage): Waiting {
   const refused: Waiting = {}
-  for (const [section, changes] of Object.entries(waiting) as [SettingsSection, SettingsChanges][]) {
+  for (const [section, changes] of Object.entries(waiting) as [SettingsSection, object][]) {
     const key = SETTINGS_STORAGE_KEYS[section]
     try {
       const target = storage()
       const record = SECTION_RULES[section].base(parseStoredJson(target.getItem(key)))
       target.setItem(key, JSON.stringify({ ...record, ...changes }))
     } catch {
-      refused[section] = changes
+      Object.assign(refused, { [section]: changes })
     }
   }
   return refused
