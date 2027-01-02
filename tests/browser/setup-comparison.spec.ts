@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { dragThumb, EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, rerank, visit } from './support'
+import { dragThumb, EVENTS_SERVER_DAY, expectNoHorizontalOverflow, isListingResponse, isListingUrl, rerank, seedRiderProfile, visit } from './support'
 
 /** The Setup comparison inside the Briefing: its entry paths, manual pair, shared link and failures. */
 
@@ -148,6 +148,8 @@ test.describe('setup comparison', () => {
 
   test('takes the climb trade to its exact pass and pair', async ({ page }) => {
     await seedPreferences(page, { showBriefings: 'all' })
+    // Not the default rider: theirs is the server-rendered ranking, which asks for no listing to add a trade to.
+    await seedRiderProfile(page, { weightKg: 75, heightCm: 175, powerW: 240 })
     let pair: { a: string, b: string } | undefined
     await page.route(url => isListingUrl(url.toString()) && !isCompareUrl(url), async (route) => {
       const response = await route.fetch()
