@@ -80,7 +80,7 @@ const {
 // Stage 0 while the card added at the default: the same action persisted a
 // different stage depending on where it was clicked. The stage picker
 // alongside is there for riders who haven't upgraded yet.
-const { defaultUnownedLevel } = useRiderProfile()
+const { defaultUnownedLevel, load: loadRiderProfile } = useRiderProfile()
 function toggleOwned(frame: ClassifiedBikeFrame, value: boolean) {
   setOwned(frame.id, value ? defaultUnownedLevel.value : null)
 }
@@ -133,9 +133,11 @@ const {
 })
 
 // The stored garage is only readable once mounted, after the lists above may
-// already have been built from the catalog.
+// already have been built from the catalog. The profile too, for the stage a
+// ticked bike is added at: nothing else on `/garage` reads it.
 onMounted(() => {
   load()
+  loadRiderProfile()
   snapshotOwnedFrames()
   snapshotOwnedWheels()
 })

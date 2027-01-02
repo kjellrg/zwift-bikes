@@ -114,6 +114,17 @@ test.describe('garage', () => {
     await expect(stageSelect(page, FRAME)).toHaveText('Stage 4')
   })
 
+  // Opened directly, nothing else on the page reads the profile the stage comes from.
+  test('adds a bike at the rider\'s assumed stage when /garage is opened directly', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('zwift-bikes:rider-profile', JSON.stringify({ defaultUnownedLevel: 0 })))
+    await visitPage(page, '/garage')
+    await bikeSearch(page).fill(FRAME)
+    await ownSwitch(page, FRAME).click()
+    await expect(stageSelect(page, FRAME)).toHaveText('Stage 0 (stock)')
+    const garage = await page.evaluate(() => JSON.parse(localStorage.getItem('zwift-bikes:garage') ?? '{}'))
+    expect(Object.values(garage)).toEqual([0])
+  })
+
   test('keeps what the page edits, and ranks the frame at the stage it was given', async ({ page }) => {
     await visitPage(page, '/garage')
     await bikeSearch(page).fill(FRAME)
